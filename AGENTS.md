@@ -30,6 +30,7 @@ both itself: the contract's `register` wires tools, Code Mode, RPC and rules, bu
 |---|---|
 | `npm ci --ignore-scripts` | installs the dev tooling; there are no runtime dependencies |
 | `npm run check` | lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and `plugin-kit docs --check` |
+| `python3 -m mkdocs build --strict` | builds the docs site; the `docs` job runs it |
 | `npx plugin-kit check` | the conformance gate: T0, T1, docs, forbidden patterns, no bundled kit |
 | `npm run docs` | regenerates the generated doc sections from the manifest |
 | `npm run fixtures` | rebuilds the deterministic fake executor's recorded conformance fixture |
@@ -50,7 +51,8 @@ src/manifest.ts           reads package.json capabilities and checks it with the
 test/                     accounts, provider, handlers, manifest and the recorded fixture
 skills/linear/SKILL.md    how an agent reads Linear
 skills/linear-write/      how an agent changes Linear
-docs/                     capabilities, configuration, accounts, automations, architecture, security
+docs/                     the MkDocs site: getting started, guides, reference and development
+mkdocs.yml                the site's Material theme and nav
 fixtures/conformance.json the recorded conformance answers the kit replays
 scripts/bundle.mjs        builds dist/index.js with esbuild
 scripts/check-pack.mjs    packs the tarball and checks its file set
@@ -125,6 +127,8 @@ T1 refuses a non-read RPC call that runs without an answered ask or a valid gran
   with a fresh empty project, and reads `client.skill.list`: every `skills/<name>/SKILL.md` must be registered, and each
   description must equal `YAML.parse` of its frontmatter (never `'>'`, `'|'`, `'>-'`, `'|-'`, `'>+'` or `'|+'`). It fails
   when the plugin stops registering its skills or drops a block-scalar description to its marker.
+- `test/repository-style.test.ts` proves the README's sections and links, the docs site and its jobs, and that no legacy
+  word appears in the README, the docs or the metadata files.
 - `npm run pack` proves the packed tarball's file set and the `./server` export.
 
 ## Docs
