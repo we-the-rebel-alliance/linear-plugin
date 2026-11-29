@@ -1,0 +1,170 @@
+/**
+ * The repository style, as `how-we-work/repository-style.md` states it: the README's sections, the docs site and its
+ * job, and no legacy word in prose. `scripts/repository-check` checks the same rules from outside; this test keeps them
+ * true between runs, so a pull request that breaks one fails the repository's own gate.
+ */
+import assert from "node:assert/strict"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { test } from "node:test"
+import { fileURLToPath } from "node:url"
+import { parse as parseYaml } from "yaml"
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..")
+const read = (path: string): string => readFileSync(join(root, path), "utf8")
+const exists = (path: string): boolean => existsSync(join(root, path))
+
+const SECTIONS = ["What it does", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
+
+/** The standard's legacy words, in prose: a fenced block, a comment and inline code are removed first. */
+const APP = ["Jel", "ly"].join("")
+const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
+  { what: "an old repository path", pattern: /(?<!@)\bjoe-broadhead\/(?:opencode-[a-z0-9-]+|messaging|heyjelly-deploy|[a-z0-9-]+-plugin)\b/ },
+  { what: "an old package name", pattern: /(?<![\w/@])opencode-mem(?:ory)?\b/ },
+  { what: "a package name outside code", pattern: /@joe-broadhead\/[a-z0-9-]+/ },
+  { what: "the app's old name", pattern: new RegExp(`\\bhey[\\s-]*${APP}\\b`, "i") },
+  { what: "the app's old name, capitalised", pattern: new RegExp(`\\b${APP}\\b`) },
+  { what: "the messaging product's old name", pattern: /\bParley\b/ },
+  { what: "the memory product's old name", pattern: /\bMneme\b/ },
+  { what: "an old artifacts name", pattern: new RegExp(`\\b${["to", "qan artifacts"].join("")}\\b`, "i") },
+  { what: "history", pattern: /\b(?:split from|formerly|moved from|renamed from)\b/i },
+]
+
+/** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
+function prose(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/~~~[\s\S]*?~~~/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/`[^`\n]*`/g, "")
+}
+
+/** Every Markdown file below a directory, relative to the repository root. */
+function markdownFiles(directory: string): string[] {
+  const found: string[] = []
+  for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
+    const path = `${directory}/${entry.name}`
+    if (entry.isDirectory()) found.push(...markdownFiles(path))
+    else if (entry.name.endsWith(".md")) found.push(path)
+  }
+  return found
+}
+
+/** The file that a relative link in a page names, or nothing when it leaves the repository. */
+function localTarget(target: string): string | undefined {
+  if (target.startsWith("http://") || target.startsWith("https://") || target.startsWith("mailto:") || target.startsWith("#")) return undefined
+  const path = target.split("#")[0]?.split("?")[0] ?? ""
+  return path === "" ? undefined : path
+}
+
+test("the README has the product's title, the standard's sections in order, and links that resolve", () => {
+  const readme = prose(read("README.md"))
+  const title = /^#\s+(.+)$/m.exec(readme)?.[1]?.trim() ?? ""
+  assert.equal(title, "Linear plugin for OpenCode")
+  const heads = [...readme.matchAll(/^##\s+(.+)$/gm)].map((match) => (match[1] ?? "").trim().toLowerCase())
+  const at = SECTIONS.map((section) => heads.findIndex((head) => head.startsWith(section.toLowerCase())))
+  assert.deepEqual(at.filter((index) => index < 0), [], "every standard section is present")
+  assert.deepEqual([...at].sort((left, right) => left - right), at, "the sections are in the standard's order")
+  const links = [...readme.matchAll(/\]\(([^)\s]+)\)/g)]
+    .map((match) => match[1] ?? "")
+    .map(localTarget)
+    .filter((target): target is string => target !== undefined)
+  assert.ok(links.length > 0)
+  assert.deepEqual(links.filter((target) => !exists(target)), [])
+})
+
+test("the docs site has the four sections, the README's pages, and a Material config with its own nav", () => {
+  for (const directory of ["docs/getting-started", "docs/guides", "docs/reference", "docs/development"]) {
+    assert.notDeepEqual(markdownFiles(directory), [], `${directory} holds a page`)
+  }
+  for (const page of [
+    "docs/index.md",
+    "docs/getting-started/installation.md",
+    "docs/getting-started/quickstart.md",
+    "docs/guides/changes.md",
+    "docs/reference/errors.md",
+    "docs/development/testing.md",
+    "docs/development/ci.md",
+    "docs/development/release.md",
+  ]) {
+    assert.ok(exists(page), `${page} exists`)
+  }
+  const config = read("mkdocs.yml")
+  assert.match(config, /name: material/)
+  assert.match(config, /site_name: linear-plugin/)
+  assert.match(config, /repo_url: https:\/\/github\.com\/we-the-rebel-alliance\/linear-plugin/)
+  for (const section of ["Getting started:", "Guides:", "Reference:", "Development:"]) assert.ok(config.includes(section), `${section} is a nav section`)
+  for (const asset of ["docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"]) assert.ok(exists(asset), `${asset} exists`)
+})
+
+test("every docs requirement is pinned with ==", () => {
+  const requirements = read("docs/requirements.txt")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"))
+  assert.notDeepEqual(requirements, [])
+  assert.deepEqual(requirements.filter((line) => !line.includes("==")), [])
+})
+
+test("CI builds the site strictly on boxd-public, and the required ci check fails closed over docs and check", () => {
+  const workflow = parseYaml(read(".github/workflows/ci.yml")) as {
+    readonly jobs?: Record<
+      string,
+      {
+        readonly needs?: string | readonly string[]
+        readonly if?: string
+        readonly "runs-on"?: string
+        readonly env?: Record<string, string>
+        readonly steps?: readonly { readonly run?: string; readonly env?: Record<string, string> }[]
+      }
+    >
+  }
+  const docs = workflow.jobs?.["docs"]
+  assert.equal(docs?.["runs-on"], "boxd-public")
+  assert.ok(docs?.steps?.some((step) => step.run?.includes("mkdocs build --strict")))
+  assert.equal(workflow.jobs?.["check"]?.["runs-on"], "boxd-public")
+  const ci = workflow.jobs?.["ci"]
+  assert.equal(ci?.if, "always()")
+  const needs = typeof ci?.needs === "string" ? [ci.needs] : [...(ci?.needs ?? [])]
+  assert.deepEqual(needs.sort(), ["check", "docs"])
+  const env = Object.assign({}, ci?.env, ...(ci?.steps ?? []).map((step) => step.env ?? {}))
+  assert.equal(env["DOCS_RESULT"], "${{ needs.docs.result }}")
+  assert.equal(env["CHECK_RESULT"], "${{ needs.check.result }}")
+  const script = ci?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
+  assert.match(script, /\[ "\$DOCS_RESULT" != "success" \]/)
+  assert.match(script, /\[ "\$CHECK_RESULT" != "success" \]/)
+  assert.match(script, /exit 1/)
+})
+
+test("the docs workflow publishes on a push to master only", () => {
+  const workflow = parseYaml(read(".github/workflows/docs.yml")) as {
+    readonly on?: { readonly push?: { readonly branches?: readonly string[] } }
+    readonly permissions?: Record<string, string>
+    readonly jobs?: Record<string, { readonly if?: string }>
+  }
+  assert.deepEqual(workflow.on?.push?.branches, ["master"])
+  assert.equal(workflow.permissions?.["pages"], "write")
+  const deploy = workflow.jobs?.["deploy"]?.if ?? ""
+  assert.match(deploy, /github\.event_name == 'push'/)
+  assert.match(deploy, /github\.ref == 'refs\/heads\/master'/)
+})
+
+test("no legacy word appears in the README, the docs or the metadata files", () => {
+  const metadata = ["README.md", "mkdocs.yml", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "package.json"].filter(exists)
+  const docs = markdownFiles("docs").filter((path) => !/^docs\/(?:decisions|adr|adrs)\//.test(path))
+  const hits: string[] = []
+  for (const path of [...metadata, ...docs]) {
+    const lines = prose(read(path)).split(/\r?\n/)
+    for (const { what, pattern } of LEGACY) {
+      const at = lines.findIndex((line) => pattern.test(line))
+      if (at >= 0) hits.push(`${path}:${at + 1}: ${what}`)
+    }
+  }
+  assert.deepEqual(hits, [])
+})
+
+test("the README names no issue, decision or pull request number", () => {
+  const lines = prose(read("README.md")).split(/\r?\n/)
+  const hits = lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))
+  assert.deepEqual(hits, [])
+})

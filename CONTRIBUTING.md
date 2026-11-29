@@ -27,8 +27,9 @@ npm run check
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
 | `plugin-kit docs --check` | every generated doc section matches the manifest |
 
-CI runs the same steps in one job named `ci`. `dist/` is generated and is not committed, so CI builds it before
-`plugin-kit check`.
+CI runs the same steps in the `check` job. The `docs` job builds this site with `mkdocs build --strict`, and the
+required `ci` check needs both and fails unless each succeeded. `dist/` is generated and is not committed, so CI builds
+it before `plugin-kit check`.
 
 ## The contract pin
 

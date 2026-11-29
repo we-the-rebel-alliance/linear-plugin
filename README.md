@@ -1,91 +1,62 @@
-# Linear for OpenCode
+# Linear plugin for OpenCode
 
-Connects OpenCode to Linear through Linear's official MCP server, so an agent can find, read and cite issues,
-projects, cycles, initiatives, documents and comments, and change them within the access you allow. It serves several
+[![ci](https://github.com/we-the-rebel-alliance/linear-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/linear-plugin/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Flinear--plugin-blue)](https://we-the-rebel-alliance.github.io/linear-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/linear-plugin?logo=github)](https://github.com/we-the-rebel-alliance/linear-plugin/releases/latest)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
+
+Linear is the issue tracker for a product team: issues, projects, cycles, initiatives, documents and comments. This
+plugin connects OpenCode to Linear through Linear's official MCP server, so an agent can find, read and cite that work
+and change it within the access you allow. It is for a person who works in Linear and OpenCode, and it serves several
 Linear workspaces at once: one account alias per workspace, each with its own sign-in.
 
 OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds two reads of its own on top of
 Linear's tools: the activity feed a collector follows and the assigned-issues snapshot a page renders.
 
-Unofficial; not affiliated with Linear. Linear is a trademark of Linear Orbit, Inc.
+## What it does
 
-## Requirements
+- Find and read issues, projects, cycles, initiatives, documents and comments through Linear's 78 MCP tools.
+- Follow changes to your assigned issues and your notifications as a cursor-based activity feed.
+- Read the issues assigned to you as a list snapshot for a page or an automation.
+- Change Linear through its own tools, with one access ceiling over every read and change.
+- Keep several Linear workspaces apart, one alias per workspace, each with its own sign-in.
+- Check an account's state and sign-in with the plugin's own `status` and `probe`.
 
-- OpenCode `>=2.4.1 <2.5.0`, tested on 2.4.1. Outside the range the plugin refuses to start, unless you set
-  `allowUntestedHost`.
-- Node 24 for the development checks; OpenCode provides the runtime.
-- A Linear account.
+## Highlights
 
-## Install
+- **Linear's own tools, unchanged.** Every one of the 78 tools is declared and classified: 42 read, 26 write, four send,
+  four delete and two share.
+- **A cursor-based activity feed.** A cursor is bound to the plugin, source and account, and a gap or a failed feed is
+  named rather than guessed.
+- **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in with
+  `/connect`.
+- **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
+- **No runtime dependencies.** The built entry is committed, so the install needs no build step.
+- **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
+- **Two skills, loaded at start.** `linear` for reads and `linear-write` for changes.
+- **The contract's error shape.** Every failure reads `CODE: What happened. Next step: What to do.`
 
-Install from a release tag:
+## 30-second start
 
 ```sh
+# install the plugin
 opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0
 opencode reload
+
+# open OpenCode, run /connect and choose linear, then ask:
+# "What is assigned to me in Linear this week?"
+opencode
 ```
 
-`v0.0.0` is the first release on plugin-contract v0: it registers one Linear MCP server per alias and ships the YAML
-skills. Do not install an older `v0.x` tag: those name the previous plugin.
+## Documentation
 
-## Sign in
-
-The plugin adds one Linear MCP server per account alias:
-
-| Alias | MCP server |
-|---|---|
-| `default` (no `accounts` option) | `linear` |
-| `work` | `linear-work` |
-| `personal` | `linear-personal` |
-
-Each server has its own OAuth, so two aliases are two independent Linear workspaces. Sign in once per alias: run
-`/connect` and choose the alias's server, or from a terminal run `opencode mcp auth linear-work`. To change a server's
-workspace, sign it out (`opencode mcp logout linear-work`) and sign in again.
-
-Configure the aliases in `opencode.json`:
-
-```json
-{ "accounts": { "work": {}, "personal": {} } }
-```
-
-An alias has no profile fields: which workspace it reads is decided by the sign-in. Every method that takes an account
-accepts `account: "work"`; with two aliases and no account, a call is refused with `ACCOUNT_REQUIRED`.
-
-## Access
-
-`access` is `all` (the default), `ask-changes` or `read-only`. Every read runs under every level.
-
-| Value | What runs |
-| --- | --- |
-| `all` | Every method runs without asking, reads and changes alike. |
-| `ask-changes` | Reads run; every change asks first. |
-| `read-only` | Reads run; every change is denied. |
-
-The rules cover this plugin's own methods and Linear's MCP tools, one alias at a time: a rule for `work` never reaches
-`personal`'s tools. They are inserted after each agent's base allow, and `status` names any agent that lacks them.
-Each of Linear's 78 tools has its own class, and one `mcp:*` write rule comes before them, so a tool Linear renames or
-adds is denied at `read-only` and asks at `ask-changes` instead of reaching OpenCode's base allow-all.
-
-The plugin's own methods are reads. The changes are Linear's MCP tools, which OpenCode runs under the same access
-rules; the plugin never proxies them and holds no credential.
-
-## Skills
-
-The plugin ships two skills and registers them when it starts: `linear`, for finding, reading and citing work, and
-`linear-write`, for a change. OpenCode does not discover a plugin's `skills/` folder on its own, so the plugin adds
-both itself; they are listed with the host's other skills once the plugin loads. The frontmatter is parsed as YAML, so
-a `>` or `|` description registers its text, not the marker. A malformed skill fails setup with `SCHEMA_VIOLATION`,
-so a broken package is visible immediately.
-
-## Options
-
-| Option | Default | Meaning |
-|---|---|---|
-| `access` | `"all"` | `all`, `ask-changes` or `read-only`; the ceiling for every method. |
-| `accounts` | one `default` | One empty profile per alias; the alias's sign-in decides the workspace. |
-| `allowUntestedHost` | `false` | Start outside `>=2.4.1 <2.5.0`. Leave it `false`. |
-
-[Configuration](docs/configuration.md) has the schema and examples.
+- **Getting started**: [installation](docs/getting-started/installation.md),
+  [quickstart](docs/getting-started/quickstart.md), [configuration](docs/configuration.md).
+- **Guides**: [accounts](docs/accounts.md), [writing changes](docs/guides/changes.md),
+  [automations](docs/automations.md), [security](docs/security.md).
+- **Reference**: [capabilities](docs/capabilities.md), [errors](docs/reference/errors.md).
+- **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
+  [CI](docs/development/ci.md), [release](docs/development/release.md).
 
 ## Capabilities
 
@@ -222,26 +193,29 @@ None.
 | `UNAVAILABLE` | the provider could not be reached |
 <!-- /generated:errors -->
 
-## Troubleshooting
+## Development
 
-- **No Linear tools, or `NEEDS_SIGN_IN`.** Sign in to the alias's server: `/connect`, or `opencode mcp auth linear-work`.
-  Then read `tools.linear.status`; it reports each alias as `ready`, `needs_sign_in` or `error`.
-- **`ACCOUNT_REQUIRED`.** Several aliases are configured: pass `account: "work"` or the alias the options name.
-  **`ACCOUNT_UNKNOWN`.** The alias is not in `options.accounts`.
-- **`CURSOR_INVALID`.** The cursor was issued for another plugin, source, account or scope. Read again without it;
-  never reuse another account's cursor.
-- **`HOST_UNTESTED`.** OpenCode is outside `>=2.4.1 <2.5.0`. Install 2.4.1, or set `allowUntestedHost` knowingly.
-- **A change did not run.** `read-only` denies every change and `ask-changes` asks first; the plugin itself only reads.
-  Check the `access` option and the permission prompt's answer.
+```sh
+npm ci --ignore-scripts
+npm run check
+```
 
-## Docs
+`npm run check` runs the whole gate: lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and
+`plugin-kit docs --check`. CI runs the same gate in the `check` job, and the `docs` job builds this site with
+`mkdocs build --strict`. The required `ci` check needs both and fails unless each succeeded, so a site that does not
+build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order for a new
+capability and the release steps.
 
-- [Capabilities](docs/capabilities.md)
-- [Configuration](docs/configuration.md)
-- [Accounts](docs/accounts.md)
-- [Automations](docs/automations.md)
-- [Architecture](docs/architecture.md)
-- [Security](docs/security.md)
-- [Contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
-- [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
+## Release
+
+Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, with
+the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
+`master`'s CI passed; the release workflow checks that the tag names the version, runs the gate, packs the tarball with
+the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
+`github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+Unofficial; not affiliated with Linear. Linear is a trademark of Linear Orbit, Inc.
