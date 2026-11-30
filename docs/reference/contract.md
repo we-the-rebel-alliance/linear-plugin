@@ -64,11 +64,9 @@ the pin's rules.
 
 ## Run by
 
-The OpenCode hosts that install it:
-
-- **a person's OpenCode**, which adds the release tag with
-  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`;
-- **our own host**, which installs the same tagged release.
-
-`deploy` does not run it: there is no service to deploy, only a plugin a host loads. Nothing else installs or consumes
-it.
+- **A person's OpenCode**, which adds the release tag with
+  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`.
+- **The managed host**, at `v0.0.4`, the release `deploy` pins in its `plugins:` block in `envs/prod.yaml` and
+  `envs/staging.yaml`, through the app's `LINEAR_RELEASE` curated pin
+  (`backend/host/src/connections/curated-releases.ts`). The host stays on `v0.0.4` until the app moves it to this
+  repository's 0.0.0 line (`app#8745` and the 2.4.1 engine).

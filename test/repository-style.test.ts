@@ -84,6 +84,8 @@ test("the contract has its five lines in the README, and the docs page says the 
     assert.ok(line, `the contract has a **${label}:** line`)
     assert.notEqual((line?.[1] ?? "").trim(), "", `the **${label}:** line says something`)
   }
+  const positions = CONTRACT.map((label) => section.search(new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*`, "m")))
+  assert.deepEqual([...positions].sort((left, right) => left - right), positions, "the five lines are in the standard's order")
   const page = "docs/reference/contract.md"
   assert.ok(exists(page), `${page} exists`)
   const full = read(page)

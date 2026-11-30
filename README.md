@@ -39,8 +39,9 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
   `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
-- **Run by:** the OpenCode hosts that install it: a person's OpenCode, which adds the release tag with
-  `opencode plugin add`, and our own host, which installs the same tagged release. `deploy` does not run it.
+- **Run by:** a person's OpenCode, which adds the release tag with `opencode plugin add`, and the managed host, at
+  `v0.0.4`, the release `deploy` pins through the app's curated pin. The host stays on that release until the app moves
+  it to this repository's 0.0.0 line.
 
 ## Highlights
 
