@@ -22,6 +22,26 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 - Keep several Linear workspaces apart, one alias per workspace, each with its own sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`.
 
+## Contract
+
+- **For:** connecting OpenCode to Linear, so an agent finds, reads and cites issues, projects, cycles, initiatives,
+  documents and comments, and changes them within the access a person allows. It is for a person who works in Linear
+  and OpenCode, with one account alias per Linear workspace.
+- **Not for:** Linear's API, credentials or sign-in, which Linear's own MCP server and the OpenCode host hold; the
+  plugin standard, its conformance suite and its permission model, which `plugin-contract` holds; or the agent host,
+  its MCP executors and its skills registry, which OpenCode holds.
+- **Publishes:** a tagged GitHub Release `vX.Y.Z`, holding the tarball `we-the-rebel-alliance-linear-plugin-X.Y.Z.tgz`,
+  the `conformance.json` report and `SHA256SUMS`; a consumer installs it as
+  `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
+  plugin API `>=2.4.1 <2.5.0` and the contract's capability schema version `1`.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `github:we-the-rebel-alliance/plugin-contract#v0.0.0`,
+  resolved in `package-lock.json` to commit `f7f0e011f6c036766e721ead9d4d902587e04c44` and a `sha512` integrity;
+  `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.1`, each with its `sha512` integrity in
+  `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
+  `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
+- **Run by:** the OpenCode hosts that install it: a person's OpenCode, which adds the release tag with
+  `opencode plugin add`, and our own host, which installs the same tagged release. `deploy` does not run it.
+
 ## Highlights
 
 - **Linear's own tools, unchanged.** Every one of the 78 tools is declared and classified: 42 read, 26 write, four send,

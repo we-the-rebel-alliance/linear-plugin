@@ -109,6 +109,7 @@ nav:
       - Security: security.md
   - Reference:
       - Capabilities: capabilities.md
+      - Contract: reference/contract.md
       - Errors: reference/errors.md
   - Development:
       - Architecture: architecture.md

@@ -33,7 +33,7 @@ npm run check
 | `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.4.1 host and a loopback MCP server |
 | `test/skills.test.ts` | the two shipped skills, every YAML block form and a malformed file's refusal |
 | `test/host/skills.test.ts` | every skill is registered on the real OpenCode 2.4.1 host with its YAML description |
-| `test/repository-style.test.ts` | the README's sections and links, the docs site and its jobs, and no legacy word |
+| `test/repository-style.test.ts` | the README's sections, contract and links, the docs site and its jobs, and no legacy word |
 
 ## Fixtures
 
