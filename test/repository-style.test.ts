@@ -14,7 +14,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const read = (path: string): string => readFileSync(join(root, path), "utf8")
 const exists = (path: string): boolean => existsSync(join(root, path))
 
-const SECTIONS = ["What it does", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
+const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
+const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
 
 /** The standard's legacy words, in prose: a fenced block, a comment and inline code are removed first. */
 const APP = ["Jel", "ly"].join("")
@@ -71,6 +72,41 @@ test("the README has the product's title, the standard's sections in order, and 
     .filter((target): target is string => target !== undefined)
   assert.ok(links.length > 0)
   assert.deepEqual(links.filter((target) => !exists(target)), [])
+})
+
+test("the contract has its five lines in the README, and the docs page says the same in full", () => {
+  const readme = read("README.md")
+  const at = readme.search(/^##\s+Contract\s*$/m)
+  const section = at < 0 ? "" : (readme.slice(at).split(/^##\s/m)[1] ?? "")
+  assert.notEqual(section.trim(), "", "the README has a Contract section")
+  for (const label of CONTRACT) {
+    const line = new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*(.*)$`, "m").exec(section)
+    assert.ok(line, `the contract has a **${label}:** line`)
+    assert.notEqual((line?.[1] ?? "").trim(), "", `the **${label}:** line says something`)
+  }
+  const positions = CONTRACT.map((label) => section.search(new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*`, "m")))
+  assert.deepEqual([...positions].sort((left, right) => left - right), positions, "the five lines are in the standard's order")
+  const page = "docs/reference/contract.md"
+  assert.ok(exists(page), `${page} exists`)
+  const full = read(page)
+  for (const label of CONTRACT) assert.match(full, new RegExp(`^##\\s+${label}\\s*$`, "m"), `${page} says ${label} in full`)
+  const lock = JSON.parse(read("package-lock.json")) as {
+    readonly packages?: Record<string, { readonly resolved?: string; readonly integrity?: string }>
+  }
+  const pinned = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
+  const commit = (pinned?.resolved ?? "").split("#")[1] ?? ""
+  assert.match(commit, /^[0-9a-f]{40}$/, "the lockfile pins the contract to a commit")
+  assert.match(pinned?.integrity ?? "", /^sha512-/, "the lockfile pins the contract to an integrity")
+  assert.ok(readme.includes(commit), "the README names the locked commit")
+  assert.ok(full.includes(commit), `${page} names the locked commit`)
+  assert.ok(full.includes(pinned?.integrity ?? ""), `${page} names the locked integrity`)
+  const nav = (parseYaml(read("mkdocs.yml")) as { readonly nav?: readonly Record<string, unknown>[] }).nav ?? []
+  const reference = nav.find((entry) => "Reference" in entry)?.["Reference"]
+  assert.ok(Array.isArray(reference), "the nav has a Reference section")
+  assert.ok(
+    (reference as readonly Record<string, string>[]).some((entry) => entry["Contract"] === "reference/contract.md"),
+    "the nav lists the contract page under Reference",
+  )
 })
 
 test("the docs site has the four sections, the README's pages, and a Material config with its own nav", () => {
