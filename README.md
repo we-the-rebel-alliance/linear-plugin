@@ -34,8 +34,8 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
   the `conformance.json` report and `SHA256SUMS`; a consumer installs it as
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
   plugin API `>=2.4.1 <2.5.0` and the contract's capability schema version `1`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `github:we-the-rebel-alliance/plugin-contract#v0.0.0`,
-  resolved in `package-lock.json` to commit `f7f0e011f6c036766e721ead9d4d902587e04c44` and a `sha512` integrity;
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `github:we-the-rebel-alliance/plugin-contract#v0.1.1`,
+  resolved in `package-lock.json` to commit `a6d5e94509995a05c24724564a5beebfc176fad0` and a `sha512` integrity;
   `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
