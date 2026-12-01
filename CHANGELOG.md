@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.2 (2026-12-01)
+
+- Records an account event when an alias's sign-in state changes (`account.signed_in`, `account.signed_out` or
+  `account.needs_sign_in`) in plugin-contract v0.1.1's envelope, and emits `account` and `status` on the host's bus.
+- Writes `SHA256SUMS` with bare file names, so `sha256sum -c SHA256SUMS` passes in the folder a person downloads into.
+- Pins every copy of cross-spawn to 7.1.2 through a root `overrides` entry, past GHSA-ghv9-86vm-4v8m.
+
 ## 0.0.1 (2026-12-01)
 
 The plugin's code is unchanged from 0.0.0.
