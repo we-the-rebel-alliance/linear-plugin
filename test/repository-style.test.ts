@@ -4,7 +4,9 @@
  * true between runs, so a pull request that breaks one fails the repository's own gate.
  */
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
@@ -38,6 +40,24 @@ function prose(text: string): string {
     .replace(/~~~[\s\S]*?~~~/g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/`[^`\n]*`/g, "")
+}
+
+/** The `run` scripts of a workflow's steps, in order across its jobs. */
+function stepScripts(path: string): string[] {
+  const workflow = parseYaml(read(path), { logLevel: "error" }) as {
+    readonly jobs?: Record<string, { readonly steps?: readonly { readonly run?: string }[] }>
+  }
+  return Object.values(workflow.jobs ?? {}).flatMap((job) => (job.steps ?? []).map((step) => step.run ?? ""))
+}
+
+/** The first step script and trimmed line that match the pattern, with the script's place in the workflow. */
+function findLine(path: string, pattern: RegExp): { readonly at: number; readonly line: string } | undefined {
+  for (const [at, script] of stepScripts(path).entries()) {
+    for (const line of script.split("\n")) {
+      if (pattern.test(line.trim())) return { at, line: line.trim() }
+    }
+  }
+  return undefined
 }
 
 /** Every Markdown file below a directory, relative to the repository root. */
@@ -183,6 +203,44 @@ test("the docs workflow publishes on a push to master only", () => {
   const deploy = workflow.jobs?.["deploy"]?.if ?? ""
   assert.match(deploy, /github\.event_name == 'push'/)
   assert.match(deploy, /github\.ref == 'refs\/heads\/master'/)
+})
+
+test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a download", () => {
+  const write = findLine(".github/workflows/release.yml", /sha256sum\b.*> .*SHA256SUMS\)?$/)
+  assert.ok(write !== undefined, "release.yml writes no SHA256SUMS")
+  assert.equal(
+    write.line,
+    "(cd release && sha256sum ./*.tgz ./conformance.json > SHA256SUMS)",
+    "release.yml writes SHA256SUMS with a folder in each name",
+  )
+  const check = findLine(".github/workflows/release.yml", /sha256sum -c SHA256SUMS\)?$/)
+  assert.ok(check !== undefined, "release.yml does not check SHA256SUMS")
+  assert.equal(check.line, "(cd release && sha256sum -c SHA256SUMS)", "release.yml checks SHA256SUMS somewhere else")
+  assert.ok(check.at > write.at, "release.yml checks SHA256SUMS before it writes them")
+
+  const directory = mkdtempSync(join(tmpdir(), "release-sums-"))
+  const download = mkdtempSync(join(tmpdir(), "release-download-"))
+  const tarball = "linear-plugin-0.0.1.tgz"
+  const report = "conformance.json"
+  try {
+    mkdirSync(join(directory, "release"))
+    writeFileSync(join(directory, "release", tarball), "the tarball")
+    writeFileSync(join(directory, "release", report), "{}\n")
+    execFileSync("bash", ["-c", `set -euo pipefail\n${write.line}\n${check.line}`], { cwd: directory, stdio: "pipe" })
+    const sums = readFileSync(join(directory, "release", "SHA256SUMS"), "utf8").trim().split("\n")
+    assert.equal(sums.length, 2, "SHA256SUMS does not name both release files")
+    for (const line of sums) {
+      const name = line.split(/\s+/).slice(1).join(" ")
+      assert.match(name, /^\.\/[^/]+$/, `SHA256SUMS names ${name}, not a file beside it`)
+    }
+    for (const file of [tarball, report, "SHA256SUMS"]) {
+      copyFileSync(join(directory, "release", file), join(download, file))
+    }
+    execFileSync("sha256sum", ["-c", "SHA256SUMS"], { cwd: download, stdio: "pipe" })
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+    rmSync(download, { recursive: true, force: true })
+  }
 })
 
 test("no legacy word appears in the README, the docs or the metadata files", () => {
