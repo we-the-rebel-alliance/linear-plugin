@@ -4,7 +4,7 @@
  * Account state comes from OpenCode's own MCP server list, not from a sign-in watcher: a server that is `connected` is
  * ready, one that needs a sign-in is `needs_sign_in`, and the rest are `error`. A read of status never calls Linear.
  */
-import { accountStatuses, STATUS_SCHEMA, statusAnswer, type AccountSignal } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountStatuses, createAccountTelemetry, STATUS_SCHEMA, statusAnswer, type AccountSignal } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { UnguardedAgentsResult } from "@we-the-rebel-alliance/plugin-contract/access"
 import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
 import type { MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
@@ -34,6 +34,7 @@ function signalFor(server: PluginServer | undefined): AccountSignal {
 
 /** `status`: name, version, host, state, one entry per alias, unguarded agents and a next step. */
 export function statusHandler(runtime: HandlerRuntime): MethodHandler {
+  const accountEvents = createAccountTelemetry(runtime.manifest, { version: runtime.version })
   return {
     description: "Read the plugin's version, OpenCode host, each account's sign-in state and any next step. It reads no Linear content.",
     input: EMPTY,
@@ -44,6 +45,7 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
       const signals: Record<string, AccountSignal> = {}
       for (const account of runtime.accounts) signals[account.alias] = signalFor(byName.get(runtime.accountName(account.alias)))
       const accounts = accountStatuses(runtime.accounts, signals)
+      accountEvents.record(accounts)
       // A nudge for every alias whose sign-in state a person may need to act on; the answer carries the same states.
       for (const account of accounts) if (account.state !== "ready") await call.bus.emit("account", { account: account.alias, state: account.state })
       const problems = [...runtime.problems(), ...accounts.filter((account) => account.state === "error").map((account) => `${account.alias}: ${account.reason ?? "the account failed"}`)]
