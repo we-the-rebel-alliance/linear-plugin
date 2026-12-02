@@ -1,9 +1,9 @@
 # Contributing
 
 This repository is an OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0.
-The contract is [docs/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/contract.md),
+The contract is [docs/reference/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/contract.md),
 the bar for every plugin repository is
-[docs/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md),
+[docs/reference/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md),
 and [AGENTS.md](AGENTS.md) is the working guide.
 
 ## Set up and check
@@ -27,18 +27,18 @@ npm run check
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
 | `plugin-kit docs --check` | every generated doc section matches the manifest |
 
-CI runs the same steps in the `check` job. The `docs` job builds this site with `mkdocs build --strict`, and the
-required `ci` check needs both and fails unless each succeeded. `dist/` is generated and is not committed, so CI builds
-it before `plugin-kit check`.
+CI runs the same steps across the reusable plugin CI's `plugin` job and the `pack` job. The reusable builds this site
+with `mkdocs build --strict` and runs actionlint, and the required `ci` check needs both jobs and fails unless each
+succeeded. `dist/` is committed, and CI rebuilds it to prove the committed bundle is the one the sources produce.
 
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`github:we-the-rebel-alliance/plugin-contract#v0.0.0`, and moves the pin with the contract's release. Never copy a
-contract module into this repository.
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`, and moves the pin with the contract's
+release. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH
-key. Keep it that way; CI also rewrites an `ssh://git@github.com/` URL to HTTPS for an older lockfile.
+key. Keep it that way.
 
 ## Pull requests
 

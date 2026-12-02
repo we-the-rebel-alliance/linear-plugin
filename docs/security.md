@@ -42,4 +42,4 @@ Linear tool cannot fall through to OpenCode's base allow. The 78 explicit rows s
 
 Report a vulnerability through GitHub's private vulnerability reporting on this repository. Do not open a public issue
 with a credential, a token or a person's data in it. See
-[SECURITY.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/SECURITY.md).
+[the organisation's security policy](https://github.com/we-the-rebel-alliance/.github/blob/master/SECURITY.md).

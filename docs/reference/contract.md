@@ -48,8 +48,8 @@ While the version is `0.x`, a minor release may break. Only the latest release i
 ## Consumes
 
 - **`@we-the-rebel-alliance/plugin-contract`**, a development dependency at
-  `github:we-the-rebel-alliance/plugin-contract#v0.1.1`. `package-lock.json` resolves that tag to commit
-  `a6d5e94509995a05c24724564a5beebfc176fad0` with integrity
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`. `package-lock.json` resolves that tag to
+  commit `a6d5e94509995a05c24724564a5beebfc176fad0` with integrity
   `sha512-e/4nxyIABeVNYrWM94WvCeJDy6dFfqjwduLmDWsEIT5YPb9kGsebPD6CdvjDJiOTMC1C7RKNNS3v1vb+ZtImWw==`. The build
   bundles its modules, and the `plugin-kit` conformance gate comes from the same pin.
 - **`@opencode/plugin`, `@opencode/client` and `@opencode/sdk`** at `2.4.1`, each with its `sha512` integrity in

@@ -1,49 +1,38 @@
 name: CI
 
-# The org ruleset requires a check named ci, and ci fails closed. The docs job builds the MkDocs site and the check job
-# runs the code gate; ci needs both, runs with if: always(), and fails unless each one succeeded. A failed or skipped
-# job therefore fails the required check, instead of skipping it green.
+# The reusable plugin CI runs the code gate (`check`: lint, typecheck, the committed bundle, the tests, plugin-kit's
+# conformance and docs checks), builds the docs site strictly (`docs`), runs `actionlint`, and installs the pushed
+# commit in OpenCode (`install`). Its checks report as `plugin / <job>`.
 #
-# The check job runs the whole gate, so the required check covers lint, typecheck, build, tests, the pack check,
-# conformance, docs drift and the forbidden scan.
-#
-# They run locally too: npm ci --ignore-scripts && npm run check, and the docs job's mkdocs build --strict.
-#
-# Public repository: every job asks for the org's public runner, `boxd-public`, by name. A pull request from a fork
-# waits for approval before it runs there, so it never reaches the runner unreviewed.
+# `pack` runs the one step of the local gate the reusable does not: `npm run pack`, which checks the files a consumer
+# receives. `ci` is the required check: it runs with `if: always()` and fails unless `plugin` and `pack` both passed.
 
 on:
   pull_request:
   push:
     branches:
       - master
+  merge_group:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
-  docs:
-    name: docs
+  plugin:
+    name: plugin
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@494b0603415be54b4028b4c33e4f64b1a3d98266
+    with:
+      runner: boxd-public
+      install: true
+
+  pack:
+    name: pack
     runs-on: boxd-public
     timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the site strictly
-        run: |
-          python3 -m venv "$RUNNER_TEMP/mkdocs"
-          "$RUNNER_TEMP/mkdocs/bin/pip" install -r docs/requirements.txt
-          "$RUNNER_TEMP/mkdocs/bin/python" -m mkdocs build --strict
-
-  check:
-    name: check
-    runs-on: boxd-public
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,35 +41,23 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Fetch the contract over HTTPS
-        # The contract is a public repository, and npm records its GitHub dependency over ssh. A runner has no key.
-        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       - run: npm ci --ignore-scripts
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run bundle
-      - run: npm run bundle && git diff --exit-code dist/
-      - run: npm test
       - run: npm run pack
-      - run: npx plugin-kit check
-      - run: npx plugin-kit docs --check
 
   ci:
     name: ci
-    # Fail closed: a skipped job is not a pass for a required check, so the aggregate always runs and compares the
-    # result of each job it needs.
     if: always()
-    needs: [docs, check]
+    needs: [plugin, pack]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:
       - name: Both jobs passed
         env:
-          DOCS_RESULT: ${{ needs.docs.result }}
-          CHECK_RESULT: ${{ needs.check.result }}
+          PLUGIN_RESULT: ${{ needs.plugin.result }}
+          PACK_RESULT: ${{ needs.pack.result }}
         run: |
           set -euo pipefail
-          if [ "$DOCS_RESULT" != "success" ] || [ "$CHECK_RESULT" != "success" ]; then
-            echo "docs is $DOCS_RESULT and check is $CHECK_RESULT; both must succeed"
+          if [ "$PLUGIN_RESULT" != "success" ] || [ "$PACK_RESULT" != "success" ]; then
+            echo "plugin is $PLUGIN_RESULT and pack is $PACK_RESULT; both must succeed"
             exit 1
           fi

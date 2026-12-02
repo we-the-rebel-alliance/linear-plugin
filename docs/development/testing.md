@@ -7,7 +7,7 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` is the whole gate, in the order CI runs it:
+`npm run check` is the whole gate:
 
 | Step | What it proves |
 | --- | --- |
@@ -48,11 +48,11 @@ The plugin has no test Linear workspace. Once one exists, record from two real a
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`github:we-the-rebel-alliance/plugin-contract#v0.1.1`, and moves the pin with the contract's release. Never copy a
-contract module into this repository.
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`, and moves the pin with the contract's release.
+Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH
-key. Keep it that way; CI also rewrites an `ssh://git@github.com/` URL to HTTPS for an older lockfile.
+key. Keep it that way.
 
 ## Contributing
 
