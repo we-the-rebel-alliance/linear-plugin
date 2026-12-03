@@ -34,7 +34,8 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
   the `conformance.json` report and `SHA256SUMS`; a consumer installs it as
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
   plugin API `>=2.4.1 <2.5.0` and the contract's capability schema version `1`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `github:we-the-rebel-alliance/plugin-contract#v0.1.1`,
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`,
   resolved in `package-lock.json` to commit `a6d5e94509995a05c24724564a5beebfc176fad0` and a `sha512` integrity;
   `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
@@ -61,7 +62,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.5
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:
@@ -222,18 +223,19 @@ npm run check
 ```
 
 `npm run check` runs the whole gate: lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and
-`plugin-kit docs --check`. CI runs the same gate in the `check` job, and the `docs` job builds this site with
-`mkdocs build --strict`. The required `ci` check needs both and fails unless each succeeded, so a site that does not
-build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order for a new
-capability and the release steps.
+`plugin-kit docs --check`. CI calls the organisation's reusable plugin CI in the `plugin` job, which runs the same gate
+except the pack check, builds this site with `mkdocs build --strict`, runs actionlint and installs the commit in
+OpenCode; the `pack` job runs `npm run pack`. The required `ci` check needs both and fails unless each succeeded, so a
+site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the
+manifest-first order for a new capability and the release steps.
 
 ## Release
 
 Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, with
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
-`master`'s CI passed; the release workflow checks that the tag names the version, runs the gate, packs the tarball with
-the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
-`github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`.
+`master`'s CI passed; the release workflow calls the organisation's reusable plugin release, which checks that the
+tag names the version, packs the tarball with the conformance report and `SHA256SUMS`, and creates the GitHub Release.
+A consumer pins `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`.
 
 ## Licence
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.5 (2026-12-02)
+
+- Moves CI, docs and release onto the organisation's reusable workflows, so the required `ci` check covers lint,
+  typecheck, the committed bundle, the tests, conformance, the generated docs, the docs site, actionlint and the
+  OpenCode install smoke test, with the pack check as its own job.
+- Marks the package private and pins plugin-contract over `git+https`, so no install needs an SSH key.
+- Builds the docs site strictly and restores the `tables` Markdown extension.
+- Points the standard's links at plugin-contract's `docs/reference/` pages, and removes the issue templates, the pull
+  request template and `SECURITY.md` copied from the organisation, which live once in `we-the-rebel-alliance/.github`.
+
 ## 0.0.2 (2026-12-01)
 
 - Records an account event when an alias's sign-in state changes (`account.signed_in`, `account.signed_out` or

@@ -4,6 +4,7 @@ site_url: https://we-the-rebel-alliance.github.io/linear-plugin/
 repo_url: https://github.com/we-the-rebel-alliance/linear-plugin
 repo_name: linear-plugin
 edit_uri: edit/master/docs/
+strict: true
 
 theme:
   name: material
@@ -54,6 +55,7 @@ markdown_extensions:
   - def_list
   - footnotes
   - md_in_html
+  - tables
   - toc:
       permalink: true
   - pymdownx.arithmatex:
