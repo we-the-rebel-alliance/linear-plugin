@@ -6,14 +6,16 @@ a GitHub-hosted runner, and every action is pinned by commit.
 ## The required check
 
 `ci` is the one required check, and it fails closed. The `plugin` job calls the organisation's reusable plugin CI, and
-`pack` runs the one step of the local gate it does not. `ci` needs both, runs with `if: always()`, and fails unless each
-one succeeded. A failed or skipped job therefore fails `ci`, instead of skipping it green.
+the other jobs run the checks that need this checkout. `ci` needs all of them, runs with `if: always()`, and fails
+unless each one succeeded. A failed or skipped job therefore fails `ci`, instead of skipping it green.
 
 | Job | Runs |
 | --- | --- |
 | `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode 2.4.1) and its own aggregate |
 | `pack` | `npm run pack`, which checks the files a consumer receives in the tarball |
-| `ci` | the aggregate required check; it fails unless `plugin` and `pack` both succeeded |
+| `brand` | `node scripts/brand-guard.mjs --self-test` and `node scripts/brand-guard.mjs`, which fail when a product brand appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog |
+| `docs` | `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |
+| `ci` | the aggregate required check; it fails unless `plugin`, `pack`, `brand` and `docs` all succeeded |
 
 The reusable's checks report as `plugin / check`, `plugin / docs`, `plugin / actionlint`, `plugin / install` and
 `plugin / ci`. The workflow is pinned to the reviewed commit of `we-the-rebel-alliance/.github`.

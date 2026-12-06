@@ -24,6 +24,7 @@ npm run check
 | Suite | Proves |
 | --- | --- |
 | `test/accounts.test.ts` | one MCP server per alias, the default server and a bad-alias refusal |
+| `test/brand.test.ts` | the brand guard catches a compound token, an underscored name, a plural, a path and an extensionless file, and the tree is clean |
 | `test/provider.test.ts` | the pages, cursors, refusals, probe and snapshot mapping |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |
 | `test/fixture.test.ts` | every recorded conformance answer replays through the handlers without drift |
@@ -33,7 +34,7 @@ npm run check
 | `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.4.1 host and a loopback MCP server |
 | `test/skills.test.ts` | the two shipped skills, every YAML block form and a malformed file's refusal |
 | `test/host/skills.test.ts` | every skill is registered on the real OpenCode 2.4.1 host with its YAML description |
-| `test/repository-style.test.ts` | the README's sections, contract and links, the docs site and its jobs, and no legacy word |
+| `test/repository-style.test.ts` | the README's sections, contract and links, the docs site and its jobs, the brand and docs CI jobs, the self-hosted OpenMono and Inter faces and their pinned sums, and no legacy word |
 
 ## Fixtures
 

@@ -4,6 +4,7 @@
  * true between runs, so a pull request that breaks one fails the repository's own gate.
  */
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
@@ -13,14 +14,16 @@ import { parse as parseYaml } from "yaml"
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const read = (path: string): string => readFileSync(join(root, path), "utf8")
 const exists = (path: string): boolean => existsSync(join(root, path))
+const sha256 = (path: string): string => createHash("sha256").update(readFileSync(join(root, path))).digest("hex")
 
 const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
 
 /** The standard's legacy words, in prose: a fenced block, a comment and inline code are removed first. */
 const APP = ["Jel", "ly"].join("")
+const OLD_DEPLOY = `hey${APP.toLowerCase()}-deploy`
 const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
-  { what: "an old repository path", pattern: /(?<!@)\bjoe-broadhead\/(?:opencode-[a-z0-9-]+|messaging|heyjelly-deploy|[a-z0-9-]+-plugin)\b/ },
+  { what: "an old repository path", pattern: new RegExp(`(?<!@)\\bjoe-broadhead\\/(?:opencode-[a-z0-9-]+|messaging|${OLD_DEPLOY}|[a-z0-9-]+-plugin)\\b`) },
   { what: "an old package name", pattern: /(?<![\w/@])opencode-mem(?:ory)?\b/ },
   { what: "a package name outside code", pattern: /@joe-broadhead\/[a-z0-9-]+/ },
   { what: "the app's old name", pattern: new RegExp(`\\bhey[\\s-]*${APP}\\b`, "i") },
@@ -40,13 +43,28 @@ function prose(text: string): string {
     .replace(/`[^`\n]*`/g, "")
 }
 
-/** Every Markdown file below a directory, relative to the repository root. */
-function markdownFiles(directory: string): string[] {
+/** Every file below a directory with one of the extensions, relative to the repository root. */
+function filesWithExtensions(directory: string, extensions: readonly string[]): string[] {
   const found: string[] = []
   for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
     const path = `${directory}/${entry.name}`
-    if (entry.isDirectory()) found.push(...markdownFiles(path))
-    else if (entry.name.endsWith(".md")) found.push(path)
+    if (entry.isDirectory()) found.push(...filesWithExtensions(path, extensions))
+    else if (extensions.some((extension) => entry.name.endsWith(extension))) found.push(path)
+  }
+  return found
+}
+
+/** Every Markdown file below a directory, relative to the repository root. */
+function markdownFiles(directory: string): string[] {
+  return filesWithExtensions(directory, [".md"])
+}
+
+/** The face pins in one ATTRIBUTION.md table: face name to SHA-256. */
+function pinnedFaces(path: string): Map<string, string> {
+  const found = new Map<string, string>()
+  for (const line of read(path).split(/\r?\n/)) {
+    const match = /^\|\s*`([^`]+\.woff2)`\s*\|\s*[^|]+\|\s*[^|]+\|\s*`([0-9a-f]{64})`\s*\|/.exec(line)
+    if (match?.[1] !== undefined && match[2] !== undefined) found.set(match[1], match[2])
   }
   return found
 }
@@ -174,6 +192,43 @@ test("the docs site has the four sections, the README's pages, and a Material co
   for (const asset of ["docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"]) assert.ok(exists(asset), `${asset} exists`)
 })
 
+test("the docs site sets code in OpenMono and text in Inter, from its own files", () => {
+  const openMono = ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"]
+  const inter = ["InterVariable.woff2", "InterVariable-Italic.woff2"]
+  for (const face of openMono) assert.ok(exists(`docs/fonts/openmono/${face}`), `docs/fonts/openmono/${face} exists`)
+  for (const face of inter) assert.ok(exists(`docs/fonts/inter/${face}`), `docs/fonts/inter/${face} exists`)
+  for (const directory of ["openmono", "inter"]) {
+    for (const file of ["OFL.txt", "ATTRIBUTION.md"]) assert.ok(exists(`docs/fonts/${directory}/${file}`), `docs/fonts/${directory}/${file} exists`)
+  }
+
+  const openMonoPin = pinnedFaces("docs/fonts/openmono/ATTRIBUTION.md")
+  const interPin = pinnedFaces("docs/fonts/inter/ATTRIBUTION.md")
+  for (const face of openMono) assert.equal(openMonoPin.get(face), sha256(`docs/fonts/openmono/${face}`), `${face} matches its pin`)
+  for (const face of inter) assert.equal(interPin.get(face), sha256(`docs/fonts/inter/${face}`), `${face} matches its pin`)
+
+  const openMonoAttribution = read("docs/fonts/openmono/ATTRIBUTION.md")
+  assert.match(openMonoAttribution, /anomalyco\/openmono/)
+  assert.match(openMonoAttribution, /v1\.001/)
+  const interAttribution = read("docs/fonts/inter/ATTRIBUTION.md")
+  assert.match(interAttribution, /rsms\/inter/)
+  assert.match(interAttribution, /v4\.1/)
+
+  const css = read("docs/stylesheets/extra.css")
+  for (const face of openMono) assert.ok(css.includes(`url("../fonts/openmono/${face}")`), `${face} is declared from docs/fonts`)
+  for (const face of inter) assert.ok(css.includes(`url("../fonts/inter/${face}")`), `${face} is declared from docs/fonts`)
+  assert.match(css, /--md-code-font: "OpenMono"/)
+  assert.match(css, /--md-text-font: "Inter"/)
+
+  const config = read("mkdocs.yml")
+  assert.match(config, /^\s{2}font: false$/m, "the theme's own font loader is off")
+
+  const banned = [/fonts\.googleapis\.com/, /fonts\.gstatic\.com/, /use\.typekit\.net/, /fonts\.bunny\.net/, /fontsource/, /@fontsource/, /typeface-/, /fontsource-/]
+  for (const path of [...filesWithExtensions("docs", [".md", ".css", ".html", ".js"]), "mkdocs.yml", "package.json"]) {
+    const text = read(path)
+    for (const pattern of banned) assert.doesNotMatch(text, pattern, `${path} names ${pattern}`)
+  }
+})
+
 test("every docs requirement is pinned with ==", () => {
   const requirements = read("docs/requirements.txt")
     .split(/\r?\n/)
@@ -183,7 +238,7 @@ test("every docs requirement is pinned with ==", () => {
   assert.deepEqual(requirements.filter((line) => !line.includes("==")), [])
 })
 
-test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci over plugin and pack", () => {
+test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci over every job", () => {
   const workflow = parseYaml(read(".github/workflows/ci.yml")) as {
     readonly on?: {
       readonly pull_request?: unknown
@@ -223,17 +278,42 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
   assert.equal(pack?.["runs-on"], "boxd-public")
   assert.ok(pack?.steps?.some((step) => step.run === "npm run pack"), "the pack step is not its own job")
 
+  const brand = workflow.jobs?.["brand"]
+  assert.equal(brand?.["runs-on"], "boxd-public")
+  assert.ok(
+    brand?.steps?.some((step) => step.run === "node scripts/brand-guard.mjs"),
+    "the brand guard is not its own job",
+  )
+  assert.ok(
+    brand?.steps?.some((step) => step.run === "node scripts/brand-guard.mjs --self-test"),
+    "the brand guard does not prove its own compound-token, path and extensionless-file checks",
+  )
+
+  const docs = workflow.jobs?.["docs"]
+  assert.equal(docs?.["runs-on"], "boxd-public")
+  assert.ok(
+    docs?.steps?.some((step) => (step.run ?? "").includes("mkdocs build --strict")),
+    "the docs job does not build the site strictly",
+  )
+  assert.ok(
+    docs?.steps?.some((step) => (step.run ?? "").includes(`test -f "site/fonts/openmono/\${file}"`)),
+    "the docs job does not prove the built site carries OpenMono",
+  )
+
   const ci = workflow.jobs?.["ci"]
   assert.equal(ci?.if, "always()")
   const needs = typeof ci?.needs === "string" ? [ci.needs] : [...(ci?.needs ?? [])]
-  assert.deepEqual(needs.sort(), ["pack", "plugin"])
+  assert.deepEqual(needs.sort(), ["brand", "docs", "pack", "plugin"])
   assert.equal(ci?.["runs-on"], "boxd-public")
   const env = Object.assign({}, ci?.env, ...(ci?.steps ?? []).map((step) => step.env ?? {}))
   assert.match(env["PLUGIN_RESULT"] ?? "", /^\$\{\{ needs\.plugin\.result \}\}$/)
   assert.match(env["PACK_RESULT"] ?? "", /^\$\{\{ needs\.pack\.result \}\}$/)
+  assert.match(env["BRAND_RESULT"] ?? "", /^\$\{\{ needs\.brand\.result \}\}$/)
+  assert.match(env["DOCS_RESULT"] ?? "", /^\$\{\{ needs\.docs\.result \}\}$/)
   const script = ci?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
-  assert.match(script, /\[ "\$PLUGIN_RESULT" != "success" \]/)
-  assert.match(script, /\[ "\$PACK_RESULT" != "success" \]/)
+  for (const result of ["PLUGIN_RESULT", "PACK_RESULT", "BRAND_RESULT", "DOCS_RESULT"]) {
+    assert.match(script, new RegExp(`\\[ "\\$${result}" != "success" \\]`))
+  }
   assert.match(script, /exit 1/)
 })
 

@@ -11,7 +11,7 @@
 | Handlers | `src/handlers/` | one handler per method: the input, the answer schema, the description and the work |
 | Provider | `src/provider/client.ts` | Linear's MCP reads, normalised into the contract's page, probe and snapshot answers |
 
-The entry is deliberately thin. `register` from the contract wires doors 1–3: one agent tool per method in the
+The entry is deliberately thin. `register` from the contract wires doors 1 to 3: one agent tool per method in the
 `linear` namespace, the same tools in Code Mode, one RPC registration under `linear`, the permission assertions on
 `<alias>:<operation>`, the access rules inserted into every agent, and the bus. This repository never calls `ctx.tool`,
 `ctx.rpc`, `ctx.permission` or `ctx.agent` itself. The one exception is `ctx.skill.transform`: the contract's

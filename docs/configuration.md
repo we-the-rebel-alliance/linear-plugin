@@ -16,7 +16,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.5",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }
@@ -37,8 +37,8 @@ The options and their defaults, generated from `capabilities.options`.
 Every failure reads `CODE: What happened. Next step: What to do.` The generated table in the README lists the contract's
 codes; this plugin raises none of its own. The common next steps:
 
-- `NEEDS_SIGN_IN` — sign in to `linear` or `linear-<alias>` in OpenCode.
-- `ACCOUNT_REQUIRED` — pass `account`, one of the aliases the options name.
-- `ACCOUNT_UNKNOWN` — use an alias the options declare.
-- `CURSOR_INVALID` — read again without the cursor; do not reuse another account's cursor.
-- `HOST_UNTESTED` — install OpenCode 2.4.1, or set `allowUntestedHost`.
+- `NEEDS_SIGN_IN`: sign in to `linear` or `linear-<alias>` in OpenCode.
+- `ACCOUNT_REQUIRED`: pass `account`, one of the aliases the options name.
+- `ACCOUNT_UNKNOWN`: use an alias the options declare.
+- `CURSOR_INVALID`: read again without the cursor; do not reuse another account's cursor.
+- `HOST_UNTESTED`: install OpenCode 2.4.1, or set `allowUntestedHost`.

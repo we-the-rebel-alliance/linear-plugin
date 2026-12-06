@@ -2,7 +2,7 @@
  * The plugin's one entry: `Plugin.define({ id, setup })`, the host gate, the accounts, the skills and one `register`
  * call.
  *
- * `register` wires doors 1–3 from `handlers`, resolves accounts, generates the access rules and builds the bus.
+ * `register` wires doors 1 to 3 from `handlers`, resolves accounts, generates the access rules and builds the bus.
  * `registerSkills` adds the package's `skills/` files, which OpenCode does not discover on its own. This file never
  * calls `ctx.tool`, `ctx.rpc` or `ctx.permission` itself.
  */
