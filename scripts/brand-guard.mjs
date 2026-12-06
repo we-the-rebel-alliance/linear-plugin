@@ -5,16 +5,17 @@
 //   node scripts/brand-guard.mjs --self-test
 //
 // The words are built from parts so this guard does not carry the names it refuses. The first two words match inside a
-// compound token or a camelCase name; the third keeps its word boundaries so an English word such as `prune` is not
-// flagged. The generated `dist/` bundle and the lockfile are skipped: `dist/` carries the contract's own default
-// sign-in brand, which the plugin never calls, and the lockfile records the packages a build resolved.
+// compound token or a camelCase name; the third matches with no adjacent letter or digit, so an underscored name or a
+// plural is caught while an English word such as `prune` is not. The generated `dist/` bundle and the lockfile are
+// skipped: `dist/` carries the contract's own default sign-in brand, which the plugin never calls, and the lockfile
+// records the packages a build resolved.
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, extname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const WORDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
-const PATTERN = new RegExp(`(?:${WORDS[0]}|${WORDS[1]}|\\b${WORDS[2]}\\b)`, "i")
+const PATTERN = new RegExp(`(?:${WORDS[0]}|${WORDS[1]}|(?<![a-z0-9])${WORDS[2]}s?(?![a-z0-9]))`, "i")
 const SKIP_DIRECTORIES = new Set([".git", "node_modules", "dist", "release", "site", ".venv", "__pycache__"])
 const SKIP_FILES = new Set(["package-lock.json", "bun.lock", "bun.lockb", "yarn.lock", "pnpm-lock.yaml"])
 const BINARY = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".zip", ".gz", ".tgz", ".pdf", ".db", ".sqlite"])
@@ -65,25 +66,31 @@ function scan(root) {
   return hits
 }
 
-/** A temporary tree that must fail on a compound token, a camelCase name, a path and an extensionless file, and must
- * leave `prune` alone. The names are built from parts, so this check does not carry the words itself. */
+/** A temporary tree that must fail on a compound token, a camelCase name, an underscored name, a plural, a path and an
+ * extensionless file, and must leave `prune`, `pruned` and `pruning` alone. The names are built from parts, so this
+ * check does not carry the words itself. */
 function selfTest() {
   const directory = mkdtempSync(join(tmpdir(), "brand-guard-"))
   const failures = []
   try {
     const compound = `hey${WORDS[0]}-deploy`
     const camel = `${WORDS[1]}Client`
-    writeFileSync(join(directory, "notes.md"), `A page names ${compound} and ${camel}.\n`)
+    const underscored = `work_${WORDS[2]}`
+    const plural = `${WORDS[2]}s`
+    writeFileSync(join(directory, "notes.md"), `A page names ${compound}, ${camel}, ${underscored} and ${plural}.\n`)
     writeFileSync(join(directory, "NOTICE"), `An extensionless file names ${WORDS[2]}.\n`)
-    writeFileSync(join(directory, "clean.ts"), "const prune = true\n")
+    writeFileSync(join(directory, "clean.ts"), "const prune = true, pruned = true, pruning = true\n")
     mkdirSync(join(directory, compound))
     writeFileSync(join(directory, compound, "clean.md"), "clean\n")
+    mkdirSync(join(directory, underscored))
+    writeFileSync(join(directory, underscored, "clean.md"), "clean\n")
     const hits = scan(directory)
-    for (const expected of [compound, camel, WORDS[2]]) {
+    for (const expected of [compound, camel, underscored, plural, WORDS[2]]) {
       if (!hits.some((hit) => hit.includes(expected))) failures.push(`${expected} was not found`)
     }
     if (!hits.some((hit) => hit.includes(`${compound}:`))) failures.push("a brand word in a path was not found")
-    if (hits.some((hit) => hit.includes("prune"))) failures.push("prune was reported")
+    if (!hits.some((hit) => hit.includes(`${underscored}:`))) failures.push("an underscored brand word in a path was not found")
+    for (const allowed of ["prune", "pruned", "pruning"]) if (hits.some((hit) => hit.includes(allowed))) failures.push(`${allowed} was reported`)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

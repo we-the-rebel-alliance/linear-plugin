@@ -225,9 +225,10 @@ npm run check
 `npm run check` runs the whole gate: lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and
 `plugin-kit docs --check`. CI calls the organisation's reusable plugin CI in the `plugin` job, which runs the same gate
 except the pack check, builds this site with `mkdocs build --strict`, runs actionlint and installs the commit in
-OpenCode; the `pack` job runs `npm run pack`. The required `ci` check needs both and fails unless each succeeded, so a
-site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the
-manifest-first order for a new capability and the release steps.
+OpenCode; the `pack` job runs `npm run pack`, the `brand` job runs the brand guard and its self-test, and the `docs`
+job builds the site strictly and proves its self-hosted faces. The required `ci` check needs all four and fails unless
+each succeeded, so a site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request
+rules, the manifest-first order for a new capability and the release steps.
 
 ## Release
 

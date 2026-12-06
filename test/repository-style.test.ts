@@ -4,6 +4,7 @@
  * true between runs, so a pull request that breaks one fails the repository's own gate.
  */
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
@@ -13,6 +14,7 @@ import { parse as parseYaml } from "yaml"
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const read = (path: string): string => readFileSync(join(root, path), "utf8")
 const exists = (path: string): boolean => existsSync(join(root, path))
+const sha256 = (path: string): string => createHash("sha256").update(readFileSync(join(root, path))).digest("hex")
 
 const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
@@ -41,13 +43,28 @@ function prose(text: string): string {
     .replace(/`[^`\n]*`/g, "")
 }
 
-/** Every Markdown file below a directory, relative to the repository root. */
-function markdownFiles(directory: string): string[] {
+/** Every file below a directory with one of the extensions, relative to the repository root. */
+function filesWithExtensions(directory: string, extensions: readonly string[]): string[] {
   const found: string[] = []
   for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
     const path = `${directory}/${entry.name}`
-    if (entry.isDirectory()) found.push(...markdownFiles(path))
-    else if (entry.name.endsWith(".md")) found.push(path)
+    if (entry.isDirectory()) found.push(...filesWithExtensions(path, extensions))
+    else if (extensions.some((extension) => entry.name.endsWith(extension))) found.push(path)
+  }
+  return found
+}
+
+/** Every Markdown file below a directory, relative to the repository root. */
+function markdownFiles(directory: string): string[] {
+  return filesWithExtensions(directory, [".md"])
+}
+
+/** The face pins in one ATTRIBUTION.md table: face name to SHA-256. */
+function pinnedFaces(path: string): Map<string, string> {
+  const found = new Map<string, string>()
+  for (const line of read(path).split(/\r?\n/)) {
+    const match = /^\|\s*`([^`]+\.woff2)`\s*\|\s*[^|]+\|\s*[^|]+\|\s*`([0-9a-f]{64})`\s*\|/.exec(line)
+    if (match?.[1] !== undefined && match[2] !== undefined) found.set(match[1], match[2])
   }
   return found
 }
@@ -176,27 +193,40 @@ test("the docs site has the four sections, the README's pages, and a Material co
 })
 
 test("the docs site sets code in OpenMono and text in Inter, from its own files", () => {
-  const faces = ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"]
-  for (const face of faces) assert.ok(exists(`docs/fonts/openmono/${face}`), `docs/fonts/openmono/${face} exists`)
-  for (const file of ["OFL.txt", "ATTRIBUTION.md"]) assert.ok(exists(`docs/fonts/openmono/${file}`), `docs/fonts/openmono/${file} exists`)
-  for (const face of ["InterVariable.woff2", "InterVariable-Italic.woff2"]) {
-    assert.ok(exists(`docs/fonts/inter/${face}`), `docs/fonts/inter/${face} exists`)
+  const openMono = ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"]
+  const inter = ["InterVariable.woff2", "InterVariable-Italic.woff2"]
+  for (const face of openMono) assert.ok(exists(`docs/fonts/openmono/${face}`), `docs/fonts/openmono/${face} exists`)
+  for (const face of inter) assert.ok(exists(`docs/fonts/inter/${face}`), `docs/fonts/inter/${face} exists`)
+  for (const directory of ["openmono", "inter"]) {
+    for (const file of ["OFL.txt", "ATTRIBUTION.md"]) assert.ok(exists(`docs/fonts/${directory}/${file}`), `docs/fonts/${directory}/${file} exists`)
   }
-  for (const file of ["OFL.txt", "ATTRIBUTION.md"]) assert.ok(exists(`docs/fonts/inter/${file}`), `docs/fonts/inter/${file} exists`)
 
-  const attribution = read("docs/fonts/openmono/ATTRIBUTION.md")
-  assert.match(attribution, /anomalyco\/openmono/)
-  assert.match(attribution, /v1\.001/)
-  for (const face of faces) assert.match(attribution, new RegExp(`\\| \`${face}\`[^\\n]*\`[0-9a-f]{64}\``))
+  const openMonoPin = pinnedFaces("docs/fonts/openmono/ATTRIBUTION.md")
+  const interPin = pinnedFaces("docs/fonts/inter/ATTRIBUTION.md")
+  for (const face of openMono) assert.equal(openMonoPin.get(face), sha256(`docs/fonts/openmono/${face}`), `${face} matches its pin`)
+  for (const face of inter) assert.equal(interPin.get(face), sha256(`docs/fonts/inter/${face}`), `${face} matches its pin`)
+
+  const openMonoAttribution = read("docs/fonts/openmono/ATTRIBUTION.md")
+  assert.match(openMonoAttribution, /anomalyco\/openmono/)
+  assert.match(openMonoAttribution, /v1\.001/)
+  const interAttribution = read("docs/fonts/inter/ATTRIBUTION.md")
+  assert.match(interAttribution, /rsms\/inter/)
+  assert.match(interAttribution, /v4\.1/)
 
   const css = read("docs/stylesheets/extra.css")
-  for (const face of faces) assert.ok(css.includes(`url("../fonts/openmono/${face}")`), `${face} is declared from docs/fonts`)
+  for (const face of openMono) assert.ok(css.includes(`url("../fonts/openmono/${face}")`), `${face} is declared from docs/fonts`)
+  for (const face of inter) assert.ok(css.includes(`url("../fonts/inter/${face}")`), `${face} is declared from docs/fonts`)
   assert.match(css, /--md-code-font: "OpenMono"/)
   assert.match(css, /--md-text-font: "Inter"/)
 
   const config = read("mkdocs.yml")
   assert.match(config, /^\s{2}font: false$/m, "the theme's own font loader is off")
-  assert.doesNotMatch(config, /fonts\.googleapis\.com|fonts\.gstatic\.com/)
+
+  const banned = [/fonts\.googleapis\.com/, /fonts\.gstatic\.com/, /use\.typekit\.net/, /fonts\.bunny\.net/, /fontsource/, /@fontsource/, /typeface-/, /fontsource-/]
+  for (const path of [...filesWithExtensions("docs", [".md", ".css", ".html", ".js"]), "mkdocs.yml", "package.json"]) {
+    const text = read(path)
+    for (const pattern of banned) assert.doesNotMatch(text, pattern, `${path} names ${pattern}`)
+  }
 })
 
 test("every docs requirement is pinned with ==", () => {

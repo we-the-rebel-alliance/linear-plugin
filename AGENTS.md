@@ -85,8 +85,8 @@ scripts/record-fixture.mjs rebuilds the fake executor's recorded fixture
    a recipient. The provider screens secrets into `refused[]`.
 7. **No secrets anywhere:** code, fixtures, docs, logs or status. Credentials belong to OpenCode's MCP servers.
 8. **No product brand words:** no other product's brand appears in a path, the source, docs, skills, tests, scripts or
-   changelog, including a compound token or a camelCase name. `scripts/brand-guard.mjs` holds the list and its
-   `--self-test`; the generated `dist/` bundle and the lockfile are skipped.
+   changelog, including a compound token, a camelCase name, an underscored name or a plural. `scripts/brand-guard.mjs`
+   holds the list and its `--self-test`; the generated `dist/` bundle and the lockfile are skipped.
 9. **Self-hosted faces:** code is OpenMono and normal text is Inter, kept in `docs/fonts/` with their licences and
    pinned sums. `mkdocs.yml` sets `font: false`, and no page asks a font host.
 10. **Greenfield:** no compatibility code, legacy paths, deprecated aliases, dead code or app-specific code. Delete
@@ -135,7 +135,8 @@ T1 refuses a non-read RPC call that runs without an answered ask or a valid gran
   with a fresh empty project, and reads `client.skill.list`: every `skills/<name>/SKILL.md` must be registered, and each
   description must equal `YAML.parse` of its frontmatter (never `'>'`, `'|'`, `'>-'`, `'|-'`, `'>+'` or `'|+'`). It fails
   when the plugin stops registering its skills or drops a block-scalar description to its marker.
-- `test/brand.test.ts` proves the guard passes on this tree and fails on a temporary file that names a brand word.
+- `test/brand.test.ts` proves the guard passes on this tree and fails on a temporary tree with a compound token, an
+  underscored name, a plural, a path and an extensionless file.
 - `test/repository-style.test.ts` proves the README's sections and links, the docs site and its jobs, the self-hosted
   OpenMono and Inter faces, and that no legacy
   word appears in the README, the docs or the metadata files.
