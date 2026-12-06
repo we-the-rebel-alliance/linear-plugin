@@ -24,7 +24,7 @@ const classes = (): Record<string, number> => {
 test("the package and the manifest share one name, version and hash", () => {
   assert.equal(manifest.plugin.name, "linear")
   assert.equal(packageName, "@we-the-rebel-alliance/linear-plugin")
-  assert.equal(version, "0.0.5")
+  assert.equal(version, "0.0.0")
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
   assert.deepEqual(manifest.plugin.host, { opencode: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
@@ -92,9 +92,14 @@ test("two aliases resolve to the MCP servers OpenCode signs in to", () => {
   assert.equal(accountName(manifest.plugin.name, "default"), "linear")
 })
 
-test("the manifest declares every bus event and no action", () => {
+test("the manifest declares every bus event and no action, because every write is a pass-through MCP tool", () => {
   assert.deepEqual(Object.keys(manifest.events).sort(), ["account", "status"])
   assert.deepEqual(manifest.actions, [])
+  // Contract D12: a pass-through MCP tool names no preview and no commit, so it cannot be an action. A plugin-owned
+  // write would be one, and this assertion fails the day one is added without its action.
+  const writing = Object.entries(manifest.methods).filter(([, item]) => item.class !== "read")
+  assert.notDeepEqual(writing, [])
+  for (const [name] of writing) assert.ok(name.startsWith("mcp:"), `${name} is a plugin-owned write and needs an action`)
 })
 
 test("an unknown profile field is refused by the empty profile schema", () => {

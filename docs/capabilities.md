@@ -126,6 +126,8 @@ None.
   allow-all. The server owns them; the manifest states their risk.
 - **The activity source** is private, free, and 900 KB per page. Its event URLs are on `linear.app`. The issues
   snapshot is private, free, and 64 KB.
-- **No actions:** the plugin has no write of its own and nothing to preview or commit. Writes are Linear's tools.
+- **No actions:** the plugin has no write of its own and nothing to preview or commit. Every write is Linear's own MCP
+  tool, a pass-through that the contract keeps out of `actions`, because `register` has no handler for an `mcp:` method
+  and the tool names no preview and commit. A plugin-owned write would add its action, its planning read and its commit.
 - **Bus events:** `account` when status finds an alias that needs a sign-in or failed; `status` once when the plugin
   finishes setup. A read emits nothing, and the plugin owns no write to announce.

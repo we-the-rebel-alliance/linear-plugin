@@ -6,12 +6,28 @@
 // byte. A plugin with a real provider records from two real accounts with `npx plugin-kit record --account <alias>`
 // instead. The fixture records only what the handlers answer today: `test/fixture.test.ts` replays every case.
 import { mkdirSync, writeFileSync } from "node:fs"
+import { eventHash } from "@we-the-rebel-alliance/plugin-contract/events"
+import { redactValue } from "@we-the-rebel-alliance/plugin-contract/kit"
 import { announceStatus } from "../src/handlers/status.ts"
 import { manifest, packageName } from "../src/manifest.ts"
 import { callFor, recordingBus, run, runtimeFor } from "../test/support/handlers.ts"
 
 const runtime = runtimeFor()
 const since = "2026-11-01T00:00:00.000Z"
+
+/** The fixture's answer: the kit's redaction, then the event hash of the redacted event. */
+function rehash(value) {
+  if (Array.isArray(value)) return value.map(rehash)
+  if (typeof value !== "object" || value === null) return value
+  const record = { ...value }
+  for (const [key, item] of Object.entries(record)) record[key] = rehash(item)
+  if (typeof record["external_id"] === "string" && typeof record["hash"] === "string" && Array.isArray(record["actors"])) {
+    record["hash"] = eventHash(record)
+  }
+  return record
+}
+
+const redacted = (value, path = []) => rehash(redactValue(value, path))
 
 async function page(input, account = "work") {
   return run(runtime, "events_list", input, account)
@@ -71,10 +87,10 @@ const fixture = {
   sources: {
     "linear.activity": {
       cases: [
-        { case: "the work account's changes", input: { source: "linear", account: "work", since }, expect: "page", answer: work },
-        { case: "the personal account's changes", input: { source: "linear", account: "personal", since }, expect: "page", answer: personal },
-        { case: "what follows the work page", input: { source: "linear", account: "work", cursor: work.cursor }, expect: "empty", answer: next },
-        { case: "an empty window", input: { source: "linear", account: "work", since: "2026-11-25T00:00:00.000Z" }, expect: "empty", answer: empty },
+        { case: "the work account's changes", input: { source: "linear", account: "work", since }, expect: "page", answer: redacted(work) },
+        { case: "the personal account's changes", input: { source: "linear", account: "personal", since }, expect: "page", answer: redacted(personal) },
+        { case: "what follows the work page", input: { source: "linear", account: "work", cursor: work.cursor }, expect: "empty", answer: redacted(next) },
+        { case: "an empty window", input: { source: "linear", account: "work", since: "2026-11-25T00:00:00.000Z" }, expect: "empty", answer: redacted(empty) },
         {
           case: "another account's cursor is refused",
           input: { source: "linear", account: "personal", cursor: work.cursor },
@@ -83,14 +99,14 @@ const fixture = {
         },
         { case: "an unknown source is refused", input: { source: "other", account: "work" }, expect: "SOURCE_UNKNOWN", refuses: unknownSource },
       ],
-      probe: { input: { source: "linear", account: "work" }, answer: probe },
+      probe: { input: { source: "linear", account: "work" }, answer: redacted(probe) },
     },
     "linear.issues": {
-      probe: { input: { source: "linear", account: "work" }, answer: probe },
-      snapshot: { input: { source: "linear", account: "work" }, answer: issues },
+      probe: { input: { source: "linear", account: "work" }, answer: redacted(probe) },
+      snapshot: { input: { source: "linear", account: "work" }, answer: redacted(issues) },
     },
   },
-  events: { emitted, status },
+  events: { emitted, status: redacted(status, ["events", "status"]) },
 }
 
 mkdirSync("fixtures", { recursive: true })

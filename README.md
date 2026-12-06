@@ -62,7 +62,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.5
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:

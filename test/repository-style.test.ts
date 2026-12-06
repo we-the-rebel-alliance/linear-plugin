@@ -174,6 +174,30 @@ test("the docs site has the four sections, the README's pages, and a Material co
   for (const asset of ["docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"]) assert.ok(exists(asset), `${asset} exists`)
 })
 
+test("the docs site sets code in OpenMono and text in Inter, from its own files", () => {
+  const faces = ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"]
+  for (const face of faces) assert.ok(exists(`docs/fonts/openmono/${face}`), `docs/fonts/openmono/${face} exists`)
+  for (const file of ["OFL.txt", "ATTRIBUTION.md"]) assert.ok(exists(`docs/fonts/openmono/${file}`), `docs/fonts/openmono/${file} exists`)
+  for (const face of ["InterVariable.woff2", "InterVariable-Italic.woff2"]) {
+    assert.ok(exists(`docs/fonts/inter/${face}`), `docs/fonts/inter/${face} exists`)
+  }
+  for (const file of ["OFL.txt", "ATTRIBUTION.md"]) assert.ok(exists(`docs/fonts/inter/${file}`), `docs/fonts/inter/${file} exists`)
+
+  const attribution = read("docs/fonts/openmono/ATTRIBUTION.md")
+  assert.match(attribution, /anomalyco\/openmono/)
+  assert.match(attribution, /v1\.001/)
+  for (const face of faces) assert.match(attribution, new RegExp(`\\| \`${face}\`[^\\n]*\`[0-9a-f]{64}\``))
+
+  const css = read("docs/stylesheets/extra.css")
+  for (const face of faces) assert.ok(css.includes(`url("../fonts/openmono/${face}")`), `${face} is declared from docs/fonts`)
+  assert.match(css, /--md-code-font: "OpenMono"/)
+  assert.match(css, /--md-text-font: "Inter"/)
+
+  const config = read("mkdocs.yml")
+  assert.match(config, /^\s{2}font: false$/m, "the theme's own font loader is off")
+  assert.doesNotMatch(config, /fonts\.googleapis\.com|fonts\.gstatic\.com/)
+})
+
 test("every docs requirement is pinned with ==", () => {
   const requirements = read("docs/requirements.txt")
     .split(/\r?\n/)
@@ -183,7 +207,7 @@ test("every docs requirement is pinned with ==", () => {
   assert.deepEqual(requirements.filter((line) => !line.includes("==")), [])
 })
 
-test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci over plugin and pack", () => {
+test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci over every job", () => {
   const workflow = parseYaml(read(".github/workflows/ci.yml")) as {
     readonly on?: {
       readonly pull_request?: unknown
@@ -223,17 +247,38 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
   assert.equal(pack?.["runs-on"], "boxd-public")
   assert.ok(pack?.steps?.some((step) => step.run === "npm run pack"), "the pack step is not its own job")
 
+  const brand = workflow.jobs?.["brand"]
+  assert.equal(brand?.["runs-on"], "boxd-public")
+  assert.ok(
+    brand?.steps?.some((step) => step.run === "node scripts/brand-guard.mjs"),
+    "the brand guard is not its own job",
+  )
+
+  const docs = workflow.jobs?.["docs"]
+  assert.equal(docs?.["runs-on"], "boxd-public")
+  assert.ok(
+    docs?.steps?.some((step) => (step.run ?? "").includes("mkdocs build --strict")),
+    "the docs job does not build the site strictly",
+  )
+  assert.ok(
+    docs?.steps?.some((step) => (step.run ?? "").includes(`test -f "site/fonts/openmono/\${file}"`)),
+    "the docs job does not prove the built site carries OpenMono",
+  )
+
   const ci = workflow.jobs?.["ci"]
   assert.equal(ci?.if, "always()")
   const needs = typeof ci?.needs === "string" ? [ci.needs] : [...(ci?.needs ?? [])]
-  assert.deepEqual(needs.sort(), ["pack", "plugin"])
+  assert.deepEqual(needs.sort(), ["brand", "docs", "pack", "plugin"])
   assert.equal(ci?.["runs-on"], "boxd-public")
   const env = Object.assign({}, ci?.env, ...(ci?.steps ?? []).map((step) => step.env ?? {}))
   assert.match(env["PLUGIN_RESULT"] ?? "", /^\$\{\{ needs\.plugin\.result \}\}$/)
   assert.match(env["PACK_RESULT"] ?? "", /^\$\{\{ needs\.pack\.result \}\}$/)
+  assert.match(env["BRAND_RESULT"] ?? "", /^\$\{\{ needs\.brand\.result \}\}$/)
+  assert.match(env["DOCS_RESULT"] ?? "", /^\$\{\{ needs\.docs\.result \}\}$/)
   const script = ci?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
-  assert.match(script, /\[ "\$PLUGIN_RESULT" != "success" \]/)
-  assert.match(script, /\[ "\$PACK_RESULT" != "success" \]/)
+  for (const result of ["PLUGIN_RESULT", "PACK_RESULT", "BRAND_RESULT", "DOCS_RESULT"]) {
+    assert.match(script, new RegExp(`\\[ "\\$${result}" != "success" \\]`))
+  }
   assert.match(script, /exit 1/)
 })
 

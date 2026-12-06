@@ -5,7 +5,10 @@ name: CI
 # commit in OpenCode (`install`). Its checks report as `plugin / <job>`.
 #
 # `pack` runs the one step of the local gate the reusable does not: `npm run pack`, which checks the files a consumer
-# receives. `ci` is the required check: it runs with `if: always()` and fails unless `plugin` and `pack` both passed.
+# receives. `brand` runs the brand guard over the source, docs, skills, tests, scripts and changelog. `docs` builds the
+# site locally and proves it carries its own OpenMono and Inter faces and asks no font host, so the repository check
+# sees the font proof even though the reusable plugin CI also builds the site. `ci` is the required check: it runs with
+# `if: always()` and fails unless `plugin`, `pack`, `brand` and `docs` all passed.
 
 on:
   pull_request:
@@ -44,20 +47,62 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run pack
 
-  ci:
-    name: ci
-    if: always()
-    needs: [plugin, pack]
+  brand:
+    name: brand
     runs-on: boxd-public
     timeout-minutes: 5
     steps:
-      - name: Both jobs passed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/brand-guard.mjs
+
+  docs:
+    name: docs
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
+      - run: .venv/bin/mkdocs build --strict
+      - name: The site carries its faces and asks no font host
+        run: |
+          set -euo pipefail
+          for file in OpenMono-Regular.woff2 OpenMono-Italic.woff2 OpenMono-SemiBold.woff2 OpenMono-Bold.woff2; do
+            test -f "site/fonts/openmono/${file}"
+          done
+          test -f site/fonts/openmono/OFL.txt
+          test -f site/fonts/inter/InterVariable.woff2
+          test -f site/fonts/inter/InterVariable-Italic.woff2
+          test -f site/fonts/inter/OFL.txt
+          grep -q -- '--md-code-font: "OpenMono"' site/stylesheets/extra.css
+          if grep -rIlE 'fonts\.googleapis\.com|fonts\.gstatic\.com' site; then
+            echo "the built site asks a font host" >&2
+            exit 1
+          fi
+
+  ci:
+    name: ci
+    if: always()
+    needs: [plugin, pack, brand, docs]
+    runs-on: boxd-public
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
         env:
           PLUGIN_RESULT: ${{ needs.plugin.result }}
           PACK_RESULT: ${{ needs.pack.result }}
+          BRAND_RESULT: ${{ needs.brand.result }}
+          DOCS_RESULT: ${{ needs.docs.result }}
         run: |
           set -euo pipefail
-          if [ "$PLUGIN_RESULT" != "success" ] || [ "$PACK_RESULT" != "success" ]; then
-            echo "plugin is $PLUGIN_RESULT and pack is $PACK_RESULT; both must succeed"
+          if [ "$PLUGIN_RESULT" != "success" ] || [ "$PACK_RESULT" != "success" ] || [ "$BRAND_RESULT" != "success" ] || [ "$DOCS_RESULT" != "success" ]; then
+            echo "plugin is $PLUGIN_RESULT, pack is $PACK_RESULT, brand is $BRAND_RESULT and docs is $DOCS_RESULT; every job must succeed"
             exit 1
           fi
