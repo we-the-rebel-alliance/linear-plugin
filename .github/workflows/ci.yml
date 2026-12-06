@@ -59,6 +59,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - run: node scripts/brand-guard.mjs --self-test
       - run: node scripts/brand-guard.mjs
 
   docs:

@@ -19,8 +19,9 @@ const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
 
 /** The standard's legacy words, in prose: a fenced block, a comment and inline code are removed first. */
 const APP = ["Jel", "ly"].join("")
+const OLD_DEPLOY = `hey${APP.toLowerCase()}-deploy`
 const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
-  { what: "an old repository path", pattern: /(?<!@)\bjoe-broadhead\/(?:opencode-[a-z0-9-]+|messaging|heyjelly-deploy|[a-z0-9-]+-plugin)\b/ },
+  { what: "an old repository path", pattern: new RegExp(`(?<!@)\\bjoe-broadhead\\/(?:opencode-[a-z0-9-]+|messaging|${OLD_DEPLOY}|[a-z0-9-]+-plugin)\\b`) },
   { what: "an old package name", pattern: /(?<![\w/@])opencode-mem(?:ory)?\b/ },
   { what: "a package name outside code", pattern: /@joe-broadhead\/[a-z0-9-]+/ },
   { what: "the app's old name", pattern: new RegExp(`\\bhey[\\s-]*${APP}\\b`, "i") },
@@ -252,6 +253,10 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
   assert.ok(
     brand?.steps?.some((step) => step.run === "node scripts/brand-guard.mjs"),
     "the brand guard is not its own job",
+  )
+  assert.ok(
+    brand?.steps?.some((step) => step.run === "node scripts/brand-guard.mjs --self-test"),
+    "the brand guard does not prove its own compound-token, path and extensionless-file checks",
   )
 
   const docs = workflow.jobs?.["docs"]

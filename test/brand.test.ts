@@ -1,11 +1,11 @@
 /**
- * The brand guard: no product brand in the source, docs, skills, tests, scripts or changelog.
+ * The brand guard: no product brand in a path, the source, docs, skills, tests, scripts or changelog.
  *
- * The guard reads the tree relative to this checkout, and a temporary tree proves it fails on a real hit. The names
- * are built from parts so this test does not carry them either.
+ * The guard reads the tree relative to this checkout, and temporary trees prove it fails on a compound token, a
+ * camelCase name, a path and an extensionless file. The names are built from parts so this test does not carry them.
  */
 import assert from "node:assert/strict"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { spawnSync } from "node:child_process"
@@ -14,10 +14,10 @@ import { fileURLToPath } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const guard = join(root, "scripts", "brand-guard.mjs")
-const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
+const BRANDS: readonly [string, string, string] = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
 
-function run(directory: string): { readonly status: number | null; readonly output: string } {
-  const result = spawnSync(process.execPath, [guard, "--root", directory], { encoding: "utf8" })
+function run(directory: string, extra: readonly string[] = []): { readonly status: number | null; readonly output: string } {
+  const result = spawnSync(process.execPath, [guard, "--root", directory, ...extra], { encoding: "utf8" })
   return { status: result.status, output: `${result.stdout}${result.stderr}` }
 }
 
@@ -27,15 +27,40 @@ test("the tree carries no brand word", () => {
   assert.match(result.output, /no brand word/)
 })
 
-test("the guard fails on a brand word in the source, docs, skills, tests, scripts or changelog", () => {
+test("the guard fails on a compound token, a camelCase name and an extensionless file", () => {
   const directory = mkdtempSync(join(tmpdir(), "brand-guard-"))
   try {
-    writeFileSync(join(directory, "notes.md"), `A page names ${BRANDS[0]} and ${BRANDS[1]}.\n`)
-    writeFileSync(join(directory, "source.ts"), `const name = "${BRANDS[2]}"\n`)
+    const compound = `hey${BRANDS[0]}-deploy`
+    const camel = `${BRANDS[1]}Client`
+    writeFileSync(join(directory, "notes.md"), `A page names ${compound} and ${camel}.\n`)
+    writeFileSync(join(directory, "NOTICE"), `An extensionless file names ${BRANDS[2]}.\n`)
+    writeFileSync(join(directory, "clean.ts"), "const prune = true\n")
     const result = run(directory)
     assert.equal(result.status, 1, result.output)
-    for (const brand of BRANDS) assert.ok(result.output.includes(brand), `${brand} is reported`)
+    for (const word of [compound, camel, BRANDS[2]]) assert.ok(result.output.includes(word), `${word} is reported`)
+    assert.doesNotMatch(result.output, /prune/, "an English word that contains the third brand is reported")
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+test("the guard fails on a brand word in a path", () => {
+  const directory = mkdtempSync(join(tmpdir(), "brand-guard-"))
+  try {
+    const compound = `hey${BRANDS[0]}-deploy`
+    mkdirSync(join(directory, compound))
+    writeFileSync(join(directory, compound, "clean.md"), "clean\n")
+    const result = run(directory)
+    assert.equal(result.status, 1, result.output)
+    assert.ok(result.output.includes(`${compound}:`), "the path is reported")
+    assert.match(result.output, /in the path/)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test("the guard's self-test catches a compound token, a path and an extensionless file", () => {
+  const result = spawnSync(process.execPath, [guard, "--self-test"], { encoding: "utf8" })
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
+  assert.match(result.stdout, /self-test: ok/)
 })

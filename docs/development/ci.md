@@ -13,7 +13,7 @@ unless each one succeeded. A failed or skipped job therefore fails `ci`, instead
 | --- | --- |
 | `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode 2.4.1) and its own aggregate |
 | `pack` | `npm run pack`, which checks the files a consumer receives in the tarball |
-| `brand` | `node scripts/brand-guard.mjs`, which fails when a product brand appears in the source, docs, skills, tests, scripts or changelog |
+| `brand` | `node scripts/brand-guard.mjs --self-test` and `node scripts/brand-guard.mjs`, which fail when a product brand appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog |
 | `docs` | `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |
 | `ci` | the aggregate required check; it fails unless `plugin`, `pack`, `brand` and `docs` all succeeded |
 
