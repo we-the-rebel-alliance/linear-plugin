@@ -6,7 +6,7 @@ Linear's own rate limits are the floor.
 <!-- generated:automations -->
 | Source | Method | Provider floor | Suggested | Signals |
 |---|---|---|---|---|
-| `linear.activity` | `tools.linear.events_list` | — | 5 min | `bus` |
+| `linear.activity` | `tools.linear.events_list` | none | 5 min | `bus` |
 <!-- /generated:automations -->
 
 ## The recipe
