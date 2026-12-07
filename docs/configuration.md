@@ -6,7 +6,7 @@ The options and their defaults, generated from `capabilities.options`.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do. |
-| `accounts` | object | — | One profile per account alias. An alias is one Linear workspace; it has no fields, because the sign-in chooses the workspace. |
+| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it has no fields, because the sign-in chooses the workspace. |
 | `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range. |
 <!-- /generated:configuration -->
 

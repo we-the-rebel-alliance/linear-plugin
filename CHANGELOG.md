@@ -12,7 +12,8 @@ The plugin's clean first release on the organisation's plugin wave.
   `mcp:` method. The plugin owns no write.
 - Pins `@we-the-rebel-alliance/plugin-contract` at `v0.4.0`, commit
   `842ab9885458dc39c6264066802e19542062bbd2`, the wave release with the action metadata, event schemas and package
-  rules.
+  rules, then moves the pin to `v0.4.1`, commit `ae5b758c92cc6652d8738ce130b766026cfbbabd`, which validates RPC output
+  schemas with pattern keywords, removes the default sign-in brand and writes `none` for an empty generated cell.
 - Sets code in OpenMono and normal text in Inter, self-hosted in `docs/fonts/` with their licences and pinned sums.
   The theme's font loader is off, so a page asks no font host.
 - Adds a brand guard and a strict docs build to CI, so a product brand word in a path, a compound token, an

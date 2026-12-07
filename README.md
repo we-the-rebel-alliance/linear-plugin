@@ -35,8 +35,8 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
   plugin API `>=2.4.1 <2.5.0` and the contract's capability schema version `1`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0`,
-  resolved in `package-lock.json` to commit `842ab9885458dc39c6264066802e19542062bbd2` and a `sha512` integrity;
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.1`,
+  resolved in `package-lock.json` to commit `ae5b758c92cc6652d8738ce130b766026cfbbabd` and a `sha512` integrity;
   `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
@@ -87,11 +87,11 @@ opencode
 
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
-| `status` | read | none | — |
+| `status` | read | none | none |
 | `probe` | read | optional | `get_workspace`, `get_user` |
 | `events_list` | read | optional | `get_workspace`, `get_user`, `list_issues`, `get_notifications` |
 | `issues` | read | optional | `list_issues` |
-| `mcp:*` | write | optional | — |
+| `mcp:*` | write | optional | none |
 | `mcp:create_attachment` | write | optional | `create_attachment` |
 | `mcp:create_attachment_from_upload` | write | optional | `create_attachment_from_upload` |
 | `mcp:create_initiative_label` | write | optional | `create_initiative_label` |
