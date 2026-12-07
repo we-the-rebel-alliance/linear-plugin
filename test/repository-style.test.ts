@@ -139,7 +139,7 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   assert.equal(
     pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"],
-    "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1",
+    "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0",
   )
   const pinned = (JSON.parse(read("package-lock.json")) as {
     readonly packages: Record<string, { readonly resolved?: string }>
