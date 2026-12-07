@@ -138,13 +138,16 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.ok(description.length > 0 && description.length <= 120, `the description is ${description.length} characters`)
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   const contract = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
-  assert.match(contract, /^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+$/, "the contract pin is a release tag")
+  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0", "the package pins the contract at v0.4.0")
   for (const page of ["README.md", "docs/reference/contract.md", "docs/development/testing.md", "CONTRIBUTING.md"]) {
     assert.ok(read(page).includes(contract), `${page} names the contract pin`)
   }
-  const pinned = (JSON.parse(read("package-lock.json")) as {
-    readonly packages: Record<string, { readonly resolved?: string }>
-  }).packages["node_modules/@we-the-rebel-alliance/plugin-contract"]
+  const lock = JSON.parse(read("package-lock.json")) as {
+    readonly packages: Record<string, { readonly version?: string; readonly resolved?: string; readonly devDependencies?: Record<string, string> }>
+  }
+  const pinned = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]
+  assert.equal(pinned?.version, "0.4.0", "the lockfile pins the contract version")
+  assert.equal(lock.packages[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"], contract, "the lockfile root names the contract pin")
   assert.match(pinned?.resolved ?? "", /^git\+https:\/\//, "the lockfile resolves the contract over no https URL")
   assert.doesNotMatch(pinned?.resolved ?? "", /git\+ssh:/, "the lockfile resolves the contract over ssh")
 })
