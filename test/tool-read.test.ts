@@ -1,8 +1,8 @@
 /**
  * `createToolRead` against a `ToolSource`: the branches the real host cannot produce.
  *
- * The host test (`test/host/tool-read.test.ts`) runs the read through the real 2.4.1 executor and proves the answer,
- * `NEEDS_SIGN_IN` and an upstream error. A 2.4.1 executor always gives a call an `output` (a string, an object or
+ * The host test (`test/host/tool-read.test.ts`) runs the read through the real 2.4.5 executor and proves the answer,
+ * `NEEDS_SIGN_IN` and an upstream error. A 2.4.5 executor always gives a call an `output` (a string, an object or
  * null), so the content-only parsing branch is exercised here, where the source can answer with content alone.
  */
 import assert from "node:assert/strict"

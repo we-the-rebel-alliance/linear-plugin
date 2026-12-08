@@ -36,13 +36,13 @@ export const MCP_URL = "https://mcp.linear.app/mcp"
 export const SOURCE = "linear"
 
 /** The most bytes one events page may take: the source's declared `maxBytes`. */
-export const PAGE_BYTES = 900_000
+const PAGE_BYTES = 900_000
 
 /** The most bytes one issues snapshot may take: the source's declared `maxBytes`. */
-export const ISSUES_BYTES = 65_536
+const ISSUES_BYTES = 65_536
 
 /** How far before a cursor this plugin reads again, so a write Linear shows late is still listed once. */
-export const LOOKBACK_MS = 120_000
+const LOOKBACK_MS = 120_000
 
 /** Issues per `list_issues` page, Linear's maximum, and the pages one call reads. */
 const ISSUE_PAGE = 250
@@ -197,7 +197,7 @@ export interface Provider {
 }
 
 /** The `issues` snapshot's answer: the contract's snapshot envelope around a `list`. */
-export interface IssuesSnapshot {
+interface IssuesSnapshot {
   readonly account: string
   readonly data: { readonly items: readonly IssueItem[]; readonly editable: false }
   readonly asOf: string
@@ -570,9 +570,4 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       return { account, data: { items, editable: false }, asOf: new Date(now).toISOString(), trust: "untrusted" }
     },
   }
-}
-
-/** The MCP server URL for one account's server. Linear's endpoint is one URL; the server's name carries the account. */
-export function mcpServerUrl(_name: string): string {
-  return MCP_URL
 }

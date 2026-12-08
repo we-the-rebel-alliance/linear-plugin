@@ -92,7 +92,7 @@ scripts/record-fixture.mjs rebuilds the fake executor's recorded fixture
 10. **Greenfield:** no compatibility code, legacy paths, deprecated aliases, dead code or app-specific code. Delete
     rather than deprecate.
 11. **One provider endpoint**, named once in `src/provider/`.
-12. **Public OpenCode API only** (`@opencode/plugin` 2.4.1); the kit's forbidden list is final.
+12. **Public OpenCode API only** (`@opencode/plugin` 2.4.5); the kit's forbidden list is final.
 
 ## Adding a capability
 
@@ -125,13 +125,13 @@ T1 refuses a non-read RPC call that runs without an answered ask or a valid gran
   wildcard is emitted before the 78 specific rules.
 - `test/tool-read.test.ts` proves `createToolRead`'s mapping against a `ToolSource`: output passthrough, content-only
   JSON, `UNAVAILABLE` for content that is not JSON, and `NEEDS_SIGN_IN` when the alias's server has no tool.
-- `test/host/tool-read.test.ts` runs `createToolRead` through the real OpenCode 2.4.1 host and a loopback MCP server:
+- `test/host/tool-read.test.ts` runs `createToolRead` through the real OpenCode 2.4.5 host and a loopback MCP server:
   the tool's answer comes back from the host's own executor, a missing server is `NEEDS_SIGN_IN`, and an upstream
   `isError` rejects.
 - `test/skills.test.ts` proves `readSkills` checks the two shipped skills, that YAML's `>`, `|`, `>-`, `|-`, `>+` and
   `|+` blocks register their real text, that a malformed file throws `SCHEMA_VIOLATION` with a next step, and that
   `registerSkills` adds every checked skill and returns a disposer.
-- `test/host/skills.test.ts` resolves and loads the built `dist/index.js` on the real OpenCode 2.4.1 host, activates it
+- `test/host/skills.test.ts` resolves and loads the built `dist/index.js` on the real OpenCode 2.4.5 host, activates it
   with a fresh empty project, and reads `client.skill.list`: every `skills/<name>/SKILL.md` must be registered, and each
   description must equal `YAML.parse` of its frontmatter (never `'>'`, `'|'`, `'>-'`, `'|-'`, `'>+'` or `'|+'`). It fails
   when the plugin stops registering its skills or drops a block-scalar description to its marker.

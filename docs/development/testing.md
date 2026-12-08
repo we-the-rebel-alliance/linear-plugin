@@ -31,10 +31,16 @@ npm run check
 | `test/manifest.test.ts` | the package name, the 83-method table, the sources, the aliases and the handler table |
 | `test/permissions.test.ts` | the generated rules fail closed, including the `mcp:*` wildcard before the 78 specifics |
 | `test/tool-read.test.ts` | the host tool executor's mapping, its JSON content and its sign-in refusal |
-| `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.4.1 host and a loopback MCP server |
+| `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.4.5 host and a loopback MCP server |
 | `test/skills.test.ts` | the two shipped skills, every YAML block form and a malformed file's refusal |
-| `test/host/skills.test.ts` | every skill is registered on the real OpenCode 2.4.1 host with its YAML description |
-| `test/repository-style.test.ts` | the README's sections, contract and links, the docs site and its jobs, the brand and docs CI jobs, the self-hosted OpenMono and Inter faces and their pinned sums, and no legacy word |
+| `test/host/skills.test.ts` | every skill is registered on the real OpenCode 2.4.5 host with its YAML description |
+| `test/account-telemetry.test.ts` | the account and status events status emits, against the fixture's catalogue |
+| `test/lockfile.test.ts` | every `cross-spawn` the lockfile resolves is past GHSA-ghv9-86vm-4v8m |
+| `test/unit/notice.test.ts` | every package the bundle inlines has its verbatim licence in `NOTICE` |
+| `test/host/mcp.test.ts` | the real host registers one Linear MCP server per alias, each at Linear's endpoint |
+| `test/host/permissions.test.ts` | the real host denies an undeclared Linear tool at `read-only` |
+| `test/host/rpc-events-list.test.ts` | `events_list` answers a populated page over the real host's RPC door |
+| `test/repository-style.test.ts` | the README's sections, contract and links, the docs site and its jobs, the brand and docs CI jobs, the self-hosted OpenMono and Inter faces and their pinned sums, no host-release drift and no legacy word |
 
 ## Fixtures
 

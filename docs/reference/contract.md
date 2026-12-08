@@ -51,7 +51,7 @@ While the version is `0.x`, a minor release may break. Only the latest release i
   `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3`. `package-lock.json` resolves that tag to
   commit `a1c2ddc6f4337d061285081cb70a884ce8891f90`. The build
   bundles its modules, and the `plugin-kit` conformance gate comes from the same pin.
-- **`@opencode/plugin`, `@opencode/client` and `@opencode/sdk`** at `2.4.5`, each with its `sha512` integrity in
+- **`@opencode/plugin` and `@opencode/sdk`** at `2.4.5`, each with its `sha512` integrity in
   `package-lock.json`, development dependencies for types and tests. At run time the OpenCode host provides the same
   API, and the bundle keeps it external.
 - **Linear's MCP server** at `https://mcp.linear.app/mcp`, which holds the vendor's tools and sign-in, through the
@@ -68,4 +68,4 @@ the pin's rules.
 - **The managed host**, at `v0.0.4`, the release `deploy` pins in its `plugins:` block in `envs/prod.yaml` and
   `envs/staging.yaml`, through the app's `LINEAR_RELEASE` curated pin
   (`backend/host/src/connections/curated-releases.ts`). The host stays on `v0.0.4` until the app moves it to this
-  repository's 0.0.0 line (`app#8745` and the 2.4.1 engine).
+  repository's 0.0.0 line (`app#8745`, and with it the engine the pinned release was built against).

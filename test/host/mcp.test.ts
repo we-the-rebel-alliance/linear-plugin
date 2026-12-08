@@ -1,5 +1,5 @@
 /**
- * The real OpenCode 2.4.1 host registers the plugin's Linear MCP server for every account.
+ * The real OpenCode 2.4.5 host registers the plugin's Linear MCP server for every account.
  *
  * The contract's `createHost` records tools, RPC, agents and asks, but not MCP servers, so this test builds the same
  * embedded host the kit builds (`@we-the-rebel-alliance/plugin-contract` `dist/internal/host/createHost`: one
@@ -85,7 +85,7 @@ async function createHost(options: Readonly<Record<string, unknown>> = {}) {
   const withOptions = PluginRuntime.define({ id: plugin.id, setup: (context) => plugin.setup({ ...context, options }) })
   const client = await OpenCode.create({
     plugins: [withOptions],
-    app: { name: "opencode", version: "2.4.1" },
+    app: { name: "opencode", version: "2.4.5" },
     config: { content: "{}", directory: config, project: false },
     database: { path: join(base, "opencode.db") },
     models: { fetch: false },
@@ -133,7 +133,7 @@ async function linearAttempts(count: number): Promise<readonly string[]> {
   return attempts
 }
 
-test("the default account registers one Linear MCP server at Linear's URL on the real 2.4.1 host", { timeout: 120_000 }, async () => {
+test("the default account registers one Linear MCP server at Linear's URL on the real 2.4.5 host", { timeout: 120_000 }, async () => {
   attempts.length = 0
   const host = await createHost()
   try {
@@ -151,7 +151,7 @@ test("the default account registers one Linear MCP server at Linear's URL on the
   }
 })
 
-test("two accounts register linear-work and linear-personal, each at Linear's URL, on the real 2.4.1 host", { timeout: 120_000 }, async () => {
+test("two accounts register linear-work and linear-personal, each at Linear's URL, on the real 2.4.5 host", { timeout: 120_000 }, async () => {
   attempts.length = 0
   const host = await createHost({ accounts: { work: {}, personal: {} } })
   try {

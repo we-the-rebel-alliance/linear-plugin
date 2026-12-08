@@ -21195,19 +21195,14 @@ function createProvider(options) {
     }
   };
 }
-function mcpServerUrl(_name) {
-  return MCP_URL;
-}
 
 // src/accounts.ts
-function serverConfig(name) {
-  return { type: "remote", url: mcpServerUrl(name), oauth: { scope: "read write" } };
-}
+var SERVER = { type: "remote", url: MCP_URL, oauth: { scope: "read write" } };
 function registerMcpAccounts(context, manifest2, options) {
   return registerAccounts(context, {
     manifest: manifest2,
     options,
-    server: (_account, name) => serverConfig(name)
+    server: () => SERVER
   });
 }
 

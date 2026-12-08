@@ -1,5 +1,5 @@
 /**
- * The real 2.4.1 host refuses an unknown Linear tool at `read-only`: the generated `linear-work_*` write rule is what
+ * The real 2.4.5 host refuses an unknown Linear tool at `read-only`: the generated `linear-work_*` write rule is what
  * `ctx.permission.assert` sees, so a tool Linear has not declared is denied rather than allowed by the base rule.
  *
  * The unit test (`test/permissions.test.ts`) covers all three levels through `rulesFor`/`evaluate`; this host test
@@ -14,8 +14,8 @@ import { createHost } from "@we-the-rebel-alliance/plugin-contract/kit"
 const ROOT = fileURLToPath(new URL("../../", import.meta.url))
 const OPTIONS = { access: "read-only", accounts: { work: {} } }
 
-test("the real 2.4.1 host denies an unknown Linear tool at read-only", { timeout: 120_000 }, async () => {
-  const run = await createHost({ directory: ROOT, version: "2.4.1", pluginId: "linear", options: OPTIONS, timeoutMs: 60_000 })
+test("the real 2.4.5 host denies an unknown Linear tool at read-only", { timeout: 120_000 }, async () => {
+  const run = await createHost({ directory: ROOT, version: "2.4.5", pluginId: "linear", options: OPTIONS, timeoutMs: 60_000 })
   try {
     assert.equal(run.failure, undefined, run.failure)
     assert.ok(run.sessionID !== undefined, "the host made no activation session")

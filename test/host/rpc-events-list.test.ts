@@ -1,5 +1,5 @@
 /**
- * The RPC door on the real OpenCode 2.4.1 host: `events_list` answers a populated page whose schema carries `pattern`
+ * The RPC door on the real OpenCode 2.4.5 host: `events_list` answers a populated page whose schema carries `pattern`
  * keywords, and the host accepts that answer through its own output schema.
  *
  * On plugin-contract v0.4.0 the host refused this answer while encoding it against the page schema, with
@@ -41,7 +41,7 @@ interface HostEntry {
   readonly state?: { readonly status?: string; readonly error?: string }
 }
 
-test("events_list answers a page over the real 2.4.1 RPC door", { timeout: 120_000 }, async (t) => {
+test("events_list answers a page over the real 2.4.5 RPC door", { timeout: 120_000 }, async (t) => {
   const fake = await startFakeLinearMcp()
   t.after(() => fake.close())
   t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -66,7 +66,7 @@ test("events_list answers a page over the real 2.4.1 RPC door", { timeout: 120_0
 
   const client = await OpenCode.create({
     plugins: [withFakeServer],
-    app: { name: "opencode", version: "2.4.1" },
+    app: { name: "opencode", version: "2.4.5" },
     config: {
       content: JSON.stringify({ mcp: { servers: { "linear-work": { type: "remote", url: fake.url, oauth: false } } } }),
       directory: config,
