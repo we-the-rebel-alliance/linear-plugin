@@ -35,9 +35,9 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
   plugin API `>=2.4.1 <2.5.0` and the contract's capability schema version `1`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.1`,
-  resolved in `package-lock.json` to commit `ae5b758c92cc6652d8738ce130b766026cfbbabd` and a `sha512` integrity;
-  `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.1`, each with its `sha512` integrity in
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3`,
+  resolved in `package-lock.json` to commit `a1c2ddc6f4337d061285081cb70a884ce8891f90`;
+  `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.5`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
 - **Run by:** a person's OpenCode, which adds the release tag with `opencode plugin add`, and the managed host, at
@@ -206,7 +206,7 @@ None.
 | `INPUT_INVALID` | the input does not match the method's schema |
 | `SOURCE_UNKNOWN` | the plugin declares no such source |
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
-| `PERMISSION_DENIED` | the person's grant does not cover the call |
+| `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
 | `PLAN_USED` | the plan was already used by an earlier commit |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |

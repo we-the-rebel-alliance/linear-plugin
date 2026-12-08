@@ -20,10 +20,10 @@ function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
 test("status names the plugin, its host, both accounts and the access rules' agents", async () => {
   const answer = (await run(runtime, "status", {})) as Record<string, unknown>
   assert.equal(answer["name"], "linear")
-  assert.equal(answer["version"], "0.0.5")
+  assert.equal(answer["version"], "0.0.6")
   assert.equal(answer["state"], "ready")
   assert.equal(answer["nextStep"], null)
-  assert.deepEqual(answer["host"], { version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+  assert.deepEqual(answer["host"], { version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
   assert.deepEqual((answer["accounts"] as Record<string, unknown>[]).map((account) => [account["alias"], account["state"]]), [["work", "ready"], ["personal", "ready"]])
   assert.deepEqual(answer["unguardedAgents"], [])
   assert.deepEqual(Object.keys(answer).sort(), Object.keys(STATUS_SCHEMA.properties ?? {}).sort())
