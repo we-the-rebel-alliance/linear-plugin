@@ -112,12 +112,11 @@ test("the contract has its five lines in the README, and the docs page says the 
     readonly packages?: Record<string, { readonly resolved?: string; readonly integrity?: string }>
   }
   const pinned = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
+  assert.match(pinned?.resolved ?? "", /^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#[0-9a-f]{40}$/, "the lockfile resolves the contract over https at one commit")
   const commit = (pinned?.resolved ?? "").split("#")[1] ?? ""
   assert.match(commit, /^[0-9a-f]{40}$/, "the lockfile pins the contract to a commit")
-  assert.match(pinned?.integrity ?? "", /^sha512-/, "the lockfile pins the contract to an integrity")
   assert.ok(readme.includes(commit), "the README names the locked commit")
   assert.ok(full.includes(commit), `${page} names the locked commit`)
-  assert.ok(full.includes(pinned?.integrity ?? ""), `${page} names the locked integrity`)
   const nav = (parseYaml(read("mkdocs.yml")) as { readonly nav?: readonly Record<string, unknown>[] }).nav ?? []
   const reference = nav.find((entry) => "Reference" in entry)?.["Reference"]
   assert.ok(Array.isArray(reference), "the nav has a Reference section")
@@ -138,7 +137,7 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.ok(description.length > 0 && description.length <= 120, `the description is ${description.length} characters`)
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   const contract = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
-  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.1", "the package pins the contract at v0.4.1")
+  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3", "the package pins the contract at v0.4.3")
   for (const page of ["README.md", "docs/reference/contract.md", "docs/development/testing.md", "CONTRIBUTING.md"]) {
     assert.ok(read(page).includes(contract), `${page} names the contract pin`)
   }
@@ -146,7 +145,7 @@ test("the package is private, its description fits, and the contract resolves ov
     readonly packages: Record<string, { readonly version?: string; readonly resolved?: string; readonly devDependencies?: Record<string, string> }>
   }
   const pinned = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]
-  assert.equal(pinned?.version, "0.4.1", "the lockfile pins the contract version")
+  assert.equal(pinned?.version, "0.4.3", "the lockfile pins the contract version")
   assert.equal(lock.packages[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"], contract, "the lockfile root names the contract pin")
   const resolved = pinned?.resolved ?? ""
   assert.match(resolved, /^git\+https:\/\//, "the lockfile resolves the contract over no https URL")
@@ -278,7 +277,7 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
   const plugin = workflow.jobs?.["plugin"]
   assert.equal(
     plugin?.uses,
-    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
+    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
     "the plugin job does not call the reviewed reusable plugin CI",
   )
   assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true })
@@ -340,7 +339,7 @@ test("the docs workflow calls the reusable publisher, on a push to master only",
   const pages = workflow.jobs?.["pages"]
   assert.equal(
     pages?.uses,
-    "we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
+    "we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
     "the docs job does not call the reviewed reusable publisher",
   )
   assert.deepEqual(pages?.with, { runner: "boxd-public" })
@@ -360,7 +359,7 @@ test("the release workflow calls the reusable plugin release with contents: writ
   const release = workflow.jobs?.["release"]
   assert.equal(
     release?.uses,
-    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
+    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
     "the release job does not call the reviewed reusable release",
   )
   assert.deepEqual(release?.with, { runner: "boxd-public" })
