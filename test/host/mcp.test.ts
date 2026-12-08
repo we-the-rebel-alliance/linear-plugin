@@ -4,8 +4,9 @@
  * The contract's `createHost` records tools, RPC, agents and asks, but not MCP servers, so this test builds the same
  * embedded host the kit builds (`@we-the-rebel-alliance/plugin-contract` `dist/internal/host/createHost`: one
  * `OpenCode.create`, a session, one queued prompt, then `waitForActivation`) and reads the host client's own
- * `mcp.list` (`@opencode/client/dist/promise/client.d.ts:333`). The plugin loaded is the committed `dist/index.js`,
- * the file an install runs, so a server that is not registered with the host fails this test.
+ * `mcp.list` (`@opencode/client/dist/promise/client.d.ts:381`, through `@opencode/sdk`). The plugin loaded is the
+ * committed `dist/index.js`, the file an install runs, so a server that is not registered with the host fails this
+ * test.
  *
  * The project is empty and every host directory is in a fresh temp root, before `@opencode/sdk` loads: HOME, the XDG
  * folders, the config directory, the project directory and the database. The one fetch the host makes for the

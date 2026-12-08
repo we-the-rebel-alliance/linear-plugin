@@ -34,13 +34,26 @@ const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
   { what: "history", pattern: /\b(?:split from|formerly|moved from|renamed from)\b/i },
 ]
 
-/** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
+/**
+ * The prose of a file, for a legacy word: code blocks, HTML comments and inline code say nothing about one, so a
+ * blank line replaces each and the line numbers still name the line a person reads.
+ */
 function prose(text: string): string {
   return text
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/~~~[\s\S]*?~~~/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/```[\s\S]*?```/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
+    .replace(/~~~[\s\S]*?~~~/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
+    .replace(/<!--[\s\S]*?-->/g, (comment) => "\n".repeat((comment.match(/\n/g) ?? []).length))
     .replace(/`[^`\n]*`/g, "")
+}
+
+/**
+ * A page without its fenced code blocks, keeping every line and the inline code a reader sees. A version number in a
+ * code span is still documentation: `tested on `2.4.5`` is a claim about this tree, and a fenced block is an example.
+ */
+function withoutCodeBlocks(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
+    .replace(/~~~[\s\S]*?~~~/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
 }
 
 /** Every file below a directory with one of the extensions, relative to the repository root. */
@@ -396,7 +409,7 @@ test("every page names a host release the plugin tests, never another", () => {
   const RELEASE = /(?<![<>=~^])2\.4\.\d+/g
   const hits: string[] = []
   for (const path of pages) {
-    for (const [index, line] of prose(read(path)).split(/\r?\n/).entries()) {
+    for (const [index, line] of withoutCodeBlocks(read(path)).split(/\r?\n/).entries()) {
       for (const match of line.matchAll(RELEASE)) {
         if (!tested.has(match[0])) hits.push(`${path}:${index + 1}: ${match[0]}`)
       }
@@ -445,7 +458,17 @@ test("the testing page names every suite in the tree", () => {
   )
 })
 
-test("every install snippet pins the release this tree is", () => {
+test("AGENTS.md names every suite the testing page names", () => {
+  const agents = read("AGENTS.md")
+  const suites = filesWithExtensions("test", [".test.ts"]).sort()
+  assert.deepEqual(
+    suites.filter((suite) => !agents.includes(`\`${suite}\``)),
+    [],
+    "a suite is missing from AGENTS.md's Tests list",
+  )
+})
+
+test("every install snippet pins the release this tree is, and a page that calls one latest names this tree", () => {
   const version = (JSON.parse(read("package.json")) as { readonly version: string }).version
   const pages = ["README.md", ...markdownFiles("docs")]
   const hits: string[] = []
@@ -454,6 +477,10 @@ test("every install snippet pins the release this tree is", () => {
     for (const match of read(path).matchAll(/linear-plugin#v(\d+\.\d+\.\d+)/g)) {
       snippets++
       if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""}`)
+    }
+    // A code span a reader sees: "`v0.0.6` is the latest release" is a claim about this tree, not an example.
+    for (const match of withoutCodeBlocks(read(path)).matchAll(/`v(\d+\.\d+\.\d+)` is the latest release/g)) {
+      if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""} is called the latest release`)
     }
   }
   assert.notEqual(snippets, 0, "no page shows how to install the plugin")

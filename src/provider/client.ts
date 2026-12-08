@@ -96,7 +96,7 @@ export interface ToolEntry {
 }
 
 /** The host's tool list, as `ctx.tool` offers it. */
-export interface ToolSource {
+interface ToolSource {
   list(): Promise<readonly ToolEntry[]>
 }
 
@@ -149,12 +149,6 @@ export function createToolRead(options: { readonly plugin: string; readonly tool
       throw unreadable(tool, "the read")
     }
   }
-}
-
-/** One workspace's identity, as `get_workspace` answers it. */
-interface Workspace {
-  readonly id: string
-  readonly display: string
 }
 
 /** Where a feed stood: the last listed item's time and its stable key. */
@@ -417,8 +411,12 @@ function unwrap(answer: unknown, keys: readonly string[]): Record<string, unknow
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/
 
-/** Who is signed in, from `get_workspace` and `get_user` "me": the owner and the workspace it belongs to. */
-async function identity(read: ToolRead, account: string, call: ToolCall): Promise<{ owner: Owner; workspace: Workspace }> {
+/**
+ * Who is signed in, from `get_workspace` and `get_user` "me": the owner, with the workspace's name in the label.
+ * `get_workspace`'s id is required even though only the label states the workspace: a sign-in that cannot name its
+ * workspace is not one this plugin can cite.
+ */
+async function identity(read: ToolRead, account: string, call: ToolCall): Promise<Owner> {
   const workspaceData = unwrap(await read(account, "get_workspace", {}, call), ["workspace", "organization"])
   const id = text(workspaceData["id"])
   if (id === undefined) throw unreadable("get_workspace", "probe")
@@ -429,7 +427,7 @@ async function identity(read: ToolRead, account: string, call: ToolCall): Promis
   const userId = text(user["id"])
   if (email === undefined || !EMAIL.test(email) || userId === undefined) throw unreadable("get_user", "probe")
   const label = (text(user["name"]) ?? text(user["displayName"]) ?? email).replace(/\s+/g, " ")
-  return { owner: { id: `mailto:${email}`, label: `${label} (${display})`.slice(0, 200) }, workspace: { id, display } }
+  return { id: `mailto:${email}`, label: `${label} (${display})`.slice(0, 200) }
 }
 
 /** The `list` output's row for one issue, or undefined when the entry says nothing a table can show. */
@@ -454,7 +452,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
   return {
     async probe(account, call) {
       const who = await identity(options.read, account, call)
-      return probeResult({ source: SOURCE, account, owner: who.owner })
+      return probeResult({ source: SOURCE, account, owner: who })
     },
 
     async page({ account, request, now, call }) {
@@ -535,7 +533,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       })
       const refused = screened.refused.filter((entry) => consumed.some((change) => change.event.external_id === entry.external_id))
       return eventsListResult(
-        { source: SOURCE, account, owner: who.owner },
+        { source: SOURCE, account, owner: who },
         kept.map((change) => change.event),
         cursor,
         more,

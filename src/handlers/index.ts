@@ -30,14 +30,10 @@ export interface HandlerRuntime {
   readonly manifest: Manifest
   /** The plugin's id, as the manifest names it. */
   readonly plugin: string
-  /** The installed package name, which a page states. */
-  readonly packageName: string
   /** The package version, which `status` reports. */
   readonly version: string
   /** The OpenCode release the plugin runs on. */
   readonly hostVersion: string
-  /** The releases the manifest's `tested` list names. */
-  readonly tested: readonly string[]
   /** The accounts the options declare, in their order. */
   readonly accounts: readonly AccountProfile[]
   /** The alias's MCP server name, `<plugin>` or `<plugin>-<alias>`. */
