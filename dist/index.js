@@ -21063,7 +21063,7 @@ async function identity(read, account, call) {
   const userId = text4(user["id"]);
   if (email3 === void 0 || !EMAIL.test(email3) || userId === void 0) throw unreadable("get_user", "probe");
   const label = (text4(user["name"]) ?? text4(user["displayName"]) ?? email3).replace(/\s+/g, " ");
-  return { owner: { id: `mailto:${email3}`, label: `${label} (${display})`.slice(0, 200) }, workspace: { id, display } };
+  return { id: `mailto:${email3}`, label: `${label} (${display})`.slice(0, 200) };
 }
 function listItem(item2) {
   const data = record3(item2);
@@ -21084,7 +21084,7 @@ function createProvider(options) {
   return {
     async probe(account, call) {
       const who = await identity(options.read, account, call);
-      return probeResult({ source: SOURCE2, account, owner: who.owner });
+      return probeResult({ source: SOURCE2, account, owner: who });
     },
     async page({ account, request, now, call }) {
       const from = request.cursor === void 0 ? void 0 : stateOf(options.plugin, request.cursor, account);
@@ -21160,7 +21160,7 @@ function createProvider(options) {
       });
       const refused = screened.refused.filter((entry) => consumed.some((change) => change.event.external_id === entry.external_id));
       return eventsListResult(
-        { source: SOURCE2, account, owner: who.owner },
+        { source: SOURCE2, account, owner: who },
         kept.map((change) => change.event),
         cursor,
         more,
@@ -21195,19 +21195,14 @@ function createProvider(options) {
     }
   };
 }
-function mcpServerUrl(_name) {
-  return MCP_URL;
-}
 
 // src/accounts.ts
-function serverConfig(name) {
-  return { type: "remote", url: mcpServerUrl(name), oauth: { scope: "read write" } };
-}
+var SERVER = { type: "remote", url: MCP_URL, oauth: { scope: "read write" } };
 function registerMcpAccounts(context, manifest2, options) {
   return registerAccounts(context, {
     manifest: manifest2,
     options,
-    server: (_account, name) => serverConfig(name)
+    server: () => SERVER
   });
 }
 
@@ -21442,10 +21437,8 @@ var src_default = Plugin.define({
     const handlers = handlersFor({
       manifest,
       plugin: manifest.plugin.name,
-      packageName,
       version: version2,
       hostVersion: context.app.version,
-      tested: manifest.plugin.host.tested,
       accounts: plan.value.accounts,
       accountName: (alias) => accountName(manifest.plugin.name, alias),
       provider,

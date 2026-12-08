@@ -37,7 +37,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
   `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3`,
   resolved in `package-lock.json` to commit `a1c2ddc6f4337d061285081cb70a884ce8891f90`;
-  `@opencode/plugin`, `@opencode/client` and `@opencode/sdk` at `2.4.5`, each with its `sha512` integrity in
+  `@opencode/plugin` and `@opencode/sdk` at `2.4.5`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
 - **Run by:** a person's OpenCode, which adds the release tag with `opencode plugin add`, and the managed host, at
@@ -62,7 +62,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.5
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.6
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:

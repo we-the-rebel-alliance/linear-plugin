@@ -34,13 +34,26 @@ const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
   { what: "history", pattern: /\b(?:split from|formerly|moved from|renamed from)\b/i },
 ]
 
-/** The prose of a file: code blocks, HTML comments and inline code say nothing about a legacy word. */
+/**
+ * The prose of a file, for a legacy word: code blocks, HTML comments and inline code say nothing about one, so a
+ * blank line replaces each and the line numbers still name the line a person reads.
+ */
 function prose(text: string): string {
   return text
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/~~~[\s\S]*?~~~/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/```[\s\S]*?```/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
+    .replace(/~~~[\s\S]*?~~~/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
+    .replace(/<!--[\s\S]*?-->/g, (comment) => "\n".repeat((comment.match(/\n/g) ?? []).length))
     .replace(/`[^`\n]*`/g, "")
+}
+
+/**
+ * A page without its fenced code blocks, keeping every line and the inline code a reader sees. A version number in a
+ * code span is still documentation: `tested on `2.4.5`` is a claim about this tree, and a fenced block is an example.
+ */
+function withoutCodeBlocks(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
+    .replace(/~~~[\s\S]*?~~~/g, (block) => "\n".repeat((block.match(/\n/g) ?? []).length))
 }
 
 /** Every file below a directory with one of the extensions, relative to the repository root. */
@@ -384,4 +397,92 @@ test("the README names no issue, decision or pull request number", () => {
   const lines = prose(read("README.md")).split(/\r?\n/)
   const hits = lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))
   assert.deepEqual(hits, [])
+})
+
+test("every page names a host release the plugin tests, never another", () => {
+  const host = (JSON.parse(read("package.json")) as { readonly capabilities: { readonly plugin: { readonly host: { readonly tested: readonly string[] } } } })
+    .capabilities.plugin.host
+  const tested = new Set(host.tested)
+  assert.notDeepEqual([...tested], [], "the manifest names no tested host")
+  const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", ...markdownFiles("docs")]
+  /** A bare release, not the floor or ceiling of the `>=… <…` range the same pages state. */
+  const RELEASE = /(?<![<>=~^])2\.4\.\d+/g
+  const hits: string[] = []
+  for (const path of pages) {
+    for (const [index, line] of withoutCodeBlocks(read(path)).split(/\r?\n/).entries()) {
+      for (const match of line.matchAll(RELEASE)) {
+        if (!tested.has(match[0])) hits.push(`${path}:${index + 1}: ${match[0]}`)
+      }
+    }
+  }
+  assert.deepEqual(hits, [], "a page names a host release the plugin does not test")
+})
+
+test("every real-host test activates the plugin on a tested release", () => {
+  const tested = new Set(
+    (JSON.parse(read("package.json")) as { readonly capabilities: { readonly plugin: { readonly host: { readonly tested: readonly string[] } } } })
+      .capabilities.plugin.host.tested,
+  )
+  const hits: string[] = []
+  for (const path of filesWithExtensions("test/host", [".ts"])) {
+    for (const match of read(path).matchAll(/version: "(\d+\.\d+\.\d+)"/g)) {
+      const release = match[1] ?? ""
+      if (!tested.has(release)) hits.push(`${path}: ${release}`)
+    }
+  }
+  assert.deepEqual(hits, [], "a host test runs on a release the manifest does not test")
+})
+
+test("every OpenCode package in devDependencies is imported, and no page names one that is not", () => {
+  const pkg = JSON.parse(read("package.json")) as { readonly devDependencies: Record<string, string> }
+  const declared = Object.keys(pkg.devDependencies).filter((name) => name.startsWith("@opencode/"))
+  assert.notDeepEqual(declared, [], "the tree declares no OpenCode package")
+  const sources = [...filesWithExtensions("src", [".ts"]), ...filesWithExtensions("test", [".ts"]), ...filesWithExtensions("scripts", [".mjs"])]
+  const imported = new Set<string>()
+  for (const path of sources) for (const match of read(path).matchAll(/["'](@opencode\/[a-z-]+)["'/]/g)) if (match[1] !== undefined) imported.add(match[1])
+  assert.deepEqual(declared.filter((name) => !imported.has(name)), [], "a declared OpenCode package is imported nowhere")
+  for (const path of ["README.md", "docs/reference/contract.md"]) {
+    const named = new Set([...read(path).matchAll(/`(@opencode\/[a-z-]+)`/g)].flatMap((match) => (match[1] === undefined ? [] : [match[1]])))
+    assert.deepEqual([...named].filter((name) => !declared.includes(name)), [], `${path} names an OpenCode package the tree does not declare`)
+  }
+})
+
+test("the testing page names every suite in the tree", () => {
+  const page = read("docs/development/testing.md")
+  const suites = filesWithExtensions("test", [".test.ts"]).sort()
+  assert.notDeepEqual(suites, [], "the tree holds no test")
+  assert.deepEqual(
+    suites.filter((suite) => !page.includes(`\`${suite}\``)),
+    [],
+    "a suite is missing from docs/development/testing.md",
+  )
+})
+
+test("AGENTS.md names every suite the testing page names", () => {
+  const agents = read("AGENTS.md")
+  const suites = filesWithExtensions("test", [".test.ts"]).sort()
+  assert.deepEqual(
+    suites.filter((suite) => !agents.includes(`\`${suite}\``)),
+    [],
+    "a suite is missing from AGENTS.md's Tests list",
+  )
+})
+
+test("every install snippet pins the release this tree is, and a page that calls one latest names this tree", () => {
+  const version = (JSON.parse(read("package.json")) as { readonly version: string }).version
+  const pages = ["README.md", ...markdownFiles("docs")]
+  const hits: string[] = []
+  let snippets = 0
+  for (const path of pages) {
+    for (const match of read(path).matchAll(/linear-plugin#v(\d+\.\d+\.\d+)/g)) {
+      snippets++
+      if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""}`)
+    }
+    // A code span a reader sees: "`v0.0.6` is the latest release" is a claim about this tree, not an example.
+    for (const match of withoutCodeBlocks(read(path)).matchAll(/`v(\d+\.\d+\.\d+)` is the latest release/g)) {
+      if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""} is called the latest release`)
+    }
+  }
+  assert.notEqual(snippets, 0, "no page shows how to install the plugin")
+  assert.deepEqual(hits, [], `an install snippet pins a release other than v${version}`)
 })

@@ -39,10 +39,8 @@ export default Plugin.define({
     const handlers = handlersFor({
       manifest,
       plugin: manifest.plugin.name,
-      packageName,
       version,
       hostVersion: context.app.version,
-      tested: manifest.plugin.host.tested,
       accounts: plan.value.accounts,
       accountName: (alias) => accountName(manifest.plugin.name, alias),
       provider,

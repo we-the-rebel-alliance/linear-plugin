@@ -16,7 +16,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.5",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.6",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }
@@ -41,4 +41,4 @@ codes; this plugin raises none of its own. The common next steps:
 - `ACCOUNT_REQUIRED`: pass `account`, one of the aliases the options name.
 - `ACCOUNT_UNKNOWN`: use an alias the options declare.
 - `CURSOR_INVALID`: read again without the cursor; do not reuse another account's cursor.
-- `HOST_UNTESTED`: install OpenCode 2.4.1, or set `allowUntestedHost`.
+- `HOST_UNTESTED`: install OpenCode 2.4.5, or set `allowUntestedHost`.
