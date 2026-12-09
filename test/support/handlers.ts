@@ -16,7 +16,7 @@ import { createProvider, type ToolCall, type ToolRead } from "../../src/provider
 export const NOW = Date.parse("2026-11-25T09:00:00.000Z")
 
 /** The options the fixture and the T1 host use: two aliases. */
-export const OPTIONS = { accounts: { work: {}, personal: {} } } as const
+const OPTIONS = { accounts: { work: {}, personal: {} } } as const
 
 /** One invented workspace, its signed-in user, its issues and its notifications. */
 interface FakeAccount {
@@ -206,7 +206,7 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
 }
 
 /** What one call emitted on the bus. */
-export interface Emitted {
+interface Emitted {
   readonly event: string
   readonly data: Readonly<Record<string, unknown>>
 }
@@ -249,3 +249,11 @@ export async function run(runtime: HandlerRuntime, method: "status" | "probe" | 
 
 /** The `ToolCall` a provider receives, from a handler's call. */
 export const toolCall = (account: string): ToolCall => callFor(account)
+
+/** The `SourceError` code a call refuses with, or undefined when it answers. */
+export function refusalCode(action: () => Promise<unknown>): Promise<string | undefined> {
+  return action().then(
+    () => undefined,
+    (error: unknown) => (error instanceof SourceError ? error.code : undefined),
+  )
+}

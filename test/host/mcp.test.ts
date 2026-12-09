@@ -15,31 +15,20 @@
  * server is registered, not that it is connected.
  */
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { after, test } from "node:test"
 import type { Plugin } from "@opencode/plugin"
+import { hostRoot } from "../support/host-root.ts"
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url))
 /** Linear's MCP endpoint, the address every account's server must have. */
 const MCP_URL = "https://mcp.linear.app/mcp"
 
-const root = mkdtempSync(join(tmpdir(), "linear-mcp-host-"))
-const home = join(root, "home")
-const config = join(root, "config")
-for (const directory of [home, config]) mkdirSync(directory, { recursive: true })
-Object.assign(process.env, {
-  HOME: home,
-  OPENCODE_TEST_HOME: home,
-  XDG_CONFIG_HOME: join(home, ".config"),
-  XDG_DATA_HOME: join(home, ".local", "share"),
-  XDG_CACHE_HOME: join(home, ".cache"),
-  XDG_STATE_HOME: join(home, ".local", "state"),
-  TMPDIR: join(root, "tmp"),
-})
-mkdirSync(join(root, "tmp"), { recursive: true })
+const tree = hostRoot("linear-mcp-host")
+const root = tree.root
+const config = tree.config
 after(() => rmSync(root, { recursive: true, force: true }))
 
 /** Every request the host made to Linear's MCP endpoint, in order. */

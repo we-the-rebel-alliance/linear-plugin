@@ -8,30 +8,19 @@
  * sign-in, and calls `client.rpc.call` directly, the door an app uses.
  */
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { rmSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type { Plugin } from "@opencode/plugin"
 import { startFakeLinearMcp } from "../support/fake-linear-mcp.ts"
+import { hostRoot } from "../support/host-root.ts"
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url))
-const root = mkdtempSync(join(tmpdir(), "linear-rpc-host-"))
-const home = join(root, "home")
-const config = join(root, "config")
+const tree = hostRoot("linear-rpc-host", ["work"])
+const root = tree.root
+const config = tree.config
 const work = join(root, "work")
-for (const directory of [home, config, work]) mkdirSync(directory, { recursive: true })
-Object.assign(process.env, {
-  HOME: home,
-  OPENCODE_TEST_HOME: home,
-  XDG_CONFIG_HOME: join(home, ".config"),
-  XDG_DATA_HOME: join(home, ".local", "share"),
-  XDG_CACHE_HOME: join(home, ".cache"),
-  XDG_STATE_HOME: join(home, ".local", "state"),
-  TMPDIR: join(root, "tmp"),
-})
-mkdirSync(join(root, "tmp"), { recursive: true })
 
 interface PluginModule {
   readonly default: Plugin.Plugin

@@ -5,19 +5,11 @@ import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { manifest } from "../src/manifest.ts"
 import { createProvider, SOURCE } from "../src/provider/client.ts"
-import { NOW, fakeRead, runtimeFor, toolCall } from "./support/handlers.ts"
+import { NOW, fakeRead, refusalCode, runtimeFor, toolCall } from "./support/handlers.ts"
 
 const provider = runtimeFor().provider
 const request = (overrides: Partial<EventsListRequest> = {}): EventsListRequest => ({ limit: 100, ...overrides })
 const since = Date.parse("2026-11-01T00:00:00.000Z")
-
-/** The `SourceError` code a call refuses with, or undefined when it answers. */
-function refusalCode(action: () => Promise<unknown>): Promise<string | undefined> {
-  return action().then(
-    () => undefined,
-    (error: unknown) => (error instanceof SourceError ? error.code : undefined),
-  )
-}
 
 test("a work page lists issue changes and notifications oldest first, marked untrusted", async () => {
   const page = await provider.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
