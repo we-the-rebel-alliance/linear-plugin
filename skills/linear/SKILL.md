@@ -3,7 +3,7 @@ name: linear
 description: "The user's Linear work: my issues, this cycle, a project's progress, comments, counts by state, or an identifier such as ENG-123. Covers tools.linear.issues versus Linear's list_issues, filters, paging, links and picking a workspace."
 ---
 
-If Linear's tools are absent, sign in to the account's MCP server: `/connect`, or `opencode mcp auth linear-work`.
+If Linear's tools are absent, sign in to the account's MCP server: `/mcps`, or `opencode mcp auth linear-work`.
 
 # Linear
 
@@ -101,5 +101,5 @@ Name each item by its identifier (or a project's name) and give the `url` Linear
 ## When Linear is not available
 
 If no Linear tool appears, or a call fails with `NEEDS_SIGN_IN` or `UNAVAILABLE`, give the user the error's next step,
-or read `tools.linear.status`. Signing in is usually: run `/connect` and choose the alias's server, or in a terminal
+or read `tools.linear.status`. Signing in is usually: run `/mcps` and sign in to the alias's server, or in a terminal
 `opencode mcp auth linear-work`.

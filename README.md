@@ -51,7 +51,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 - **A cursor-based activity feed.** A cursor is bound to the plugin, source and account, and a gap or a failed feed is
   named rather than guessed.
 - **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in with
-  `/connect`.
+  `/mcps`.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
 - **No runtime dependencies.** The built entry is committed, so the install needs no build step.
 - **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
@@ -65,7 +65,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.6
 opencode reload
 
-# open OpenCode, run /connect and choose linear, then ask:
+# open OpenCode, run /mcps and sign in to linear, then ask:
 # "What is assigned to me in Linear this week?"
 opencode
 ```

@@ -13,30 +13,19 @@
  * into a fresh temp root before `@opencode/sdk` loads.
  */
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { rmSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import type { Plugin } from "@opencode/plugin"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { createToolRead, type ToolCall } from "../../src/provider/client.ts"
 import { startFakeMcp } from "../support/fake-mcp.ts"
+import { hostRoot } from "../support/host-root.ts"
 
-const root = mkdtempSync(join(tmpdir(), "linear-tool-read-"))
-const home = join(root, "home")
-const config = join(root, "config")
+const tree = hostRoot("linear-tool-read", ["work"])
+const root = tree.root
+const config = tree.config
 const work = join(root, "work")
-for (const directory of [home, config, work]) mkdirSync(directory, { recursive: true })
-Object.assign(process.env, {
-  HOME: home,
-  OPENCODE_TEST_HOME: home,
-  XDG_CONFIG_HOME: join(home, ".config"),
-  XDG_DATA_HOME: join(home, ".local", "share"),
-  XDG_CACHE_HOME: join(home, ".cache"),
-  XDG_STATE_HOME: join(home, ".local", "state"),
-  TMPDIR: join(root, "tmp"),
-})
-mkdirSync(join(root, "tmp"), { recursive: true })
 
 const contractError = (code: string) => (error: unknown) => error instanceof SourceError && error.code === code
 

@@ -29,7 +29,7 @@ The local gate is `npm ci --ignore-scripts && npm run check`; see [Testing](test
   the tarball with the conformance report and `SHA256SUMS`, and creates a non-draft GitHub Release. See
   [Release](release.md).
 - `docs` runs on a push to `master`. It calls the organisation's reusable docs publisher, which builds the site
-  strictly and publishes it to GitHub Pages. The master turns Pages on; until then the site is not served.
+  strictly and publishes it to GitHub Pages at `https://we-the-rebel-alliance.github.io/linear-plugin/`.
 
 ## Pull requests
 

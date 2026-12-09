@@ -14,7 +14,7 @@ The tag is the release you install. `v0.0.6` is the latest release.
 
 ## Sign in
 
-Open OpenCode and run `/connect`, then choose **linear** for the default account. One account needs no options at all.
+Open OpenCode and run `/mcps`, then sign in to **linear** for the default account. One account needs no options at all.
 From a terminal, the same sign-in is:
 
 ```sh
@@ -58,7 +58,7 @@ await tools.linear.status()
 ```
 
 Every account's state is one line: `ready`, `needs_sign_in` or `error`. An account that needs a new sign-in names the
-server to choose in `/connect`.
+server to sign in to in `/mcps`.
 
 ## Next
 

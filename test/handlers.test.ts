@@ -1,21 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
-import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { announceStatus } from "../src/handlers/status.ts"
 import { manifest } from "../src/manifest.ts"
-import { NOW, callFor, recordingBus, run, runtimeFor } from "./support/handlers.ts"
+import { NOW, callFor, recordingBus, refusalCode as codeOf, run, runtimeFor } from "./support/handlers.ts"
 
 const runtime = runtimeFor()
-
-function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
-  return action().then(
-    () => undefined,
-    (error: unknown) => (error instanceof SourceError ? error.code : undefined),
-  )
-}
 
 test("status names the plugin, its host, both accounts and the access rules' agents", async () => {
   const answer = (await run(runtime, "status", {})) as Record<string, unknown>
