@@ -10,7 +10,7 @@ import { callFor, runtimeFor } from "./support/handlers.ts"
 interface RecordedEvent {
   readonly type: string
   readonly source: string
-  readonly data: Readonly<Record<string, { readonly value: unknown }>>
+  readonly data: Readonly<Record<string, unknown>>
 }
 
 /** The account events status wrote to the plugin's data directory, in order. */
@@ -51,12 +51,12 @@ test("status records one account event per change, and none for a repeated state
 
   const events = recorded(data)
   assert.deepEqual(
-    events.map((event) => [event.type, event.data["account"]?.value, event.data["state"]?.value]),
+    events.map((event) => [event.type, event.data["account"], event.data["state"]]),
     [
-      ["account.signed_in.v1", "work", "ready"],
-      ["account.signed_in.v1", "personal", "ready"],
-      ["account.signed_out.v1", "personal", "needs_sign_in"],
+      ["account.signed_in@1", "work", "ready"],
+      ["account.signed_in@1", "personal", "ready"],
+      ["account.signed_out@1", "personal", "needs_sign_in"],
     ],
   )
-  assert.ok(events.every((event) => event.source === `plugin://${manifest.plugin.name}/${version}/local`))
+  assert.ok(events.every((event) => event.source === `plugin://${manifest.plugin.name}/${version}`))
 })

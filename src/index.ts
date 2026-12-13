@@ -49,7 +49,7 @@ export default Plugin.define({
       problems: () => problems,
     })
 
-    const registration = await register(context, manifest, handlers)
+    const registration = await register(context, manifest, handlers, { telemetry: { version } })
     const skillRegistration = await registerSkills(context, skills)
     await announceStatus(registration.bus, problems)
     return async () => {
