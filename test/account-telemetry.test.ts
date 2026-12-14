@@ -10,6 +10,7 @@ import { callFor, runtimeFor } from "./support/handlers.ts"
 interface RecordedEvent {
   readonly type: string
   readonly source: string
+  readonly traceparent?: string
   readonly data: Readonly<Record<string, unknown>>
 }
 
@@ -59,4 +60,8 @@ test("status records one account event per change, and none for a repeated state
     ],
   )
   assert.ok(events.every((event) => event.source === `plugin://${manifest.plugin.name}/${version}`))
+  assert.ok(
+    events.every((event) => event.traceparent === callFor("work").traceparent),
+    "an account event does not continue the call's trace",
+  )
 })

@@ -48,7 +48,7 @@ function prose(text: string): string {
 
 /**
  * A page without its fenced code blocks, keeping every line and the inline code a reader sees. A version number in a
- * code span is still documentation: `tested on `2.4.5`` is a claim about this tree, and a fenced block is an example.
+ * code span is still documentation: `tested on `2.5.1`` is a claim about this tree, and a fenced block is an example.
  */
 function withoutCodeBlocks(text: string): string {
   return text
@@ -150,7 +150,7 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.ok(description.length > 0 && description.length <= 120, `the description is ${description.length} characters`)
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   const contract = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
-  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.5.0", "the package pins the contract at v0.5.0")
+  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0", "the package pins the contract at v0.6.0")
   for (const page of ["README.md", "docs/reference/contract.md", "docs/development/testing.md", "CONTRIBUTING.md"]) {
     assert.ok(read(page).includes(contract), `${page} names the contract pin`)
   }
@@ -158,7 +158,7 @@ test("the package is private, its description fits, and the contract resolves ov
     readonly packages: Record<string, { readonly version?: string; readonly resolved?: string; readonly devDependencies?: Record<string, string> }>
   }
   const pinned = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]
-  assert.equal(pinned?.version, "0.5.0", "the lockfile pins the contract version")
+  assert.equal(pinned?.version, "0.6.0", "the lockfile pins the contract version")
   assert.equal(lock.packages[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"], contract, "the lockfile root names the contract pin")
   const resolved = pinned?.resolved ?? ""
   assert.match(resolved, /^git\+https:\/\//, "the lockfile resolves the contract over no https URL")
@@ -168,6 +168,13 @@ test("the package is private, its description fits, and the contract resolves ov
   for (const page of ["README.md", "docs/reference/contract.md"]) {
     assert.ok(read(page).includes(commit), `${page} names the locked commit`)
   }
+})
+
+test("the manifest tests OpenCode 2.5.1 over a 2.4.5 floor", () => {
+  const manifest = JSON.parse(read("package.json")) as {
+    readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } }
+  }
+  assert.deepEqual(manifest.capabilities.plugin.host, { opencode: ">=2.4.5 <2.6.0", tested: ["2.5.1"] })
 })
 
 test("the organisation's defaults are not copied here", () => {
@@ -290,10 +297,10 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
   const plugin = workflow.jobs?.["plugin"]
   assert.equal(
     plugin?.uses,
-    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
+    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master",
     "the plugin job does not call the reviewed reusable plugin CI",
   )
-  assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true })
+  assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true, "opencode-version": "2.5.1" })
   assert.equal(plugin?.["runs-on"], undefined, "the reusable call names its own runner")
 
   const pack = workflow.jobs?.["pack"]
@@ -322,18 +329,27 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
     "the docs job does not prove the built site carries OpenMono",
   )
 
+  const repoCheck = workflow.jobs?.["repo-check"]
+  assert.equal(
+    repoCheck?.uses,
+    "we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master",
+    "the repo-check job does not call the organisation's repository check",
+  )
+  assert.deepEqual(repoCheck?.with, { runner: "boxd-public", kind: "plugin" })
+
   const ci = workflow.jobs?.["ci"]
   assert.equal(ci?.if, "always()")
   const needs = typeof ci?.needs === "string" ? [ci.needs] : [...(ci?.needs ?? [])]
-  assert.deepEqual(needs.sort(), ["brand", "docs", "pack", "plugin"])
+  assert.deepEqual(needs.sort(), ["brand", "docs", "pack", "plugin", "repo-check"])
   assert.equal(ci?.["runs-on"], "boxd-public")
   const env = Object.assign({}, ci?.env, ...(ci?.steps ?? []).map((step) => step.env ?? {}))
   assert.match(env["PLUGIN_RESULT"] ?? "", /^\$\{\{ needs\.plugin\.result \}\}$/)
   assert.match(env["PACK_RESULT"] ?? "", /^\$\{\{ needs\.pack\.result \}\}$/)
   assert.match(env["BRAND_RESULT"] ?? "", /^\$\{\{ needs\.brand\.result \}\}$/)
   assert.match(env["DOCS_RESULT"] ?? "", /^\$\{\{ needs\.docs\.result \}\}$/)
+  assert.match(env["REPO_CHECK_RESULT"] ?? "", /^\$\{\{ needs\.repo-check\.result \}\}$/)
   const script = ci?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
-  for (const result of ["PLUGIN_RESULT", "PACK_RESULT", "BRAND_RESULT", "DOCS_RESULT"]) {
+  for (const result of ["PLUGIN_RESULT", "PACK_RESULT", "BRAND_RESULT", "DOCS_RESULT", "REPO_CHECK_RESULT"]) {
     assert.match(script, new RegExp(`\\[ "\\$${result}" != "success" \\]`))
   }
   assert.match(script, /exit 1/)
@@ -372,7 +388,7 @@ test("the release workflow calls the reusable plugin release with contents: writ
   const release = workflow.jobs?.["release"]
   assert.equal(
     release?.uses,
-    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
+    "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9",
     "the release job does not call the reviewed reusable release",
   )
   assert.deepEqual(release?.with, { runner: "boxd-public" })
@@ -394,7 +410,10 @@ test("no legacy word appears in the README, the docs or the metadata files", () 
 })
 
 test("the README names no issue, decision or pull request number", () => {
-  const lines = prose(read("README.md")).split(/\r?\n/)
+  // A link's target is not prose: the managed header links `#30-second-start`, which is an anchor, not issue 30.
+  const lines = prose(read("README.md"))
+    .replace(/\]\([^)\s]+\)/g, "]")
+    .split(/\r?\n/)
   const hits = lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))
   assert.deepEqual(hits, [])
 })
@@ -406,7 +425,7 @@ test("every page names a host release the plugin tests, never another", () => {
   assert.notDeepEqual([...tested], [], "the manifest names no tested host")
   const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", ...markdownFiles("docs")]
   /** A bare release, not the floor or ceiling of the `>=… <…` range the same pages state. */
-  const RELEASE = /(?<![<>=~^])2\.4\.\d+/g
+  const RELEASE = /(?<![<>=~^])\b2\.\d+\.\d+\b/g
   const hits: string[] = []
   for (const path of pages) {
     for (const [index, line] of withoutCodeBlocks(read(path)).split(/\r?\n/).entries()) {
@@ -478,7 +497,7 @@ test("every install snippet pins the release this tree is, and a page that calls
       snippets++
       if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""}`)
     }
-    // A code span a reader sees: "`v0.0.6` is the latest release" is a claim about this tree, not an example.
+    // A code span a reader sees: "`v0.0.7` is the latest release" is a claim about this tree, not an example.
     for (const match of withoutCodeBlocks(read(path)).matchAll(/`v(\d+\.\d+\.\d+)` is the latest release/g)) {
       if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""} is called the latest release`)
     }

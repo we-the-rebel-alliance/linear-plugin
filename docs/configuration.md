@@ -16,7 +16,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.6",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.7",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }
@@ -29,7 +29,7 @@ The options and their defaults, generated from `capabilities.options`.
 - `access` is the ceiling. `all` runs every method, `ask-changes` asks before a non-read, and `read-only` refuses one.
 - `accounts` is one entry per alias. An alias has no fields; sign the alias's MCP server in to the workspace it should
   read. Without the option there is one `default` account, whose server is `linear`.
-- `allowUntestedHost` starts the plugin outside `>=2.4.1 <2.5.0`. Leave it `false`: an unsupported host gets
+- `allowUntestedHost` starts the plugin outside `>=2.4.5 <2.6.0`. Leave it `false`: an unsupported host gets
   `HOST_UNTESTED` and a next step.
 
 ## Errors
@@ -41,4 +41,4 @@ codes; this plugin raises none of its own. The common next steps:
 - `ACCOUNT_REQUIRED`: pass `account`, one of the aliases the options name.
 - `ACCOUNT_UNKNOWN`: use an alias the options declare.
 - `CURSOR_INVALID`: read again without the cursor; do not reuse another account's cursor.
-- `HOST_UNTESTED`: install OpenCode 2.4.5, or set `allowUntestedHost`.
+- `HOST_UNTESTED`: install OpenCode 2.5.1, or set `allowUntestedHost`.

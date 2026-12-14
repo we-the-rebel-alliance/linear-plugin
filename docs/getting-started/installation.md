@@ -1,16 +1,16 @@
 # Installation
 
-You need OpenCode `>=2.4.1 <2.5.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
+You need OpenCode `>=2.4.5 <2.6.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
 the built entry is committed, so the install needs no build step. Node 24 is needed only for the development checks.
 
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.6
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.7
 opencode reload
 ```
 
-The tag is the release you install. `v0.0.6` is the latest release.
+The tag is the release you install. `v0.0.7` is the latest release.
 
 ## Sign in
 
@@ -34,7 +34,7 @@ One alias per Linear workspace, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.6",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.7",
       "options": {
         "accounts": {
           "work": {},

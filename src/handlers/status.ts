@@ -45,7 +45,10 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
       const signals: Record<string, AccountSignal> = {}
       for (const account of runtime.accounts) signals[account.alias] = signalFor(byName.get(runtime.accountName(account.alias)))
       const accounts = accountStatuses(runtime.accounts, signals)
-      accountEvents.record(accounts)
+      accountEvents.record(accounts, {
+        traceparent: call.traceparent,
+        ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate }),
+      })
       // A nudge for every alias whose sign-in state a person may need to act on; the answer carries the same states.
       for (const account of accounts) if (account.state !== "ready") await call.bus.emit("account", { account: account.alias, state: account.state })
       const problems = [...runtime.problems(), ...accounts.filter((account) => account.state === "error").map((account) => `${account.alias}: ${account.reason ?? "the account failed"}`)]
