@@ -13,7 +13,7 @@ import { MCP_URL } from "./provider/client.ts"
 /** The context part registration needs: the two transforms a plugin's setup context has. */
 export type AccountsContext = Pick<Plugin.Context, "integration" | "mcp">
 
-/** OpenCode 2.4.5's remote server config, so the `oauth` shape below is checked against the host's own types. */
+/** OpenCode 2.5.1's remote server config, so the `oauth` shape below is checked against the host's own types. */
 type RemoteConfig = Extract<Mcp.ServerConfig, { type: "remote" }>
 
 /**

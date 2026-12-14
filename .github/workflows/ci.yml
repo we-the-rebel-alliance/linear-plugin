@@ -2,13 +2,14 @@ name: CI
 
 # The reusable plugin CI runs the code gate (`check`: lint, typecheck, the committed bundle, the tests, plugin-kit's
 # conformance and docs checks), builds the docs site strictly (`docs`), runs `actionlint`, and installs the pushed
-# commit in OpenCode (`install`). Its checks report as `plugin / <job>`.
+# commit in OpenCode 2.5.1 (`install`). Its checks report as `plugin / <job>`.
 #
 # `pack` runs the one step of the local gate the reusable does not: `npm run pack`, which checks the files a consumer
 # receives. `brand` runs the brand guard over the source, docs, skills, tests, scripts and changelog. `docs` builds the
 # site locally and proves it carries its own OpenMono and Inter faces and asks no font host, so the repository check
-# sees the font proof even though the reusable plugin CI also builds the site. `ci` is the required check: it runs with
-# `if: always()` and fails unless `plugin`, `pack`, `brand` and `docs` all passed.
+# sees the font proof even though the reusable plugin CI also builds the site. `repo-check` runs the organisation's
+# repository standard (decision 0058). `ci` is the required check: it runs with `if: always()` and fails unless
+# `plugin`, `pack`, `brand`, `docs` and `repo-check` all passed.
 
 on:
   pull_request:
@@ -27,10 +28,11 @@ concurrency:
 jobs:
   plugin:
     name: plugin
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master
     with:
       runner: boxd-public
       install: true
+      opencode-version: "2.5.1"
 
   pack:
     name: pack
@@ -92,10 +94,20 @@ jobs:
             exit 1
           fi
 
+  # The organisation's repository standard (decision 0058): the README's managed header and sections, the AGENTS.md
+  # baseline and its budget, CODEOWNERS, the docs' OpenMono pins, the workflow pins and the house style. The owner runs
+  # the same check locally with `repo-check --local`.
+  repo-check:
+    name: repo-check
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master
+    with:
+      runner: boxd-public
+      kind: plugin
+
   ci:
     name: ci
     if: always()
-    needs: [plugin, pack, brand, docs]
+    needs: [plugin, pack, brand, docs, repo-check]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:
@@ -105,9 +117,10 @@ jobs:
           PACK_RESULT: ${{ needs.pack.result }}
           BRAND_RESULT: ${{ needs.brand.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
+          REPO_CHECK_RESULT: ${{ needs.repo-check.result }}
         run: |
           set -euo pipefail
-          if [ "$PLUGIN_RESULT" != "success" ] || [ "$PACK_RESULT" != "success" ] || [ "$BRAND_RESULT" != "success" ] || [ "$DOCS_RESULT" != "success" ]; then
-            echo "plugin is $PLUGIN_RESULT, pack is $PACK_RESULT, brand is $BRAND_RESULT and docs is $DOCS_RESULT; every job must succeed"
+          if [ "$PLUGIN_RESULT" != "success" ] || [ "$PACK_RESULT" != "success" ] || [ "$BRAND_RESULT" != "success" ] || [ "$DOCS_RESULT" != "success" ] || [ "$REPO_CHECK_RESULT" != "success" ]; then
+            echo "plugin is $PLUGIN_RESULT, pack is $PACK_RESULT, brand is $BRAND_RESULT, docs is $DOCS_RESULT and repo-check is $REPO_CHECK_RESULT; every job must succeed"
             exit 1
           fi

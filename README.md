@@ -1,9 +1,39 @@
 # Linear plugin for OpenCode
 
+<!-- header:start -->
+<!-- header:meta {"title":"Linear","tagline_1":"Linear in OpenCode.","tagline_2":"Issues, projects, cycles and documents.","strip":"plugin-contract \u00b7 MCP \u00b7 OpenMono docs","licence":"MIT","lang":"TypeScript","has_release":true} -->
+
+<div align="center">
+
 [![ci](https://github.com/we-the-rebel-alliance/linear-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/linear-plugin/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Flinear--plugin-blue)](https://we-the-rebel-alliance.github.io/linear-plugin/)
-[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/linear-plugin?logo=github)](https://github.com/we-the-rebel-alliance/linear-plugin/releases/latest)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg)](https://we-the-rebel-alliance.github.io/linear-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/linear-plugin?include_prereleases&label=release&logo=github)](https://github.com/we-the-rebel-alliance/linear-plugin/releases)
+[![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
+[![runtime](https://img.shields.io/badge/runtime-TypeScript-orange.svg)](#development)
+
+</div>
+
+```text
+ _     _
+| |   (_)_ __   ___  __ _ _ __
+| |   | | '_ \ / _ \/ _` | '__|
+| |___| | | | |  __/ (_| | |
+|_____|_|_| |_|\___|\__,_|_|
+
+   Linear in OpenCode.
+   Issues, projects, cycles and documents.
+```
+
+<div align="center">
+
+**Linear in OpenCode. Issues, projects, cycles and documents.**
+plugin-contract · MCP · OpenMono docs
+
+[Docs](https://we-the-rebel-alliance.github.io/linear-plugin/) · [Quickstart](#30-second-start) · [Contract](docs/reference/contract.md) · [Development](#development) · [Security](https://github.com/we-the-rebel-alliance/linear-plugin/security/policy)
+
+</div>
+
+<!-- header:end -->
 
 Linear is the issue tracker for a product team: issues, projects, cycles, initiatives, documents and comments. This
 plugin connects OpenCode to Linear through Linear's official MCP server, so an agent can find, read and cite that work
@@ -33,11 +63,11 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 - **Publishes:** a tagged GitHub Release `vX.Y.Z`, holding the tarball `we-the-rebel-alliance-linear-plugin-X.Y.Z.tgz`,
   the `conformance.json` report and `SHA256SUMS`; a consumer installs it as
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
-  plugin API `>=2.4.1 <2.5.0` and the contract's capability schema version `1`.
+  plugin API `>=2.4.5 <2.6.0` and the contract's capability schema version `1`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.5.0`,
-  resolved in `package-lock.json` to commit `998140ecede77730e394dbde4dbdbc5fdb253557`;
-  `@opencode/plugin` and `@opencode/sdk` at `2.4.5`, each with its `sha512` integrity in
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0`,
+  resolved in `package-lock.json` to commit `b3af392c48abf670a85706b13230af0db119d63e`;
+  `@opencode/plugin` and `@opencode/sdk` at `2.5.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
 - **Run by:** a person's OpenCode, which adds the release tag with `opencode plugin add`, and the managed host, at
@@ -62,7 +92,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.6
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.7
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:
@@ -208,7 +238,7 @@ None.
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
-| `PLAN_USED` | the plan was already used by an earlier commit |
+| `PLAN_USED` | the plan is already in flight or failed after starting |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |
 | `HOST_UNTESTED` | OpenCode is outside the plugin's tested range |
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |
@@ -223,12 +253,13 @@ npm run check
 ```
 
 `npm run check` runs the whole gate: lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and
-`plugin-kit docs --check`. CI calls the organisation's reusable plugin CI in the `plugin` job, which runs the same gate
-except the pack check, builds this site with `mkdocs build --strict`, runs actionlint and installs the commit in
-OpenCode; the `pack` job runs `npm run pack`, the `brand` job runs the brand guard and its self-test, and the `docs`
-job builds the site strictly and proves its self-hosted faces. The required `ci` check needs all four and fails unless
-each succeeded, so a site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request
-rules, the manifest-first order for a new capability and the release steps.
+`plugin-kit docs --check`. CI calls the organisation's reusable plugin CI at `master` in the `plugin` job, with
+`opencode-version: "2.5.1"`, and it runs the same gate except the pack check, builds this site with
+`mkdocs build --strict`, runs actionlint and installs the commit in OpenCode; the `pack` job runs `npm run pack`, the
+`brand` job runs the brand guard and its self-test, the `docs` job builds the site strictly and proves its self-hosted
+faces, and the `repo-check` job runs the organisation's repository standard at `master`. The required `ci` check needs
+all five and fails unless each succeeded, so a site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md)
+has the pull request rules, the manifest-first order for a new capability and the release steps.
 
 ## Release
 

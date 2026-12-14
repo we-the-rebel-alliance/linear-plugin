@@ -1,5 +1,5 @@
 /**
- * The real OpenCode 2.4.5 host registers the plugin's Linear MCP server for every account.
+ * The real OpenCode 2.5.1 host registers the plugin's Linear MCP server for every account.
  *
  * The contract's `createHost` records tools, RPC, agents and asks, but not MCP servers, so this test builds the same
  * embedded host the kit builds (`@we-the-rebel-alliance/plugin-contract` `dist/internal/host/createHost`: one
@@ -67,6 +67,7 @@ interface HostEntry {
 interface HostServer {
   readonly name: string
   readonly status: { readonly status: string; readonly error?: string }
+  readonly integrationID?: string
 }
 type Host = Awaited<ReturnType<typeof createHost>>
 
@@ -86,7 +87,7 @@ async function createHost(options: Readonly<Record<string, unknown>> = {}) {
   const withOptions = PluginRuntime.define({ id: plugin.id, setup: (context) => plugin.setup({ ...context, options }) })
   const client = await OpenCode.create({
     plugins: [withOptions],
-    app: { name: "opencode", version: "2.4.5" },
+    app: { name: "opencode", version: "2.5.1" },
     config: { content: "{}", directory: config, project: false },
     database: { path: join(base, "opencode.db") },
     models: { fetch: false },
@@ -124,7 +125,10 @@ async function servers(host: Host, names: readonly string[]): Promise<readonly H
   }
 }
 
-/** Wait until the host has tried Linear once per expected server, then 401 every attempt was ours. */
+/**
+ * Wait until the host has tried Linear, then prove every attempt was ours. The host keys a probe by endpoint URL, so
+ * two aliases that share Linear's one endpoint cost one attempt, not two.
+ */
 async function linearAttempts(count: number): Promise<readonly string[]> {
   const deadline = Date.now() + 60_000
   while (attempts.length < count) {
@@ -134,7 +138,7 @@ async function linearAttempts(count: number): Promise<readonly string[]> {
   return attempts
 }
 
-test("the default account registers one Linear MCP server at Linear's URL on the real 2.4.5 host", { timeout: 120_000 }, async () => {
+test("the default account registers one Linear MCP server at Linear's URL on the real 2.5.1 host", { timeout: 120_000 }, async () => {
   attempts.length = 0
   const host = await createHost()
   try {
@@ -152,7 +156,7 @@ test("the default account registers one Linear MCP server at Linear's URL on the
   }
 })
 
-test("two accounts register linear-work and linear-personal, each at Linear's URL, on the real 2.4.5 host", { timeout: 120_000 }, async () => {
+test("two accounts register linear-work and linear-personal, each at Linear's URL, on the real 2.5.1 host", { timeout: 120_000 }, async () => {
   attempts.length = 0
   const host = await createHost({ accounts: { work: {}, personal: {} } })
   try {
@@ -163,8 +167,12 @@ test("two accounts register linear-work and linear-personal, each at Linear's UR
       assert.ok(["needs_auth", "pending"].includes(server.status.status), `${name} is ${server.status.status}: ${server.status.error ?? ""}`)
     }
     assert.equal(data.some((server) => server.name === "linear"), false, "the default server was registered next to the aliases")
+    // Two servers, one endpoint: the host gives each its own integration, and probes the shared URL once.
+    const integrations = ["linear-work", "linear-personal"].map((name) => data.find((server) => server.name === name)?.integrationID)
+    assert.ok(integrations.every((id) => id !== undefined), "an alias server has no integration of its own")
+    assert.equal(new Set(integrations).size, 2, "the two alias servers share one integration")
 
-    const made = await linearAttempts(2)
+    const made = await linearAttempts(1)
     assert.deepEqual([...new Set(made.map((entry) => entry.replace(/^[A-Z]+ /, "").split("?")[0]))], [MCP_URL])
     assert.ok(made.every((entry) => entry.startsWith("POST ")), `the host did not connect to Linear's server: ${made.join(", ")}`)
   } finally {

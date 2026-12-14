@@ -38,7 +38,7 @@ published to npm.
 
 The tarball's API surface:
 
-- the `./server` export, which is `dist/index.js`, against OpenCode's plugin API `>=2.4.1 <2.5.0`, tested on `2.4.5`;
+- the `./server` export, which is `dist/index.js`, against OpenCode's plugin API `>=2.4.5 <2.6.0`, tested on `2.5.1`;
 - the contract's capability schema version `1`, with plugin id `linear`;
 - the methods, sources and permission actions that `package.json`'s `capabilities` declares, and the generated
   [capabilities](../capabilities.md) page.
@@ -48,10 +48,10 @@ While the version is `0.x`, a minor release may break. Only the latest release i
 ## Consumes
 
 - **`@we-the-rebel-alliance/plugin-contract`**, a development dependency at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.5.0`. `package-lock.json` resolves that tag to
-  commit `998140ecede77730e394dbde4dbdbc5fdb253557`. The build
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0`. `package-lock.json` resolves that tag to
+  commit `b3af392c48abf670a85706b13230af0db119d63e`. The build
   bundles its modules, and the `plugin-kit` conformance gate comes from the same pin.
-- **`@opencode/plugin` and `@opencode/sdk`** at `2.4.5`, each with its `sha512` integrity in
+- **`@opencode/plugin` and `@opencode/sdk`** at `2.5.1`, each with its `sha512` integrity in
   `package-lock.json`, development dependencies for types and tests. At run time the OpenCode host provides the same
   API, and the bundle keeps it external.
 - **Linear's MCP server** at `https://mcp.linear.app/mcp`, which holds the vendor's tools and sign-in, through the

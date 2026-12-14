@@ -3,7 +3,7 @@
 Releases are tags, not npm packages. A consumer pins the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.6
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.7
 ```
 
 ## Cutting a release
@@ -15,7 +15,7 @@ A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, wit
 - `npx plugin-kit docs` if the manifest changed.
 
 The owner pushes the tag after `master`'s CI passed. The release workflow calls the organisation's reusable plugin
-release, which then:
+release at `df619fa03ec7fcd69cf0c415170edc204c6418b9`, which then:
 
 1. checks that the tag is on `master` and names the package's version;
 2. runs plugin-kit's conformance check against the committed `dist/` and packs the tarball;
