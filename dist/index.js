@@ -24086,21 +24086,29 @@ function probeHandler(runtime) {
 }
 
 // src/handlers/revoke.ts
-var REVOKE_OUTPUT = {
+var REVOKE_RESULT = {
   type: "object",
   properties: {
     account: { type: "string", minLength: 1 },
-    revoked: { type: "boolean" },
+    revoked: { type: "boolean" }
+  },
+  required: ["account", "revoked"],
+  additionalProperties: false
+};
+var REVOKE_OUTPUT = {
+  type: "object",
+  properties: {
+    output: REVOKE_RESULT,
     trust: { type: "string", enum: [TRUST] }
   },
-  required: ["account", "revoked", "trust"],
+  required: ["output", "trust"],
   additionalProperties: false
 };
 var PLAN_REVOKE_OUTPUT = {
   type: "object",
   properties: {
     method: { type: "string", enum: ["revoke"] },
-    output: REVOKE_OUTPUT,
+    output: REVOKE_RESULT,
     changes: { type: "array", maxItems: 20, items: { type: "string", minLength: 1, maxLength: 500 } },
     cost: { type: "string" },
     trust: { type: "string", enum: [TRUST] }
@@ -24116,7 +24124,7 @@ function planRevokeHandler() {
     async run(_input, call) {
       return {
         method: "revoke",
-        output: { account: call.account, revoked: true, trust: TRUST },
+        output: { account: call.account, revoked: true },
         changes: [`Revoke the Linear sign-in state for account "${call.account}" only.`],
         cost: "Revoking local sign-in state is free.",
         trust: TRUST
@@ -24136,7 +24144,7 @@ function revokeHandler(runtime) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan is not the preview plan_revoke answered", "Plan the revoke again, then commit the new planId."));
       }
       await runtime.revokeAccount?.(call.account, call.signal);
-      return { account: call.account, revoked: true, trust: TRUST };
+      return { output: { account: call.account, revoked: true }, trust: TRUST };
     }
   };
 }

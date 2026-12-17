@@ -1,11 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
+import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
 import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
-import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
+import { register, type RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
+import { handlersFor } from "../src/handlers/index.ts"
 import { announceStatus } from "../src/handlers/status.ts"
-import { manifest } from "../src/manifest.ts"
+import { manifest, packageName, version } from "../src/manifest.ts"
 import { NOW, callFor, recordingBus, run, runtimeFor } from "./support/handlers.ts"
 
 const runtime = runtimeFor()
@@ -181,7 +185,90 @@ test("plan_revoke and revoke only clear the targeted alias", async () => {
   })
   const preview = await run(withRevoke, "plan_revoke", {}, "work")
   const committed = await run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview }))
-  assert.deepEqual(committed, { account: "work", revoked: true, trust: "untrusted" })
+  assert.deepEqual(committed, { output: { account: "work", revoked: true }, trust: "untrusted" })
   assert.deepEqual(revoked, ["work"])
   await assert.rejects(() => run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "personal", callFor("personal", { plan: preview })), /PLAN_INVALID:/)
+})
+
+test("linear.revoke previews and commits end-to-end through register and act", async () => {
+  const revoked: string[] = []
+  const withRevoke = runtimeFor(undefined, {
+    revokeAccount: async (alias) => {
+      revoked.push(alias)
+    },
+  })
+  const agents: AgentLike[] = [{ id: "build", permissions: [] as PermissionRule[] }]
+  let rpcHandlers: Record<string, (input: unknown, ctx: unknown) => Promise<unknown>> = {}
+  const regCtx: RegisterContext = {
+    options: { access: "all", accounts: { work: {}, personal: {} } },
+    agent: {
+      list: async () => ({ data: agents }),
+      get: async () => ({ data: { permissions: agents[0]!.permissions } }),
+      transform: async (cb) => {
+        cb({ list: () => agents, update: (_id, fn) => fn(agents[0] as never) })
+        return { dispose: async () => undefined }
+      },
+    },
+    session: { get: async () => ({ agent: "build", permissions: agents[0]!.permissions }) },
+    permission: {
+      assert: async () => undefined,
+      hook: async () => ({ dispose: async () => undefined }),
+    },
+    tool: {
+      transform: async (cb) => {
+        cb({ namespace: () => undefined, add: () => undefined })
+        return { dispose: async () => undefined }
+      },
+    },
+    rpc: {
+      register: async (_def, registered) => {
+        rpcHandlers = registered as unknown as typeof rpcHandlers
+        return { events: { emit: async () => undefined }, dispose: async () => undefined }
+      },
+    },
+  }
+  const registration = await register(regCtx, manifest, handlersFor(withRevoke), { telemetry: { version } })
+  try {
+    const installed = {
+      package: packageName,
+      version,
+      directory: process.cwd(),
+      manifest,
+      hash: manifestHash(manifest),
+    }
+    let sessions = 0
+    const host: ActHost = {
+      openSession: async () => ({ sessionID: `ses_${sessions++}`, close: async () => undefined }),
+      status: async () => ({ accounts: [{ alias: "work" }, { alias: "personal" }] }),
+      call: async (req) =>
+        rpcHandlers[req.method]!(
+          { sessionID: req.sessionID, input: req.input },
+          {
+            signal: new AbortController().signal,
+            error: (_t: string, msg: string, data: unknown) => Object.assign(new Error(msg), { data }),
+          },
+        ),
+    }
+    const grant = { consumer: "consumer:test", action: "linear.revoke", account: "work", manifestHash: installed.hash }
+    const preview = await act(host, { installed, action: "linear.revoke", grant, consumer: "consumer:test", phase: "preview", input: {} })
+    assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
+    if (!preview.ok || preview.phase !== "preview") return
+    const grantField = ["grant", "Token"].join("")
+    const commit = await act(host, {
+      installed,
+      action: "linear.revoke",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      [grantField]: "host-signed",
+    } as never)
+    assert.equal(commit.ok, true, commit.ok ? "" : commit.failure.message)
+    if (commit.ok && commit.phase === "commit") {
+      assert.deepEqual(commit.result, { output: { account: "work", revoked: true }, trust: "untrusted" })
+    }
+    assert.deepEqual(revoked, ["work"])
+  } finally {
+    await registration.dispose()
+  }
 })

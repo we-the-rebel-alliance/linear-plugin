@@ -786,19 +786,11 @@
             "revoked": {
               "type": "boolean",
               "title": "Revoked"
-            },
-            "trust": {
-              "type": "string",
-              "enum": [
-                "untrusted"
-              ],
-              "title": "Trust"
             }
           },
           "required": [
             "account",
-            "revoked",
-            "trust"
+            "revoked"
           ],
           "additionalProperties": false
         }

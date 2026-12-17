@@ -112,7 +112,7 @@ const fixture = {
   actions: [
     {
       id: "linear.revoke",
-      preview: { answer: redacted({ output: revokePreview.output, changes: revokePreview.changes, trust: revokePreview.trust }) },
+      preview: { answer: redacted({ output: revokePreview.output, changes: revokePreview.changes, cost: revokePreview.cost, trust: revokePreview.trust }) },
       commit: { answer: redacted(revokeCommit) },
     },
   ],
