@@ -441,19 +441,21 @@
         "answer": {
           "output": {
             "account": "work",
-            "revoked": true,
-            "trust": "untrusted"
+            "revoked": true
           },
           "changes": [
             "Revoke the Linear sign-in state for account \"work\" only."
           ],
+          "cost": "Revoking local sign-in state is free.",
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
-          "account": "work",
-          "revoked": true,
+          "output": {
+            "account": "work",
+            "revoked": true
+          },
           "trust": "untrusted"
         }
       }
