@@ -47,6 +47,21 @@ export default Plugin.define({
       clock: Date.now,
       servers: async () => (await context.mcp.list()).data.map((server) => ({ name: server.name, status: server.status })),
       problems: () => problems,
+      revokeAccount: async (alias) => {
+        const server = accountName(manifest.plugin.name, alias)
+        const listed = await context.mcp.list().catch(() => undefined)
+        const entry = listed?.data.find((item) => item.name === server)
+        const integrationID = typeof entry?.integrationID === "string" && entry.integrationID.trim() !== "" ? entry.integrationID : server
+        const connection = await context.integration.connection.active(integrationID).catch(() => undefined)
+        if (connection === undefined) return
+        await context.integration.connection
+          .status({
+            integrationID,
+            connection,
+            status: { status: "needs_auth", message: "Linear sign-in revoked for this alias. Sign in again." },
+          })
+          .catch(() => undefined)
+      },
     })
 
     const registration = await register(context, manifest, handlers, { telemetry: { version } })

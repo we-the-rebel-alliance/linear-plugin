@@ -7,9 +7,11 @@
 import type { AccountProfile } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/register"
+import { accountsListHandler } from "./accounts-list.ts"
 import { eventsListHandler } from "./events-list.ts"
 import { issuesHandler } from "./issues.ts"
 import { probeHandler } from "./probe.ts"
+import { planRevokeHandler, revokeHandler } from "./revoke.ts"
 import { statusHandler } from "./status.ts"
 import type { Provider } from "../provider/client.ts"
 
@@ -45,14 +47,19 @@ export interface HandlerRuntime {
   readonly servers: () => Promise<readonly PluginServer[]>
   /** Why the plugin is not ready before any account is asked, one line each. */
   problems(): readonly string[]
+  /** Optional hook to revoke one alias's MCP sign-in state without affecting other aliases. */
+  readonly revokeAccount?: ((alias: string, signal: AbortSignal) => Promise<void>) | undefined
 }
 
 /** Every method's handler. */
 export function handlersFor(runtime: HandlerRuntime): HandlerTable {
   return {
     status: statusHandler(runtime),
+    accounts_list: accountsListHandler(runtime),
     probe: probeHandler(runtime),
     events_list: eventsListHandler(runtime),
     issues: issuesHandler(runtime),
+    plan_revoke: planRevokeHandler(),
+    revoke: revokeHandler(runtime),
   }
 }
