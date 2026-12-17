@@ -180,8 +180,17 @@ interface CursorState {
   readonly floor: number
 }
 
+export interface LinearAccountInfo {
+  readonly userId: string
+  readonly name?: string
+  readonly email?: string
+  readonly workspace?: string
+}
+
 /** What the plugin asks its provider for. Handlers never touch a tool, a URL or a credential. */
 export interface Provider {
+  /** `accounts_list`: the signed-in user and workspace details for one account. */
+  accountInfo?(account: string, call: ToolCall): Promise<LinearAccountInfo>
   /** `probe`: the signed-in owner and workspace for one account, and no content. */
   probe(account: string, call: ToolCall): Promise<ProbeResult>
   /** `events_list`: what changed for one account since the request's cursor or window. */
@@ -416,18 +425,32 @@ const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/
  * `get_workspace`'s id is required even though only the label states the workspace: a sign-in that cannot name its
  * workspace is not one this plugin can cite.
  */
-async function identity(read: ToolRead, account: string, call: ToolCall): Promise<Owner> {
+async function accountDetails(read: ToolRead, account: string, call: ToolCall): Promise<LinearAccountInfo & { readonly display: string }> {
   const workspaceData = unwrap(await read(account, "get_workspace", {}, call), ["workspace", "organization"])
   const id = text(workspaceData["id"])
   if (id === undefined) throw unreadable("get_workspace", "probe")
   const fromUrl = /^https:\/\/linear\.app\/([A-Za-z0-9_-]+)\/?$/.exec(text(workspaceData["url"]) ?? "")?.[1]
   const display = text(workspaceData["urlKey"]) ?? fromUrl ?? text(workspaceData["name"]) ?? id
+  const workspace = text(workspaceData["name"]) ?? display
   const user = unwrap(await read(account, "get_user", { query: "me" }, call), ["user", "viewer"])
   const email = text(user["email"])?.toLowerCase()
   const userId = text(user["id"])
   if (email === undefined || !EMAIL.test(email) || userId === undefined) throw unreadable("get_user", "probe")
-  const label = (text(user["name"]) ?? text(user["displayName"]) ?? email).replace(/\s+/g, " ")
-  return { id: `mailto:${email}`, label: `${label} (${display})`.slice(0, 200) }
+  const rawName = text(user["name"]) ?? text(user["displayName"])
+  const name = rawName === undefined ? undefined : rawName.replace(/\s+/g, " ")
+  return {
+    userId,
+    ...(name === undefined ? {} : { name }),
+    email,
+    workspace,
+    display,
+  }
+}
+
+async function identity(read: ToolRead, account: string, call: ToolCall): Promise<Owner> {
+  const details = await accountDetails(read, account, call)
+  const label = details.name ?? details.email ?? details.userId
+  return { id: `mailto:${details.email}`, label: `${label} (${details.display})`.slice(0, 200) }
 }
 
 /** The `list` output's row for one issue, or undefined when the entry says nothing a table can show. */
@@ -450,6 +473,11 @@ function listItem(item: unknown): IssueItem | undefined {
 /** The provider for one installed plugin: the contract's answers around Linear's MCP tools. */
 export function createProvider(options: { readonly plugin: string; readonly package: string; readonly read: ToolRead }): Provider {
   return {
+    async accountInfo(account, call) {
+      const { display: _display, ...info } = await accountDetails(options.read, account, call)
+      return info
+    },
+
     async probe(account, call) {
       const who = await identity(options.read, account, call)
       return probeResult({ source: SOURCE, account, owner: who })

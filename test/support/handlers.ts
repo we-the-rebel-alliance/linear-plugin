@@ -225,7 +225,7 @@ export function recordingBus(): Bus & { readonly emitted: Emitted[] } {
 }
 
 /** The call context a handler sees, as `register` builds it. */
-export function callFor(account: string, options: { readonly bus?: Bus; readonly unguarded?: readonly string[] } = {}): MethodCall {
+export function callFor(account: string, options: { readonly bus?: Bus; readonly unguarded?: readonly string[]; readonly plan?: unknown } = {}): MethodCall {
   return {
     sessionID: "ses_test",
     agent: "build",
@@ -238,11 +238,18 @@ export function callFor(account: string, options: { readonly bus?: Bus; readonly
     bus: options.bus ?? recordingBus(),
     unguardedAgents: async () => ({ ok: true, agents: options.unguarded ?? [] }),
     door: "tool",
+    ...(options.plan === undefined ? {} : { plan: options.plan }),
   }
 }
 
 /** Run one handler with an account and the input `register` would pass. */
-export async function run(runtime: HandlerRuntime, method: "status" | "probe" | "events_list" | "issues", input: Readonly<Record<string, unknown>>, account = "work", call = callFor(account)): Promise<unknown> {
+export async function run(
+  runtime: HandlerRuntime,
+  method: "status" | "accounts_list" | "probe" | "events_list" | "issues" | "plan_revoke" | "revoke",
+  input: Readonly<Record<string, unknown>>,
+  account = "work",
+  call = callFor(account),
+): Promise<unknown> {
   const handler = handlersFor(runtime)[method]
   if (handler === undefined) throw new Error(`the handler table has no ${method}`)
   return handler.run(input, call)

@@ -8,9 +8,12 @@ Every method, source, action and bus event the manifest declares.
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
 | `status` | read | none | none |
+| `accounts_list` | read | none | `get_workspace`, `get_user` |
 | `probe` | read | optional | `get_workspace`, `get_user` |
 | `events_list` | read | optional | `get_workspace`, `get_user`, `list_issues`, `get_notifications` |
 | `issues` | read | optional | `list_issues` |
+| `plan_revoke` | read | optional | none |
+| `revoke` | write | optional | none |
 | `mcp:*` | write | optional | none |
 | `mcp:create_attachment` | write | optional | `create_attachment` |
 | `mcp:create_attachment_from_upload` | write | optional | `create_attachment_from_upload` |
@@ -100,7 +103,9 @@ Every method, source, action and bus event the manifest declares.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `linear.revoke` | local | `plan_revoke` | `revoke` |
 
 ### Bus events
 

@@ -55,6 +55,8 @@ const unknownSource = await refusal({ source: "other" })
 const probe = await run(runtime, "probe", { source: "linear" }, "work")
 const issues = await run(runtime, "issues", { source: "linear" }, "work")
 const status = await run(runtime, "status", {})
+const revokePreview = await run(runtime, "plan_revoke", {}, "work")
+const revokeCommit = await run(runtime, "revoke", { planId: "plan_fixture_revoke_1" }, "work", callFor("work", { plan: revokePreview }))
 
 // The two bus events the plugin emits, each through the call site that emits it in the host. `events_list` is a read
 // and emits nothing, which the recording proves before it writes the fixture.
@@ -107,6 +109,18 @@ const fixture = {
     },
   },
   events: { emitted, status: redacted(status, ["events", "status"]) },
+  actions: [
+    {
+      id: "linear.revoke",
+      preview: { answer: redacted({ output: revokePreview.output, changes: revokePreview.changes, trust: revokePreview.trust }) },
+      commit: { answer: redacted(revokeCommit) },
+    },
+  ],
+  rpc: {
+    inputs: {
+      plan_revoke: {},
+    },
+  },
 }
 
 mkdirSync("fixtures", { recursive: true })

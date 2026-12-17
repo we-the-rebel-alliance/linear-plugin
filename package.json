@@ -107,6 +107,14 @@
         "class": "read",
         "accounts": "none"
       },
+      "accounts_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "get_workspace",
+          "get_user"
+        ]
+      },
       "probe": {
         "class": "read",
         "accounts": "optional",
@@ -131,6 +139,17 @@
         "operations": [
           "list_issues"
         ]
+      },
+      "plan_revoke": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "revoke": {
+        "class": "write",
+        "accounts": "optional",
+        "commits": "plan_revoke",
+        "effect": "ask"
       },
       "mcp:*": {
         "class": "write",
@@ -742,7 +761,49 @@
         ]
       }
     ],
-    "actions": [],
+    "actions": [
+      {
+        "id": "linear.revoke",
+        "title": "Revoke a Linear sign-in",
+        "description": "Reset the Linear MCP sign-in state for one workspace account alias.",
+        "reversible": true,
+        "effect": "local",
+        "preview": "plan_revoke",
+        "commit": "revoke",
+        "input": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "account": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Account"
+            },
+            "revoked": {
+              "type": "boolean",
+              "title": "Revoked"
+            },
+            "trust": {
+              "type": "string",
+              "enum": [
+                "untrusted"
+              ],
+              "title": "Trust"
+            }
+          },
+          "required": [
+            "account",
+            "revoked",
+            "trust"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
     "events": {
       "status": {},
       "account": {}
@@ -767,7 +828,7 @@
     "@opencode/plugin": "2.5.1",
     "@opencode/sdk": "2.5.1",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "yaml": "2.9.1"

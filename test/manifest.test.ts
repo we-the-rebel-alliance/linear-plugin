@@ -31,9 +31,9 @@ test("the package and the manifest share one name, version and hash", () => {
   assert.ok(manifest.plugin.summary.length <= 400, `the namespace line is ${manifest.plugin.summary.length} characters`)
 })
 
-test("the methods table classifies all 83 callables and no method is pinned", () => {
-  assert.equal(Object.keys(manifest.methods).length, 83)
-  assert.deepEqual(classes(), { read: 46, write: 27, send: 4, delete: 4, share: 2 })
+test("the methods table classifies all 86 callables and no method is pinned", () => {
+  assert.equal(Object.keys(manifest.methods).length, 86)
+  assert.deepEqual(classes(), { read: 48, write: 28, send: 4, delete: 4, share: 2 })
   for (const [name, item] of Object.entries(manifest.methods)) {
     assert.equal(item.pinned, undefined, `${name} is pinned`)
     if (name.startsWith("mcp:delete_")) assert.equal(item.class, "delete", name)
@@ -41,7 +41,8 @@ test("the methods table classifies all 83 callables and no method is pinned", ()
     if (name.startsWith("mcp:share_") || name === "mcp:unshare_issue") assert.equal(item.class, "share", name)
   }
   assert.equal(manifest.methods["status"]?.accounts, "none")
-  for (const [name, item] of Object.entries(manifest.methods)) if (name !== "status") assert.equal(item.accounts, "optional", name)
+  assert.equal(manifest.methods["accounts_list"]?.accounts, "none")
+  for (const [name, item] of Object.entries(manifest.methods)) if (name !== "status" && name !== "accounts_list") assert.equal(item.accounts, "optional", name)
 })
 
 test("every declared Linear tool is listed, and mcp:* keeps undeclared tools at write", () => {
@@ -58,7 +59,7 @@ test("every declared Linear tool is listed, and mcp:* keeps undeclared tools at 
 test("the handler table declares exactly the manifest's own methods", () => {
   const entries = methodEntries(manifest, handlersFor(runtimeFor()))
   const own = entries.map((entry) => entry.name).sort()
-  assert.deepEqual(own, ["events_list", "issues", "probe", "status"])
+  assert.deepEqual(own, ["accounts_list", "events_list", "issues", "plan_revoke", "probe", "revoke", "status"])
   assert.equal(entries.find((entry) => entry.name === "events_list")?.item.class, "read")
   assert.deepEqual(entries.find((entry) => entry.name === "probe")?.item.operations, ["get_workspace", "get_user"])
   // `issues` reads only `list_issues`; the identity reads belong to `probe` (and the activity page), so asserting them
@@ -92,14 +93,16 @@ test("two aliases resolve to the MCP servers OpenCode signs in to", () => {
   assert.equal(accountName(manifest.plugin.name, "default"), "linear")
 })
 
-test("the manifest declares every bus event and no action, because every write is a pass-through MCP tool", () => {
+test("the manifest declares every bus event and only the local revoke action for plugin-owned writes", () => {
   assert.deepEqual(Object.keys(manifest.events).sort(), ["account", "status"])
-  assert.deepEqual(manifest.actions, [])
-  // Contract D12: a pass-through MCP tool names no preview and no commit, so it cannot be an action. A plugin-owned
-  // write would be one, and this assertion fails the day one is added without its action.
+  assert.deepEqual(manifest.actions.map((action) => action.id), ["linear.revoke"])
   const writing = Object.entries(manifest.methods).filter(([, item]) => item.class !== "read")
   assert.notDeepEqual(writing, [])
-  for (const [name] of writing) assert.ok(name.startsWith("mcp:"), `${name} is a plugin-owned write and needs an action`)
+  for (const [name] of writing) {
+    if (!name.startsWith("mcp:")) {
+      assert.ok(manifest.actions.some((action) => action.commit === name), `${name} is a plugin-owned write and needs an action`)
+    }
+  }
 })
 
 test("an unknown profile field is refused by the empty profile schema", () => {

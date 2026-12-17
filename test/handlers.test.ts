@@ -148,3 +148,40 @@ test("issues answers the snapshot the consumer's check accepts", async () => {
 test("issues refuses an unknown source", async () => {
   assert.equal(await codeOf(() => run(runtime, "issues", { source: "other" })), "SOURCE_UNKNOWN")
 })
+
+test("accounts_list returns connected aliases with identity and active state, omitting signed-out aliases", async () => {
+  const mixed = runtimeFor(undefined, {
+    servers: async () => [
+      { name: "linear-work", status: { status: "connected" } },
+      { name: "linear-personal", status: { status: "needs_auth", error: "expired" } },
+    ],
+  })
+  const answer = await run(mixed, "accounts_list", {})
+  assert.deepEqual(answer, {
+    accounts: [
+      {
+        account: "work",
+        userId: "U-ACME-ADA",
+        name: "Ada Lane",
+        email: "ada@example.test",
+        workspace: "Acme",
+        active: true,
+      },
+    ],
+    trust: "untrusted",
+  })
+})
+
+test("plan_revoke and revoke only clear the targeted alias", async () => {
+  const revoked: string[] = []
+  const withRevoke = runtimeFor(undefined, {
+    revokeAccount: async (alias) => {
+      revoked.push(alias)
+    },
+  })
+  const preview = await run(withRevoke, "plan_revoke", {}, "work")
+  const committed = await run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview }))
+  assert.deepEqual(committed, { account: "work", revoked: true, trust: "untrusted" })
+  assert.deepEqual(revoked, ["work"])
+  await assert.rejects(() => run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "personal", callFor("personal", { plan: preview })), /PLAN_INVALID:/)
+})

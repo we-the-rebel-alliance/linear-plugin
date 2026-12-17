@@ -433,5 +433,35 @@
       "unguardedAgents": [],
       "nextStep": null
     }
+  },
+  "actions": [
+    {
+      "id": "linear.revoke",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "revoked": true,
+            "trust": "untrusted"
+          },
+          "changes": [
+            "Revoke the Linear sign-in state for account \"work\" only."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "revoked": true,
+          "trust": "untrusted"
+        }
+      }
+    }
+  ],
+  "rpc": {
+    "inputs": {
+      "plan_revoke": {}
+    }
   }
 }
