@@ -74,8 +74,8 @@ scripts/        bundle.mjs, brand-guard.mjs, check-pack.mjs, record-fixture.mjs
 
 ## Tests
 
-- `test/accounts.test.ts`: one MCP server per alias, the default server and a bad-alias refusal.
-  `test/account-telemetry.test.ts`: the account events `status` records, each with the call's trace context.
+- `test/accounts.test.ts` and `test/oauth-redirect.test.ts`: one MCP server per alias, a bad-alias refusal, and the
+  OAuth redirect precedence with its refusals. `test/account-telemetry.test.ts`: the account events `status` records.
   `test/provider.test.ts`: the pages, cursors, refusals, probe and snapshot mapping.
 - `test/handlers.test.ts` and `test/tool-read.test.ts`: every handler with the contract's own check, and the
   executor's mapping, its JSON content and its sign-in refusal.
