@@ -28,8 +28,9 @@ The options and their defaults, generated from `capabilities.options`.
 ```
 
 - `access` is the ceiling. `all` runs every method, `ask-changes` asks before a non-read, and `read-only` refuses one.
-- `accounts` is one entry per alias. An alias has no fields; sign the alias's MCP server in to the workspace it should
-  read. Without the option there is one `default` account, whose server is `linear`.
+- `accounts` is one entry per alias. An alias has one optional field, `oauth`, which names the redirect it signs in
+  with; sign the alias's MCP server in to the workspace it should read. Without the option there is one `default`
+  account, whose server is `linear`.
 - `allowUntestedHost` starts the plugin outside `>=2.4.5 <2.6.0`. Leave it `false`: an unsupported host gets
   `HOST_UNTESTED` and a next step.
 

@@ -23535,7 +23535,7 @@ function redirectProblem(value) {
   if (url2.protocol !== "https:" && url2.protocol !== "http:") return "must use https: or http:";
   if (url2.protocol === "http:" && !LOOPBACK_HOSTS.has(url2.hostname)) return "must use https: unless it points at localhost, 127.0.0.1 or [::1]";
   if (url2.username !== "" || url2.password !== "") return "must not carry a user name or password";
-  if (url2.search !== "" || url2.hash !== "") return "must not carry a query or a fragment";
+  if (value.includes("?") || value.includes("#")) return "must not carry a query or a fragment";
   return void 0;
 }
 function redirectOf(block, where) {
@@ -23551,7 +23551,13 @@ function redirectOf(block, where) {
   const rawPort = block["callbackPort"];
   if (absent(rawUri) && absent(rawPort)) return void 0;
   const next = `Set both redirectUri and callbackPort in ${where}, or neither.`;
-  if (typeof rawUri !== "string" || rawUri.trim() === "") {
+  if (rawUri !== void 0 && typeof rawUri !== "string") {
+    throw invalid(`${where}.redirectUri`, "must be an absolute URL string", next);
+  }
+  if (typeof rawUri === "string" && rawUri.trim() === "") {
+    throw invalid(`${where}.redirectUri`, "is empty, so it names no address", next);
+  }
+  if (typeof rawUri !== "string") {
     throw invalid(where, "sets callbackPort without redirectUri", next);
   }
   const uri = rawUri.trim();
@@ -23989,21 +23995,19 @@ function serverConfig(oauth) {
     }
   };
 }
-function aliasesOf2(options) {
-  const accounts = options["accounts"];
-  return typeof accounts === "object" && accounts !== null && !Array.isArray(accounts) ? Object.keys(accounts) : [];
-}
 function registerMcpAccounts(context, manifest2, options) {
+  const plan = accountsOf(manifest2, options);
+  if (!plan.ok) return Promise.resolve({ mechanism: "mcp", accounts: [], problems: plan.problems });
   const redirects = /* @__PURE__ */ new Map();
   try {
-    for (const alias of aliasesOf2(options)) redirects.set(alias, oauthRedirectFrom(options, alias));
+    for (const account of plan.value.accounts) redirects.set(account.alias, oauthRedirectFrom(options, account.alias));
   } catch (error2) {
     return Promise.resolve({ mechanism: "mcp", accounts: [], problems: [error2 instanceof Error ? error2.message : String(error2)] });
   }
   return registerAccounts(context, {
     manifest: manifest2,
     options,
-    server: (account) => serverConfig(redirects.has(account.alias) ? redirects.get(account.alias) : oauthRedirectFrom(options, account.alias))
+    server: (account) => serverConfig(redirects.get(account.alias))
   });
 }
 

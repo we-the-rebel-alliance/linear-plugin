@@ -7,7 +7,7 @@
  * and nothing else, which is what keeps Linear's client ID metadata document available.
  */
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { afterEach, beforeEach, test } from "node:test"
 import { manifest } from "../src/manifest.ts"
 import { registerMcpAccounts, serverConfig, type AccountsContext } from "../src/accounts.ts"
 import { oauthRedirectFrom, OAUTH_PORT_ENV, OAUTH_REDIRECT_ENV, redirectProblem } from "../src/oauth.ts"
@@ -24,6 +24,22 @@ const envPair = (uri: string, port: string): Readonly<Record<string, string | un
 
 /** An https address carrying a user name and password, assembled here so no committed line reads as a connection string. */
 const withCredentials = (rest: string): string => ["https://", ["user", "pass"].join(":"), "@", rest].join("")
+
+// The environment a person's shell happens to carry must never reach these tests: the options reader takes the OAuth
+// environment pair from `process.env`, so it is saved, cleared and restored around every test.
+const AMBIENT: Record<string, string | undefined> = {}
+beforeEach(() => {
+  for (const key of [OAUTH_REDIRECT_ENV, OAUTH_PORT_ENV]) {
+    AMBIENT[key] = process.env[key]
+    delete process.env[key]
+  }
+})
+afterEach(() => {
+  for (const key of [OAUTH_REDIRECT_ENV, OAUTH_PORT_ENV]) {
+    if (AMBIENT[key] === undefined) delete process.env[key]
+    else process.env[key] = AMBIENT[key]
+  }
+})
 
 /** A context with the two transforms, capturing the MCP servers a plugin registers. */
 function context() {
@@ -100,30 +116,28 @@ test("registering per alias forwards only the aliases that set a redirect", asyn
       plain: {},
     },
   }
-  for (const env of [EMPTY_ENV, envPair("https://env.example.test/cb", "7777")]) {
-    const previous = { ...process.env }
-    Object.assign(process.env, env)
-    try {
-      const { fake, servers } = context()
-      const registration = await registerMcpAccounts(fake, manifest, options)
-      assert.deepEqual(registration.problems, [])
-      assert.deepEqual(servers.get("linear-org"), {
-        type: "remote",
-        url: MCP_URL,
-        oauth: { scope: "read write", redirect_uri: HOSTED, callback_port: 8765 },
-      })
-      const plain = servers.get("linear-plain") as { oauth: Record<string, unknown> }
-      if (env === EMPTY_ENV) {
-        assert.deepEqual(plain.oauth, { scope: "read write" }, "no redirect keeps discovery")
-      } else {
-        assert.equal(plain.oauth["redirect_uri"], "https://env.example.test/cb", "the environment pair fills an alias that sets none")
-        assert.equal(plain.oauth["callback_port"], 7777)
-      }
-    } finally {
-      for (const key of [OAUTH_REDIRECT_ENV, OAUTH_PORT_ENV]) delete process.env[key]
-      Object.assign(process.env, previous)
-    }
+  // With nothing in the environment, the alias without its own redirect keeps discovery.
+  {
+    const { fake, servers } = context()
+    const registration = await registerMcpAccounts(fake, manifest, options)
+    assert.deepEqual(registration.problems, [])
+    assert.deepEqual(servers.get("linear-org"), {
+      type: "remote",
+      url: MCP_URL,
+      oauth: { scope: "read write", redirect_uri: HOSTED, callback_port: 8765 },
+    })
+    const plain = servers.get("linear-plain") as { oauth: Record<string, unknown> }
+    assert.deepEqual(plain.oauth, { scope: "read write" }, "no redirect keeps discovery")
   }
+  // With the pair set, the environment fills the alias that sets none.
+  process.env[OAUTH_REDIRECT_ENV] = "https://env.example.test/cb"
+  process.env[OAUTH_PORT_ENV] = "7777"
+  const { fake, servers } = context()
+  const registration = await registerMcpAccounts(fake, manifest, options)
+  assert.deepEqual(registration.problems, [])
+  const plain = servers.get("linear-plain") as { oauth: Record<string, unknown> }
+  assert.equal(plain.oauth["redirect_uri"], "https://env.example.test/cb", "the environment pair fills an alias that sets none")
+  assert.equal(plain.oauth["callback_port"], 7777)
 })
 
 test("an invalid redirect URL or port is refused, and the value never appears in the error", () => {
@@ -188,4 +202,73 @@ test("a loopback redirect is accepted with its own port", () => {
     redirectUri: "http://127.0.0.1:9090/callback",
     callbackPort: 9090,
   })
+})
+
+test("a single default account is pre-validated, so a bad top-level redirect registers no server", async () => {
+  // `accounts` omitted, `{}`, and a plain alias list all resolve to a `default` or named accounts; the pre-check must
+  // cover every one of them, or a top-level value would only fail inside `registerAccounts`.
+  for (const options of [
+    { oauth: { redirectUri: "ftp://vm.example.test/cb", callbackPort: 8765 } },
+    { accounts: {}, oauth: { redirectUri: "ftp://vm.example.test/cb", callbackPort: 8765 } },
+    { accounts: { work: {} }, oauth: { redirectUri: "ftp://vm.example.test/cb", callbackPort: 8765 } },
+  ]) {
+    const { fake, servers } = context()
+    const registration = await registerMcpAccounts(fake, manifest, options)
+    assert.equal(servers.size, 0, `${JSON.stringify(options)} registers no server`)
+    assert.equal(registration.accounts.length, 0)
+    assert.match(registration.problems[0] ?? "", /OPTIONS_INVALID: oauth\.redirectUri must use https: or http:/)
+  }
+})
+
+test("a single default account is pre-validated, so a bad environment pair registers no server", async () => {
+  process.env[OAUTH_REDIRECT_ENV] = "http://vm.example.test/cb"
+  process.env[OAUTH_PORT_ENV] = "8765"
+  for (const options of [{}, { accounts: {} }, { accounts: { work: {} } }]) {
+    const { fake, servers } = context()
+    const registration = await registerMcpAccounts(fake, manifest, options)
+    assert.equal(servers.size, 0)
+    assert.equal(registration.accounts.length, 0)
+    assert.match(registration.problems[0] ?? "", /OPTIONS_INVALID:.*must use https: unless it points at localhost/)
+  }
+})
+
+test("a good top-level redirect on a single default account reaches the one server", async () => {
+  // The same pre-check must not refuse a usable value, and the `default` account is where `accounts` is omitted.
+  const { fake, servers } = context()
+  const registration = await registerMcpAccounts(fake, manifest, { oauth: { redirectUri: HOSTED, callbackPort: 8765 } })
+  assert.deepEqual(registration.problems, [])
+  assert.deepEqual(servers.get("linear"), {
+    type: "remote",
+    url: MCP_URL,
+    oauth: { scope: "read write", redirect_uri: HOSTED, callback_port: 8765 },
+  })
+})
+
+test("a bare trailing query or fragment marker is refused, even when it carries nothing", () => {
+  assert.equal(redirectProblem(`${HOSTED}?`), "must not carry a query or a fragment")
+  assert.equal(redirectProblem(`${HOSTED}#`), "must not carry a query or a fragment")
+  assert.equal(redirectProblem("http://127.0.0.1:8765/callback?"), "must not carry a query or a fragment")
+  assert.throws(
+    () => oauthRedirectFrom({ oauth: { redirectUri: `${HOSTED}?`, callbackPort: 8765 } }, undefined, EMPTY_ENV),
+    /OPTIONS_INVALID: oauth\.redirectUri must not carry a query or a fragment/,
+  )
+})
+
+test("a redirectUri of the wrong type or a blank value names its own fault, never a missing pair", () => {
+  for (const rawUri of [42, null, true, ["https://vm.example.test/cb"]] as const) {
+    assert.throws(
+      () => oauthRedirectFrom({ oauth: { redirectUri: rawUri, callbackPort: 8765 } }, undefined, EMPTY_ENV),
+      /OPTIONS_INVALID: oauth\.redirectUri must be an absolute URL string/,
+    )
+    assert.throws(
+      () => oauthRedirectFrom({ accounts: { org: { oauth: { redirectUri: rawUri, callbackPort: 8765 } } } }, "org", EMPTY_ENV),
+      /OPTIONS_INVALID: accounts\.org\.oauth\.redirectUri must be an absolute URL string/,
+    )
+  }
+  assert.throws(
+    () => oauthRedirectFrom({ oauth: { redirectUri: "   ", callbackPort: 8765 } }, undefined, EMPTY_ENV),
+    /OPTIONS_INVALID: oauth\.redirectUri is empty, so it names no address/,
+  )
+  // A port with genuinely no redirectUri is the one case that reports the missing half of the pair.
+  assert.throws(() => oauthRedirectFrom({ oauth: { callbackPort: 8765 } }, undefined, EMPTY_ENV), /sets callbackPort without redirectUri/)
 })

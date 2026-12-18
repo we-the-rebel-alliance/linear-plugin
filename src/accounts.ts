@@ -6,7 +6,7 @@
  * server name, `linear` for `default` and `linear-<alias>` otherwise, is what keeps two workspaces' sign-ins apart.
  */
 import type { Mcp, Plugin } from "@opencode/plugin"
-import { registerAccounts, type AccountsRegistration } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountsOf, registerAccounts, type AccountsRegistration } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { oauthRedirectFrom, type OAuthRedirect } from "./oauth.ts"
 import { MCP_URL } from "./provider/client.ts"
@@ -42,32 +42,33 @@ export function serverConfig(oauth?: OAuthRedirect): RemoteConfig {
   }
 }
 
-/** The aliases the options declare, in their order, or an empty list when they declare none. */
-function aliasesOf(options: Readonly<Record<string, unknown>>): readonly string[] {
-  const accounts = options["accounts"]
-  return typeof accounts === "object" && accounts !== null && !Array.isArray(accounts) ? Object.keys(accounts) : []
-}
-
 /**
  * Register one MCP server per alias and return what was registered, with any problem for `status`. An `oauth` pair that
  * is not a usable redirect is refused before anything registers, so a bad value leaves no half-configured server
  * behind. A profile key the manifest does not declare is refused by the contract before this runs.
+ *
+ * The aliases come from `accountsOf`, exactly as `registerAccounts` derives them, so the pre-check covers the same
+ * accounts the registration will: one `default` account when `accounts` is omitted or empty, and every alias it names
+ * otherwise. Without that, a top-level `oauth` or a `LINEAR_OAUTH_*` pair on a single-account install would only fail
+ * inside `registerAccounts`, after the contract had begun registering.
  */
 export function registerMcpAccounts(
   context: AccountsContext,
   manifest: Manifest,
   options: Readonly<Record<string, unknown>>,
 ): Promise<AccountsRegistration> {
+  const plan = accountsOf(manifest, options)
+  if (!plan.ok) return Promise.resolve({ mechanism: "mcp", accounts: [], problems: plan.problems })
   // Read every alias's redirect before registering, so one bad value registers no server at all.
   const redirects = new Map<string, OAuthRedirect | undefined>()
   try {
-    for (const alias of aliasesOf(options)) redirects.set(alias, oauthRedirectFrom(options, alias))
+    for (const account of plan.value.accounts) redirects.set(account.alias, oauthRedirectFrom(options, account.alias))
   } catch (error) {
     return Promise.resolve({ mechanism: "mcp", accounts: [], problems: [error instanceof Error ? error.message : String(error)] })
   }
   return registerAccounts(context, {
     manifest,
     options,
-    server: (account) => serverConfig(redirects.has(account.alias) ? redirects.get(account.alias) : oauthRedirectFrom(options, account.alias)),
+    server: (account) => serverConfig(redirects.get(account.alias)),
   })
 }
