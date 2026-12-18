@@ -498,7 +498,7 @@ test("every install snippet pins the release this tree is, and a page that calls
       snippets++
       if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""}`)
     }
-    // A code span a reader sees: "`v0.0.7` is the latest release" is a claim about this tree, not an example.
+    // A code span a reader sees: "`v0.0.8` is the latest release" is a claim about this tree, not an example.
     for (const match of withoutCodeBlocks(read(path)).matchAll(/`v(\d+\.\d+\.\d+)` is the latest release/g)) {
       if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""} is called the latest release`)
     }

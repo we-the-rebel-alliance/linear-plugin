@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.8 (2026-12-18)
 
 Sign-in behind an HTTPS reverse proxy that forwards to the local listener, with the redirect left out when nobody sets
 one so Linear's own discovery still applies:
@@ -14,7 +14,13 @@ one so Linear's own discovery still applies:
 - **Refusals:** a redirect must be an `https:` URL or an `http:` loopback one, with no user name, password, query or
   fragment, and a half pair, a non-integer port or a port outside 1 to 65535 is `OPTIONS_INVALID`. A refused value
   registers no server, and a profile key the plugin does not read is refused rather than ignored.
+- **Account registration:** `src/accounts.ts` reads the same resolution, so a hosted redirect and the environment pair
+  reach every alias.
+- **Contract pin:** `@we-the-rebel-alliance/plugin-contract` stays at the released `v0.8.0` tag, with the multi-account
+  reconciliation and the `linear.revoke` output alignment that the tag carries.
 - `test/oauth-redirect.test.ts` proves the precedence, the refusals, the forwarding and the discovery preservation.
+- `package.json`, `package-lock.json`, the built `dist/index.js`, `fixtures/conformance.json`, the install pins and this
+  changelog name version `0.0.8`.
 
 ## 0.0.7 (2026-12-14)
 
