@@ -6,7 +6,8 @@ The options and their defaults, generated from `capabilities.options`.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do. |
-| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it has no fields, because the sign-in chooses the workspace. |
+| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it may set oauth to name the redirect a proxy forwards, and the sign-in chooses the workspace. |
+| `oauth` | object | none | The OAuth redirect a sign-in uses when a proxy forwards the callback to this machine. Leave it out and OpenCode uses its own loopback callback or Linear's client ID metadata document; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill both when it is absent. |
 | `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range. |
 <!-- /generated:configuration -->
 
@@ -27,8 +28,9 @@ The options and their defaults, generated from `capabilities.options`.
 ```
 
 - `access` is the ceiling. `all` runs every method, `ask-changes` asks before a non-read, and `read-only` refuses one.
-- `accounts` is one entry per alias. An alias has no fields; sign the alias's MCP server in to the workspace it should
-  read. Without the option there is one `default` account, whose server is `linear`.
+- `accounts` is one entry per alias. An alias has one optional field, `oauth`, which names the redirect it signs in
+  with; sign the alias's MCP server in to the workspace it should read. Without the option there is one `default`
+  account, whose server is `linear`.
 - `allowUntestedHost` starts the plugin outside `>=2.4.5 <2.6.0`. Leave it `false`: an unsupported host gets
   `HOST_UNTESTED` and a next step.
 

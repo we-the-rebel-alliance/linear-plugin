@@ -87,11 +87,49 @@
         },
         "accounts": {
           "type": "object",
-          "description": "One profile per account alias. An alias is one Linear workspace; it has no fields, because the sign-in chooses the workspace.",
+          "description": "One profile per account alias. An alias is one Linear workspace; it may set oauth to name the redirect a proxy forwards, and the sign-in chooses the workspace.",
           "additionalProperties": {
             "type": "object",
-            "properties": {},
+            "description": "One alias. Its only field is oauth, so a workspace is chosen by the sign-in rather than by configuration.",
+            "properties": {
+              "oauth": {
+                "type": "object",
+                "description": "The OAuth redirect this alias signs in with when a proxy forwards the callback to this machine. Leave it out and OpenCode uses its own loopback callback or Linear's client ID metadata document.",
+                "additionalProperties": false,
+                "properties": {
+                  "redirectUri": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The address the browser is redirected to: an https URL, or an http URL on localhost, 127.0.0.1 or [::1]."
+                  },
+                  "callbackPort": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535,
+                    "description": "The local port that address forwards to, from 1 to 65535. Set beside redirectUri."
+                  }
+                }
+              }
+            },
             "additionalProperties": false
+          }
+        },
+        "oauth": {
+          "type": "object",
+          "description": "The OAuth redirect a sign-in uses when a proxy forwards the callback to this machine. Leave it out and OpenCode uses its own loopback callback or Linear's client ID metadata document; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill both when it is absent.",
+          "additionalProperties": false,
+          "properties": {
+            "redirectUri": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The address the browser is redirected to: an https URL, or an http URL on localhost, 127.0.0.1 or [::1]."
+            },
+            "callbackPort": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535,
+              "description": "The local port that address forwards to, from 1 to 65535. Set beside redirectUri."
+            }
           }
         },
         "allowUntestedHost": {

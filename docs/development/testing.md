@@ -24,6 +24,7 @@ npm run check
 | Suite | Proves |
 | --- | --- |
 | `test/accounts.test.ts` | one MCP server per alias, the default server and a bad-alias refusal |
+| `test/oauth-redirect.test.ts` | the OAuth redirect precedence (alias, top-level, `LINEAR_OAUTH_*` environment pair), the URL and port refusals, the `callback_port` forwarding and the discovery preservation when no redirect is set |
 | `test/brand.test.ts` | the brand guard catches a compound token, an underscored name, a plural, a path and an extensionless file, and the tree is clean |
 | `test/provider.test.ts` | the pages, cursors, refusals, probe and snapshot mapping |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |

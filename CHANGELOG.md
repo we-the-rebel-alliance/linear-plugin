@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+Sign-in behind an HTTPS reverse proxy that forwards to the local listener, with the redirect left out when nobody sets
+one so Linear's own discovery still applies:
+
+- **OAuth redirect options:** a new optional `oauth: { redirectUri, callbackPort }` at the top level and under
+  `accounts.<alias>.oauth`, and `LINEAR_OAUTH_REDIRECT_URI` and `LINEAR_OAUTH_CALLBACK_PORT` for a managed deployment.
+  Both variables must be set together. Precedence is the alias, then top-level `oauth`, then the environment pair.
+- **Forwarding:** `redirect_uri` and `callback_port` reach `Mcp.RemoteConfig.oauth` beside the pinned
+  `scope: "read write"` only when they were set, so a sign-in with no redirect keeps OpenCode's own loopback callback or
+  Linear's client ID metadata document.
+- **Refusals:** a redirect must be an `https:` URL or an `http:` loopback one, with no user name, password, query or
+  fragment, and a half pair, a non-integer port or a port outside 1 to 65535 is `OPTIONS_INVALID`. A refused value
+  registers no server, and a profile key the plugin does not read is refused rather than ignored.
+- `test/oauth-redirect.test.ts` proves the precedence, the refusals, the forwarding and the discovery preservation.
+
 ## 0.0.7 (2026-12-14)
 
 Moves the plugin to OpenCode 2.5.1 and plugin-contract v0.6.0, and applies the repository standard in Decision 0058. No
