@@ -38,7 +38,7 @@ published to npm.
 
 The tarball's API surface:
 
-- the `./server` export, which is `dist/index.js`, against OpenCode's plugin API `>=2.4.5 <2.6.0`, tested on `2.5.1`;
+- the `./server` export, which is `dist/index.js`, against OpenCode's plugin API `>=2.5.1 <2.7.0`, tested on `2.6.4`;
 - the contract's capability schema version `1`, with plugin id `linear`;
 - the methods, sources and permission actions that `package.json`'s `capabilities` declares, and the generated
   [capabilities](../capabilities.md) page.
@@ -48,8 +48,8 @@ While the version is `0.x`, a minor release may break. Only the latest release i
 ## Consumes
 
 - **`@we-the-rebel-alliance/plugin-contract`**, a development dependency at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0`. `package-lock.json` resolves that tag to
-  commit `97fdf34a7deb0aebacf364b94174312a9ed41eff`. The build
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`. `package-lock.json` resolves that tag to
+  commit `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`. The build
   bundles its modules, and the `plugin-kit` conformance gate comes from the same pin.
 - **`@opencode/plugin` and `@opencode/sdk`** at `2.5.1`, each with its `sha512` integrity in
   `package-lock.json`, development dependencies for types and tests. At run time the OpenCode host provides the same

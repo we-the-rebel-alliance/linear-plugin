@@ -1,5 +1,5 @@
 /**
- * `createToolRead` against the real OpenCode 2.5.1 host: the host connects to a loopback MCP server, the probe
+ * `createToolRead` against the real OpenCode 2.6.4 host: the host connects to a loopback MCP server, the probe
  * plugin lends its context, and the provider's read finds the server's tool, executes it through the host and parses
  * what comes back. The error paths are real too: a server the host does not list is `NEEDS_SIGN_IN`, and a tool that
  * answers with an upstream error rejects.
@@ -51,7 +51,7 @@ test("createToolRead reads through the real 2.5.1 host and refuses a missing ser
   const probe = PluginRuntime.define({ id: "linear.tool-read.probe", setup: (ctx) => void probes.set(ctx.location.directory, ctx) })
   const host = await OpenCode.create({
     plugins: [probe],
-    app: { name: "opencode", version: "2.5.1" },
+    app: { name: "opencode", version: "2.6.4" },
     config: {
       content: JSON.stringify({ mcp: { servers: { "linear-test": { type: "remote", url: fake.url, oauth: false } } } }),
       directory: config,

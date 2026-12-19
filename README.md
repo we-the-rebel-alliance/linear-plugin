@@ -63,10 +63,10 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 - **Publishes:** a tagged GitHub Release `vX.Y.Z`, holding the tarball `we-the-rebel-alliance-linear-plugin-X.Y.Z.tgz`,
   the `conformance.json` report and `SHA256SUMS`; a consumer installs it as
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
-  plugin API `>=2.4.5 <2.6.0` and the contract's capability schema version `1`.
+  plugin API `>=2.5.1 <2.7.0` and the contract's capability schema version `1`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0`,
-  resolved in `package-lock.json` to commit `97fdf34a7deb0aebacf364b94174312a9ed41eff`;
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`,
+  resolved in `package-lock.json` to commit `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`;
   `@opencode/plugin` and `@opencode/sdk` at `2.5.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
@@ -92,7 +92,7 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.8
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.9
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:
@@ -259,7 +259,7 @@ npm run check
 
 `npm run check` runs the whole gate: lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and
 `plugin-kit docs --check`. CI calls the organisation's reusable plugin CI at `master` in the `plugin` job, with
-`opencode-version: "2.5.1"`, and it runs the same gate except the pack check, builds this site with
+`opencode-version: "2.6.4"`, and it runs the same gate except the pack check, builds this site with
 `mkdocs build --strict`, runs actionlint and installs the commit in OpenCode; the `pack` job runs `npm run pack`, the
 `brand` job runs the brand guard and its self-test, the `docs` job builds the site strictly and proves its self-hosted
 faces, and the `repo-check` job runs the organisation's repository standard at `master`. The required `ci` check needs

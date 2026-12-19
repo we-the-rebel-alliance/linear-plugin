@@ -20,7 +20,7 @@ The entry is deliberately thin. `register` from the contract wires doors 1 to 3:
 ## The call path
 
 1. OpenCode loads `dist/index.js` through the package's `./server` export and calls `setup(ctx)`.
-2. `assertHost` refuses an OpenCode release outside `>=2.4.5 <2.6.0`, unless `allowUntestedHost` is set.
+2. `assertHost` refuses an OpenCode release outside `>=2.5.1 <2.7.0`, unless `allowUntestedHost` is set.
 3. `src/skills.ts` checks every `skills/<name>/SKILL.md` before anything registers. A malformed file throws
    `SCHEMA_VIOLATION` and fails setup, so a broken package is visible immediately.
 4. The account wiring adds one MCP server per alias through `ctx.mcp.transform`, named `linear` or `linear-<alias>`.

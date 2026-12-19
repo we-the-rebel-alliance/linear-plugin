@@ -15,7 +15,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url))
 const OPTIONS = { access: "read-only", accounts: { work: {} } }
 
 test("the real 2.5.1 host denies an unknown Linear tool at read-only", { timeout: 120_000 }, async () => {
-  const run = await createHost({ directory: ROOT, version: "2.5.1", pluginId: "linear", options: OPTIONS, timeoutMs: 60_000 })
+  const run = await createHost({ directory: ROOT, version: "2.6.4", pluginId: "linear", options: OPTIONS, timeoutMs: 60_000 })
   try {
     assert.equal(run.failure, undefined, run.failure)
     assert.ok(run.sessionID !== undefined, "the host made no activation session")

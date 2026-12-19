@@ -48,7 +48,7 @@ function prose(text: string): string {
 
 /**
  * A page without its fenced code blocks, keeping every line and the inline code a reader sees. A version number in a
- * code span is still documentation: `tested on `2.5.1`` is a claim about this tree, and a fenced block is an example.
+ * code span is still documentation: `tested on `2.6.4`` is a claim about this tree, and a fenced block is an example.
  */
 function withoutCodeBlocks(text: string): string {
   return text
@@ -150,7 +150,7 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.ok(description.length > 0 && description.length <= 120, `the description is ${description.length} characters`)
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   const contract = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
-  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0", "the package pins the contract at v0.8.0")
+  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0", "the package pins the contract at v0.9.0")
   for (const page of ["README.md", "docs/reference/contract.md", "docs/development/testing.md", "CONTRIBUTING.md"]) {
     assert.ok(read(page).includes(contract), `${page} names the contract pin`)
   }
@@ -159,7 +159,7 @@ test("the package is private, its description fits, and the contract resolves ov
   }
   assert.ok(lock.packages !== undefined, "package-lock.json lists packages")
   const pinned = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]
-  assert.equal(pinned?.version, "0.8.0", "the lockfile pins the contract version")
+  assert.equal(pinned?.version, "0.9.0", "the lockfile pins the contract version")
   assert.equal(lock.packages[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"], contract, "the lockfile root names the contract pin")
   const resolved = pinned?.resolved ?? ""
   assert.match(resolved, /^git\+https:\/\//, "the lockfile resolves the contract over no https URL")
@@ -171,11 +171,11 @@ test("the package is private, its description fits, and the contract resolves ov
   }
 })
 
-test("the manifest tests OpenCode 2.5.1 over a 2.4.5 floor", () => {
+test("the manifest tests OpenCode 2.6.4 over a 2.4.5 floor", () => {
   const manifest = JSON.parse(read("package.json")) as {
     readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } }
   }
-  assert.deepEqual(manifest.capabilities.plugin.host, { opencode: ">=2.4.5 <2.6.0", tested: ["2.5.1"] })
+  assert.deepEqual(manifest.capabilities.plugin.host, { opencode: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
 })
 
 test("the organisation's defaults are not copied here", () => {
@@ -301,7 +301,7 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
     "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master",
     "the plugin job does not call the reviewed reusable plugin CI",
   )
-  assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true, "opencode-version": "2.5.1" })
+  assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true, "opencode-version": "2.6.4" })
   assert.equal(plugin?.["runs-on"], undefined, "the reusable call names its own runner")
 
   const pack = workflow.jobs?.["pack"]

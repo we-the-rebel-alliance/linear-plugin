@@ -32,9 +32,9 @@ npm run check
 | `test/manifest.test.ts` | the package name, the 83-method table, the sources, the aliases and the handler table |
 | `test/permissions.test.ts` | the generated rules fail closed, including the `mcp:*` wildcard before the 78 specifics |
 | `test/tool-read.test.ts` | the host tool executor's mapping, its JSON content and its sign-in refusal |
-| `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.5.1 host and a loopback MCP server |
+| `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.6.4 host and a loopback MCP server |
 | `test/skills.test.ts` | the two shipped skills, every YAML block form and a malformed file's refusal |
-| `test/host/skills.test.ts` | every skill is registered on the real OpenCode 2.5.1 host with its YAML description |
+| `test/host/skills.test.ts` | every skill is registered on the real OpenCode 2.6.4 host with its YAML description |
 | `test/account-telemetry.test.ts` | the account and status events status emits, against the fixture's catalogue |
 | `test/lockfile.test.ts` | every `cross-spawn` the lockfile resolves is past GHSA-ghv9-86vm-4v8m |
 | `test/unit/notice.test.ts` | every package the bundle inlines has its verbatim licence in `NOTICE` |
@@ -56,7 +56,7 @@ The plugin has no test Linear workspace. Once one exists, record from two real a
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0`, and moves the pin with the contract's release.
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`, and moves the pin with the contract's release.
 Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH
