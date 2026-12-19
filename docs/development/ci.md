@@ -12,7 +12,7 @@ failed or skipped job therefore fails `ci`, instead of skipping it green.
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the reusable plugin CI at `master`, with `opencode-version: "2.5.1"`: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode) and its own aggregate |
+| `plugin` | the reusable plugin CI at `master`, with `opencode-version: "2.6.4"`: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode) and its own aggregate |
 | `pack` | `npm run pack`, which checks the files a consumer receives in the tarball |
 | `brand` | `node scripts/brand-guard.mjs --self-test` and `node scripts/brand-guard.mjs`, which fail when a product brand appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog |
 | `docs` | `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |

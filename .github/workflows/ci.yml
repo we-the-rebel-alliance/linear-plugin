@@ -2,7 +2,7 @@ name: CI
 
 # The reusable plugin CI runs the code gate (`check`: lint, typecheck, the committed bundle, the tests, plugin-kit's
 # conformance and docs checks), builds the docs site strictly (`docs`), runs `actionlint`, and installs the pushed
-# commit in OpenCode 2.5.1 (`install`). Its checks report as `plugin / <job>`.
+# commit in OpenCode 2.6.4 (`install`). Its checks report as `plugin / <job>`.
 #
 # `pack` runs the one step of the local gate the reusable does not: `npm run pack`, which checks the files a consumer
 # receives. `brand` runs the brand guard over the source, docs, skills, tests, scripts and changelog. `docs` builds the
@@ -32,7 +32,7 @@ jobs:
     with:
       runner: boxd-public
       install: true
-      opencode-version: "2.5.1"
+      opencode-version: "2.6.4"
 
   pack:
     name: pack

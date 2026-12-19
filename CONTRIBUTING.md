@@ -29,7 +29,7 @@ npm run check
 
 CI runs the same steps across the reusable plugin CI's `plugin` job at `master`, the `pack` job, the `brand` job and
 the `docs` job, and the `repo-check` job runs the organisation's repository standard. The reusable builds this site with
-`mkdocs build --strict` and runs actionlint on OpenCode 2.5.1; the `brand` job runs the brand guard and its self-test,
+`mkdocs build --strict` and runs actionlint on OpenCode 2.6.4; the `brand` job runs the brand guard and its self-test,
 and the `docs` job builds the site strictly and proves its self-hosted faces. The required `ci` check needs all five
 jobs and fails unless each succeeded. `dist/` is committed, and CI rebuilds it to prove the committed bundle is the one
 the sources produce.
@@ -37,7 +37,7 @@ the sources produce.
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0`, and moves the pin with the contract's
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`, and moves the pin with the contract's
 release. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH

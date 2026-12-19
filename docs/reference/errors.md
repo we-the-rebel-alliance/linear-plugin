@@ -18,7 +18,7 @@ The full table of codes is generated from the contract into the
 - **`CURSOR_EXPIRED`**: Linear no longer keeps the history the cursor names. Read again without the cursor and accept
   the window that is gone.
 - **`RATE_LIMITED`**: Linear asked the plugin to slow down. Wait, then retry; do not retry in a tight loop.
-- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.4.5 <2.6.0`). Install a supported release,
+- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.5.1 <2.7.0`). Install a supported release,
   or set `allowUntestedHost` knowingly for a test host.
 - **`UNAVAILABLE`**: Linear could not be reached, or its answer was not the shape the plugin expects. Try again, then
   check the plugin's status.

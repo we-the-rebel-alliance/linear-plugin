@@ -31,7 +31,7 @@ with `probe` and `status` beside them. It writes nothing of its own: Linear's MC
 | `node scripts/brand-guard.mjs` | fails when a product brand word appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog; `--self-test` proves those cases |
 | `npm run docs`, `npm run fixtures` | regenerates the generated doc sections, and the fake executor's recorded fixture |
 
-The tests use Node 24's own test runner, in the OpenCode 2.5.1 host; `npm run check` bundles before the pack and kit checks.
+The tests use Node 24's own test runner, in the OpenCode 2.6.4 host; `npm run check` bundles before the pack and kit checks.
 
 ## Layout
 
@@ -70,7 +70,7 @@ scripts/        bundle.mjs, brand-guard.mjs, check-pack.mjs, record-fixture.mjs
    pinned sums. `mkdocs.yml` sets `font: false`, and no page asks a font host.
 10. **Greenfield:** no compatibility code, legacy paths, deprecated aliases, dead code or app-specific code, and one
     provider endpoint, named once in `src/provider/`.
-11. **Public OpenCode API only** (`@opencode/plugin` 2.5.1); the kit's forbidden list is final.
+11. **Public OpenCode API only** (`@opencode/plugin` 2.6.4); the kit's forbidden list is final.
 
 ## Tests
 
