@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "provider": {
+    "id": "linear",
+    "label": "Linear"
+  },
+  "artwork": [
+    {
+      "iconIndex": 0,
+      "purpose": "provider",
+      "background": "either"
+    },
+    {
+      "iconIndex": 1,
+      "purpose": "provider",
+      "background": "either",
+      "size": 128
+    },
+    {
+      "iconIndex": 2,
+      "purpose": "provider",
+      "background": "either",
+      "size": 256
+    }
+  ],
+  "connection": {
+    "accountLabel": "Linear workspace",
+    "instructions": "Choose the workspace that holds your issues and projects. Review the access Linear requests for that workspace.",
+    "scopeDescriptions": {
+      "read": "Read issues, projects and activity in the workspace.",
+      "write": "Create and change workspace records, including issues and comments."
+    }
+  }
+}
