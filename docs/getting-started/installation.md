@@ -6,11 +6,11 @@ the built entry is committed, so the install needs no build step. Node 24 is nee
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.9
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.10
 opencode reload
 ```
 
-The tag is the release you install. `v0.0.9` is the latest release.
+The tag is the release you install. `v0.0.10` is the latest release.
 
 ## Sign in
 
@@ -34,7 +34,7 @@ One alias per Linear workspace, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.9",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.10",
       "options": {
         "accounts": {
           "work": {},
