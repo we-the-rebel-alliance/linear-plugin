@@ -100,7 +100,7 @@ Show only the scopes the current connection requests, then the scopes the provid
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.9
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.10
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:
