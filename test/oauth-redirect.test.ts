@@ -6,6 +6,7 @@
  * `registerMcpAccounts`, so a change to either shows up here. A sign-in with no redirect keeps `scope: "read write"`
  * and nothing else, which is what keeps Linear's client ID metadata document available.
  */
+import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
 import { afterEach, beforeEach, test } from "node:test"
 import { manifest } from "../src/manifest.ts"
@@ -271,4 +272,11 @@ test("a redirectUri of the wrong type or a blank value names its own fault, neve
   )
   // A port with genuinely no redirectUri is the one case that reports the missing half of the pair.
   assert.throws(() => oauthRedirectFrom({ oauth: { callbackPort: 8765 } }, undefined, EMPTY_ENV), /sets callbackPort without redirectUri/)
+})
+
+test("the connection screen describes the Linear read and write scopes", () => {
+  const file = new URL("../presentation.v1.json", import.meta.url)
+  const { connection } = JSON.parse(readFileSync(file, "utf8"))
+  const scopes = (serverConfig().oauth as { scope: string }).scope.split(" ")
+  assert.deepEqual(Object.keys(connection.scopeDescriptions).sort(), scopes.sort())
 })

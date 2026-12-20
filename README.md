@@ -65,14 +65,22 @@ Linear's tools: the activity feed a collector follows and the assigned-issues sn
   `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
   plugin API `>=2.5.1 <2.7.0` and the contract's capability schema version `1`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`,
-  resolved in `package-lock.json` to commit `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`;
+  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.10.0`,
+  resolved in `package-lock.json` to commit `2b82d278d07186852382fba26b51f974f3529466`;
   `@opencode/plugin` and `@opencode/sdk` at `2.5.1`, each with its `sha512` integrity in
   `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
   `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
 - **Run by:** a person's OpenCode, which adds the release tag with `opencode plugin add`, and the managed host, at
   `v0.0.4`, the release `deploy` pins through the app's curated pin. The host stays on that release until the app moves
   it to this repository's 0.0.0 line.
+
+### Connection display
+
+Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
+Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.10.0/docs/reference/presentation.md).
+The host chooses an available account method and verifies the selected account after approval.
+Show only the scopes the current connection requests, then the scopes the provider actually grants.
 
 ## Highlights
 
