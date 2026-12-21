@@ -210,9 +210,10 @@
       },
       "commit_comment": {
         "class": "send",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_comment",
         "operations": [
+          "RetrieveEntities",
           "PostComment"
         ]
       },
@@ -223,7 +224,7 @@
       },
       "commit_issue_create": {
         "class": "write",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_issue_create",
         "operations": [
           "CreateIssue"
@@ -236,9 +237,10 @@
       },
       "commit_issue_update": {
         "class": "write",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_issue_update",
         "operations": [
+          "RetrieveEntities",
           "UpdateIssue"
         ]
       },
@@ -249,9 +251,10 @@
       },
       "commit_status_update": {
         "class": "send",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_status_update",
         "operations": [
+          "RetrieveEntities",
           "CreateProjectUpdate"
         ]
       },
@@ -262,7 +265,7 @@
       },
       "commit_document_save": {
         "class": "write",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_document_save",
         "operations": [
           "CreateDocument"
@@ -275,7 +278,7 @@
       },
       "commit_notification_mark": {
         "class": "write",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_notification_mark",
         "operations": [
           "UpdateInboxNotification"
@@ -288,9 +291,10 @@
       },
       "commit_issue_share": {
         "class": "share",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_issue_share",
         "operations": [
+          "RetrieveEntities",
           "UpdateIssue"
         ]
       },
@@ -301,7 +305,7 @@
       },
       "revoke": {
         "class": "write",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_revoke",
         "effect": "ask"
       },
@@ -1658,27 +1662,62 @@
           "additionalProperties": false
         },
         "output": {
-          "type": "object",
-          "title": "Created issue",
-          "properties": {
-            "account": {
-              "type": "string",
-              "title": "Account"
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "Title",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "description": {
+                  "type": "string",
+                  "title": "Description",
+                  "maxLength": 16000
+                },
+                "team": {
+                  "type": "string",
+                  "title": "Team",
+                  "maxLength": 7
+                }
+              },
+              "required": [
+                "account",
+                "title"
+              ],
+              "additionalProperties": false
             },
-            "issue": {
-              "type": "string",
-              "title": "Issue identifier"
-            },
-            "url": {
-              "type": "string",
-              "title": "Issue URL"
+            {
+              "type": "object",
+              "title": "Created issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Issue URL"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "account",
-            "issue"
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       {
@@ -1740,27 +1779,75 @@
           "additionalProperties": false
         },
         "output": {
-          "type": "object",
-          "title": "Updated issue",
-          "properties": {
-            "account": {
-              "type": "string",
-              "title": "Account"
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned issue change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "New title",
+                  "maxLength": 512
+                },
+                "state": {
+                  "type": "string",
+                  "title": "New state",
+                  "enum": [
+                    "triage",
+                    "backlog",
+                    "unstarted",
+                    "started",
+                    "completed",
+                    "canceled",
+                    "duplicate"
+                  ]
+                },
+                "assignee": {
+                  "type": "string",
+                  "title": "New assignee",
+                  "minLength": 36,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
             },
-            "issue": {
-              "type": "string",
-              "title": "Issue identifier"
-            },
-            "url": {
-              "type": "string",
-              "title": "Issue URL"
+            {
+              "type": "object",
+              "title": "Updated issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Issue URL"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "account",
-            "issue"
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       {
@@ -1811,31 +1898,68 @@
           "additionalProperties": false
         },
         "output": {
-          "type": "object",
-          "title": "Published update",
-          "properties": {
-            "account": {
-              "type": "string",
-              "title": "Account"
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned project update",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "body": {
+                  "type": "string",
+                  "title": "Update"
+                },
+                "health": {
+                  "type": "string",
+                  "title": "Health",
+                  "enum": [
+                    "onTrack",
+                    "atRisk",
+                    "offTrack"
+                  ]
+                }
+              },
+              "required": [
+                "account",
+                "project",
+                "body"
+              ],
+              "additionalProperties": false
             },
-            "project": {
-              "type": "string",
-              "title": "Project"
-            },
-            "health": {
-              "type": "string",
-              "title": "Health"
-            },
-            "url": {
-              "type": "string",
-              "title": "Update URL"
+            {
+              "type": "object",
+              "title": "Published update",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "health": {
+                  "type": "string",
+                  "title": "Health"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Update URL"
+                }
+              },
+              "required": [
+                "account",
+                "project"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "account",
-            "project"
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       {
@@ -1880,27 +2004,68 @@
           "additionalProperties": false
         },
         "output": {
-          "type": "object",
-          "title": "Saved document",
-          "properties": {
-            "account": {
-              "type": "string",
-              "title": "Account"
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned document",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "Title",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "content": {
+                  "type": "string",
+                  "title": "Document",
+                  "minLength": 1,
+                  "maxLength": 16000
+                },
+                "scope": {
+                  "type": "string",
+                  "title": "Scope",
+                  "enum": [
+                    "personal",
+                    "workspace"
+                  ]
+                }
+              },
+              "required": [
+                "account",
+                "title",
+                "content",
+                "scope"
+              ],
+              "additionalProperties": false
             },
-            "document": {
-              "type": "string",
-              "title": "Document id"
-            },
-            "url": {
-              "type": "string",
-              "title": "Document URL"
+            {
+              "type": "object",
+              "title": "Saved document",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "document": {
+                  "type": "string",
+                  "title": "Document id"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Document URL"
+                }
+              },
+              "required": [
+                "account",
+                "document"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "account",
-            "document"
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       {
@@ -2003,33 +2168,69 @@
           "additionalProperties": false
         },
         "output": {
-          "type": "object",
-          "title": "Shared issue",
-          "properties": {
-            "account": {
-              "type": "string",
-              "title": "Account"
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned share",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "people": {
+                  "type": "array",
+                  "title": "People",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                  }
+                }
+              },
+              "required": [
+                "account",
+                "issue",
+                "people"
+              ],
+              "additionalProperties": false
             },
-            "issue": {
-              "type": "string",
-              "title": "Issue identifier"
-            },
-            "shared": {
-              "type": "integer",
-              "title": "People",
-              "description": "How many people the issue is now shared with."
-            },
-            "url": {
-              "type": "string",
-              "title": "Issue URL"
+            {
+              "type": "object",
+              "title": "Shared issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "shared": {
+                  "type": "integer",
+                  "title": "People",
+                  "description": "How many people the issue is now shared with."
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Issue URL"
+                }
+              },
+              "required": [
+                "account",
+                "issue",
+                "shared"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "account",
-            "issue",
-            "shared"
-          ],
-          "additionalProperties": false
+          ]
         }
       }
     ],

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { accountName, accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { actSessionRules, evaluate } from "@we-the-rebel-alliance/plugin-contract/access"
 import { checkManifest, findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { methodEntries } from "@we-the-rebel-alliance/plugin-contract/register"
 import { handlersFor } from "../src/handlers/index.ts"
@@ -42,7 +43,13 @@ test("the methods table classifies all 178 callables and no method is pinned", (
   }
   assert.equal(manifest.methods["status"]?.accounts, "none")
   assert.equal(manifest.methods["accounts_list"]?.accounts, "none")
-  for (const [name, item] of Object.entries(manifest.methods)) if (name !== "status" && name !== "accounts_list") assert.equal(item.accounts, "optional", name)
+  // A commit takes only the planId the register mints, and the register names the plan's account: no commit takes one.
+  const commitNames = ["commit_comment", "commit_issue_create", "commit_issue_update", "commit_status_update", "commit_document_save", "commit_notification_mark", "commit_issue_share", "revoke"]
+  for (const name of commitNames) assert.equal(manifest.methods[name]?.accounts, "none", name)
+  for (const [name, item] of Object.entries(manifest.methods)) {
+    if (name === "status" || name === "accounts_list" || commitNames.includes(name)) continue
+    assert.equal(item.accounts, "optional", name)
+  }
 })
 
 test("every live Linear tool is listed, and mcp:* keeps undeclared tools at write", () => {
@@ -181,4 +188,21 @@ test("an unknown profile field is refused by the empty profile schema", () => {
   assert.equal(plan.ok, false)
   if (plan.ok) return
   assert.ok(plan.problems[0]?.includes("options.accounts.work"))
+})
+
+test("an act's fenced session allows the identity read a commit resolves an identifier through", () => {
+  // A commit resolves an identifier to a UUID through `RetrieveEntities` before it writes. `act` fences the commit to
+  // exactly the action's declared operations, so a commit without `RetrieveEntities` would answer PERMISSION_DENIED
+  // for the resolution before its write ever ran.
+  for (const id of ["linear.comment", "linear.issue-update", "linear.status-update", "linear.issue-share"]) {
+    const action = manifest.actions.find((entry) => entry.id === id)
+    assert.ok(action !== undefined, id)
+    const rules = actSessionRules(manifest, action, { action: id, account: "work" }, "commit", ["work", "personal"])
+    assert.equal(rules.ok, true, id)
+    if (!rules.ok) continue
+    // The live tool's operation rule is `<server>_<tool>` on `*`, where the server is `linear-work` for the work alias.
+    assert.equal(evaluate(rules.value, "linear-work_RetrieveEntities", "*"), "allow", `${id} cannot resolve an identifier`)
+    const declared = manifest.methods[action.commit]?.operations ?? []
+    assert.ok(declared.includes("RetrieveEntities"), `${action.commit} declares no RetrieveEntities`)
+  }
 })

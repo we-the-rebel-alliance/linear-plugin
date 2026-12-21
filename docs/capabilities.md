@@ -16,21 +16,21 @@ Every method, source, action and bus event the manifest declares.
 | `projects_read` | read | optional | `ListProjects` |
 | `cycles_read` | read | optional | `ListCycles` |
 | `plan_comment` | read | optional | none |
-| `commit_comment` | send | optional | `PostComment` |
+| `commit_comment` | send | none | `RetrieveEntities`, `PostComment` |
 | `plan_issue_create` | read | optional | none |
-| `commit_issue_create` | write | optional | `CreateIssue` |
+| `commit_issue_create` | write | none | `CreateIssue` |
 | `plan_issue_update` | read | optional | none |
-| `commit_issue_update` | write | optional | `UpdateIssue` |
+| `commit_issue_update` | write | none | `RetrieveEntities`, `UpdateIssue` |
 | `plan_status_update` | read | optional | none |
-| `commit_status_update` | send | optional | `CreateProjectUpdate` |
+| `commit_status_update` | send | none | `RetrieveEntities`, `CreateProjectUpdate` |
 | `plan_document_save` | read | optional | none |
-| `commit_document_save` | write | optional | `CreateDocument` |
+| `commit_document_save` | write | none | `CreateDocument` |
 | `plan_notification_mark` | read | optional | none |
-| `commit_notification_mark` | write | optional | `UpdateInboxNotification` |
+| `commit_notification_mark` | write | none | `UpdateInboxNotification` |
 | `plan_issue_share` | read | optional | none |
-| `commit_issue_share` | share | optional | `UpdateIssue` |
+| `commit_issue_share` | share | none | `RetrieveEntities`, `UpdateIssue` |
 | `plan_revoke` | read | optional | none |
-| `revoke` | write | optional | none |
+| `revoke` | write | none | none |
 | `mcp:*` | write | optional | none |
 | `mcp:AddTeamMember` | write | optional | `AddTeamMember` |
 | `mcp:AggregateInitiatives` | read | optional | `AggregateInitiatives` |
@@ -233,22 +233,24 @@ Every method, source, action and bus event the manifest declares.
   cannot prove a total.
 - **`projects_read`** and **`cycles_read`** answer the `linear.projects` and `linear.cycles` snapshots: up to fifty
   active projects (newest update) or cycles (latest start) as the contract's `table` output. A progress cell is Linear's
-  fraction as a whole percent. A row whose name or title holds a credential is dropped, never shown.
+  fraction as a whole percent, whether the live answer states it as a number or as text such as `"0.5"` or `"50%"`. A
+  row whose name or title holds a credential is dropped, never shown.
 - **`probe`** names the source it was asked about, so a collector that binds `linear.projects` or `linear.cycles`
   sees its own source name.
-- **The `mcp:` methods** are Linear's own MCP tools, declared one by one so each has its class: 42 reads, 26 writes,
-  four sends, four deletes and two shares. `mcp:*` is one more write rule, emitted before them, so a tool Linear
+- **The `mcp:` methods** are Linear's own MCP tools, declared one by one so each has its class: 49 reads, 75 writes,
+  five sends, 23 deletes and one share. `mcp:*` is one more write rule, emitted before them, so a tool Linear
   renames or adds is denied at `read-only` and asked at `ask-changes` instead of falling through to OpenCode's base
   allow-all. The server owns them; the manifest states their risk.
 - **The activity source** is private, free, and 900 KB per page. Its event URLs are on `linear.app`. The issues
   snapshot is private, free, and 64 KB.
-- **Seven actions, each a preview and a commit.** `linear.comment`, `linear.issue-create`, `linear.issue-update`,
-  `linear.status-update`, `linear.document-save`, `linear.notification-mark` and `linear.issue-share` are the plugin's
-  own writes, each over a live Linear MCP tool named in its `operations`. The planning read writes nothing and answers the exact change with
-  its cost and whom it reaches; the commit takes only the `planId` the register minted, runs the one Linear tool the plan
-  described, and answers Linear's identifier and link. The eight are honest about their effect: a comment, an issue, a
-  status update and a share reach people as `notify`; a document and a notification mark are `local`; a mark is also
-  reversible.
+- **Eight actions: seven typed writes, each a preview and a commit, and `revoke`.** `linear.comment`,
+  `linear.issue-create`, `linear.issue-update`, `linear.status-update`, `linear.document-save`,
+  `linear.notification-mark` and `linear.issue-share` are the plugin's own writes, each over a live Linear MCP tool named
+  in its `operations`. The planning read writes nothing and answers the exact change with its cost and whom it reaches;
+  the commit takes only the `planId` the register minted, resolves an identifier to a UUID where the live tool needs
+  one, runs the one Linear tool the plan described, and answers Linear's identifier and link. The eight are honest about
+  their effect: a comment, an issue, a status update and a share reach people as `notify`; a document, a notification
+  mark and a revoke are `local`; a mark and a revoke are also reversible.
 - **Linear's own MCP tools** stay pass-through writes with no action, because `register` has no handler for an `mcp:`
   method and the tool names no preview and commit. Use them directly for the changes that need no preview.
 - **Bus events:** `account` when status finds an alias that needs a sign-in or failed; `status` once when the plugin

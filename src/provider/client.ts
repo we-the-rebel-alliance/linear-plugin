@@ -293,7 +293,7 @@ export interface ProviderWrites {
   /** `UpdateIssue`, with the live tool's `issue`, `title`, `state` and `assignee`. */
   updateIssue(account: string, input: Readonly<Record<string, unknown>> & { readonly issue: string }, call: ToolCall): Promise<WriteAnswer>
   /** `CreateProjectUpdate`, with the live tool's `projectId`, `body` and `health`. */
-  saveStatusUpdate(account: string, input: Readonly<Record<string, unknown>>, call: ToolCall): Promise<WriteAnswer>
+  saveStatusUpdate(account: string, input: Readonly<Record<string, unknown>> & { readonly projectId: string }, call: ToolCall): Promise<WriteAnswer>
   /** `CreateDocument`, with the live tool's `title`, `content` and `personal` or `workspace`. */
   saveDocument(account: string, input: Readonly<Record<string, unknown>>, call: ToolCall): Promise<WriteAnswer>
   /** `UpdateInboxNotification`, with the live tool's `notification` and `isRead`. */
@@ -421,16 +421,21 @@ function notificationChange(account: string, item: unknown): Change | undefined 
 
 /**
  * One page of a live list answer, as `ListIssues`, `ListInboxNotifications`, `ListProjects` and `ListCycles` answer it:
- * the rows under the tool's own key, and `page.hasMore` with `page.offset` and `page.count` for the next `skip`.
+ * the rows under the tool's own key, and `page.offset` with `page.count` (or `totalCount`) for the next `skip`.
+ *
+ * `page.hasMore` is not on every answer: a live `ListIssues` and `ListProjects` page states `totalCount` and the page's
+ * `offset` and `count` instead. A page that omits `hasMore` is walked while `offset + count` is short of the total.
  */
 function listOf(answer: unknown, key: string, tool: string): { items: readonly unknown[]; skip?: number } {
   const data = record(answer)
   const items = Array.isArray(answer) ? answer : data[key]
   if (!Array.isArray(items)) throw unreadable(tool, "the read")
   const page = record(data["page"])
-  if (page["hasMore"] !== true) return { items }
   const offset = typeof page["offset"] === "number" ? page["offset"] : 0
   const count = typeof page["count"] === "number" ? page["count"] : items.length
+  const total = typeof data["totalCount"] === "number" ? data["totalCount"] : undefined
+  const more = page["hasMore"] === true || (page["hasMore"] === undefined && total !== undefined && offset + count < total)
+  if (!more) return { items }
   // A page that says there is more and returns nothing cannot be walked: asking again would repeat it.
   if (count === 0) return { items }
   return { items, skip: offset + count }
@@ -660,6 +665,24 @@ const CYCLE_COLUMNS: readonly TableColumn[] = [
 const personName = (value: unknown): string | null => text(value) ?? text(record(value)["name"]) ?? text(record(value)["displayName"]) ?? null
 
 /**
+ * A progress fraction from a number, a numeric string or a percentage string, or null when the value is none of them.
+ * A live cycle states `statistics.progress` as text such as `"0.5"` or `"50%"`; a project states a fraction as a number.
+ */
+function progressRatio(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null
+  if (typeof value !== "string") return null
+  const trimmed = value.trim()
+  const percent = /^(-?\d+(?:\.\d+)?)\s*%$/.exec(trimmed)
+  if (percent?.[1] !== undefined) {
+    const parsed = Number(percent[1]) / 100
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  if (!/^-?\d+(?:\.\d+)?$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/**
  * One project as a table row, or undefined for a project a table cannot show. The name is the title a person sees, so
  * a project without one, or whose name holds a credential, is dropped whole: a title is never replaced by another field.
  */
@@ -668,9 +691,8 @@ function projectRow(item: unknown): Record<string, TableCell> | undefined {
   const name = tableCell(data["name"])
   if (name === null) return undefined
   const status = record(data["status"])
-  const ratio = numberCell(data["progressRatio"])
+  const ratio = progressRatio(data["progressRatio"])
   return {
-    id: text(data["id"]) ?? null,
     name,
     status: tableCell(status["name"]) ?? tableCell(data["status"]),
     progress: ratio === null ? null : Math.round(ratio * 100),
@@ -683,16 +705,16 @@ function projectRow(item: unknown): Record<string, TableCell> | undefined {
 
 /**
  * One cycle as a table row, or undefined for a cycle a table cannot show. A live cycle states its progress under
- * `statistics.progress`; a legacy answer stated a `progress` fraction, which is read too.
+ * `statistics.progress`, as text such as `"0.5"` or `"50%"`; a legacy answer stated a `progress` fraction, which is
+ * read too.
  */
 function cycleRow(item: unknown): Record<string, TableCell> | undefined {
   const data = record(item)
   const name = tableCell(data["name"])
   if (name === null) return undefined
   const statistics = record(data["statistics"])
-  const ratio = numberCell(statistics["progress"]) ?? numberCell(data["progress"])
+  const ratio = progressRatio(statistics["progress"]) ?? progressRatio(data["progress"])
   return {
-    id: text(data["id"]) ?? null,
     name,
     number: numberCell(data["number"]),
     team: tableCell(personName(data["team"])),
@@ -821,7 +843,10 @@ function providerWrites(read: ToolRead): ProviderWrites {
       return writeAnswer(answer, TOOLS.updateIssue, (data) => text(data["identifier"]) ?? text(data["id"]))
     },
     async saveStatusUpdate(account, input, call) {
-      const answer = await read(account, TOOLS.projectUpdate, input, call)
+      // `CreateProjectUpdate` takes the project's UUID; an identifier such as P-APO-1 is resolved first.
+      const projectId = await resolveId(read, account, "Project", text(input["projectId"]) ?? "", call)
+      const { projectId: _project, ...rest } = input
+      const answer = await read(account, TOOLS.projectUpdate, { projectId, ...rest }, call)
       return writeAnswer(answer, TOOLS.projectUpdate, (data) => text(data["id"]))
     },
     async saveDocument(account, input, call) {

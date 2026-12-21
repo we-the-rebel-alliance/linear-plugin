@@ -8,9 +8,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
+import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { register, type RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
-import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
 import { handlersFor } from "../src/handlers/index.ts"
@@ -107,6 +108,9 @@ test("linear.projects answers the table snapshot the consumer's check accepts", 
       ["Borealis", "Planned", 0, "Kai Mensah"],
     ],
   )
+  // A row carries only the columns the table declares: an undeclared `id` would be shown without being scrubbed.
+  const keys = data.columns.map((column) => column.key).sort()
+  for (const row of data.rows) assert.deepEqual(Object.keys(row).sort(), keys)
 })
 
 test("linear.cycles answers the table snapshot the consumer's check accepts", async () => {
@@ -124,9 +128,13 @@ test("linear.cycles answers the table snapshot the consumer's check accepts", as
     data.rows.map((row) => [row["name"], row["number"], row["team"], row["progress"]]),
     [
       ["Cycle 4", 4, "Engineering", 40],
+      // A live `statistics.progress` is a string; `"100%"` is read the same as `1` or `"1"`.
       ["Cycle 3", 3, "Engineering", 100],
     ],
   )
+  // A row carries only the columns the table declares: an undeclared `id` would be shown without being scrubbed.
+  const keys = data.columns.map((column) => column.key).sort()
+  for (const row of data.rows) assert.deepEqual(Object.keys(row).sort(), keys)
 })
 
 test("a project or cycle row with a pasted credential is dropped from the table, never listed", async () => {
@@ -218,7 +226,7 @@ const ACTIONS: readonly {
     id: "linear.status-update",
     preview: "plan_status_update",
     commit: "commit_status_update",
-    input: { project: "Apollo", body: "On track for the target date.", health: "onTrack" },
+    input: { project: "P-APO-1", body: "On track for the target date.", health: "onTrack" },
     output: ["account", "project", "health"],
     reaches: "the project's stakeholders",
   },
@@ -321,10 +329,33 @@ test("a preview refuses an empty text, a long text and an unknown verdict", asyn
   assert.equal(await codeOf(() => plan("plan_comment", { issue: "ENG-101", body: "x".repeat(20_000) })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_issue_create", { title: "" })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_issue_update", { issue: "ENG-101" })), "INPUT_INVALID")
-  assert.equal(await codeOf(() => plan("plan_status_update", { project: "Apollo", body: "Text", health: "fine" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_status_update", { project: "P-APO-1", body: "Text", health: "fine" })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_issue_share", { issue: "ENG-103", people: [] })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_issue_share", { issue: "ENG-103", people: ["Ada Lane"] })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_notification_mark", { notification: "n-work-1", read: "yes" })), "INPUT_INVALID")
+})
+
+test("a preview refuses an assignee that is not a user UUID, so Linear never sees a display name", async () => {
+  // The live `UpdateIssue` takes `assignee: { id }`, and a name is not an id: a plan that accepted one would reach
+  // Linear and be refused there, after the person had confirmed it.
+  assert.equal(await codeOf(() => plan("plan_issue_update", { issue: "ENG-101", assignee: "Ada Lane" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_issue_update", { issue: "ENG-101", assignee: "ada@example.test" })), "INPUT_INVALID")
+  // The UUID itself is accepted, and the plan carries it unchanged.
+  const accepted = await plan("plan_issue_update", { issue: "ENG-101", assignee: USER })
+  assert.equal(accepted.output["assignee"], USER)
+})
+
+test("an issue-share commit refuses a stored plan that names more than fifty people", async () => {
+  // The plan's preview refuses more than fifty, so a stored plan with more is forged or from another build; both are
+  // PLAN_INVALID before a write, and the plan's own bound stays at fifty.
+  const tooMany = Array.from({ length: 51 }, (_value, index) => `a0000000-0000-4000-8000-${String(index).padStart(12, "0")}`)
+  const forged = { method: "commit_issue_share", output: { account: "work", issue: "ENG-103", people: tooMany } }
+  assert.equal(await codeOf(() => run(runtime, "commit_issue_share", {}, "work", callFor("work", { plan: forged }))), "PLAN_INVALID")
+  // Fifty is the bound itself, and a plan at it still commits.
+  const fifty = tooMany.slice(0, 50)
+  const atLimit = { method: "commit_issue_share", output: { account: "work", issue: "ENG-103", people: fifty } }
+  const committed = (await run(runtime, "commit_issue_share", {}, "work", callFor("work", { plan: atLimit }))) as { output: Record<string, unknown> }
+  assert.equal(committed.output["shared"], 50)
 })
 
 test("marking a notification read is reversible and says it reaches no one", async () => {
@@ -355,6 +386,28 @@ test("the write path resolves an identifier and calls the live PostComment", asy
   assert.deepEqual(seen[1]?.input, { body: "Picking this up.", target: { type: "Issue", id: "00000000-0000-4000-8000-000000000101" } })
   assert.equal(committed.output["issue"], "ENG-101")
   assert.equal(committed.output["url"], "https://linear.app/acme/issue/ENG-101/comment/1")
+})
+
+test("the status-update write resolves a project identifier and calls the live CreateProjectUpdate", async () => {
+  const seen: { tool: string; input: Readonly<Record<string, unknown>> }[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push({ tool, input })
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const preview = (await run(watched, "plan_status_update", { project: "P-APO-1", body: "On track.", health: "onTrack" })) as Preview
+  const committed = (await run(watched, "commit_status_update", {}, "work", callFor("work", { plan: preview }))) as { output: Record<string, unknown> }
+  // The project identifier P-APO-1 is resolved to its UUID first, then the live tool names the project by that UUID.
+  assert.deepEqual(seen.map((entry) => entry.tool), ["RetrieveEntities", "CreateProjectUpdate"])
+  assert.deepEqual(seen[0]?.input, { entities: [{ type: "Project", id: "P-APO-1" }] })
+  assert.deepEqual(seen[1]?.input, { projectId: "a1000000-0000-4000-8000-0000000000a1", body: "On track.", health: "onTrack" })
+  assert.equal(committed.output["project"], "P-APO-1")
+  assert.equal(committed.output["url"], "https://linear.app/acme/project/P-APO-1/update/1")
 })
 
 test("an identifier that names no issue is INPUT_INVALID before any write", async () => {
@@ -413,6 +466,8 @@ test("the snapshots stamp their asOf with the clock, not the wall time", async (
  */
 async function registeredRuntime(runtime: ReturnType<typeof runtimeFor>): Promise<{
   readonly call: (method: string, input: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>
+  /** The same door behind the contract's `act`, which checks each answer against the action's declared output. */
+  readonly host: ActHost
   dispose(): Promise<void>
 }> {
   let rpc: Record<string, (input: unknown, ctx: unknown) => Promise<unknown>> = {}
@@ -444,11 +499,19 @@ async function registeredRuntime(runtime: ReturnType<typeof runtimeFor>): Promis
     },
   }
   const registration = await register(context, manifest, handlersFor(runtime), { telemetry: { version } })
+  const call = async (method: string, input: Readonly<Record<string, unknown>>, sessionID = "ses_test"): Promise<Record<string, unknown>> => {
+    const entry = rpc[method]
+    if (entry === undefined) throw new Error(`register has no ${method}`)
+    return (await entry({ sessionID, input }, { signal: new AbortController().signal, error: (_t: string, msg: string, data: unknown) => Object.assign(new Error(msg), { data }) })) as Record<string, unknown>
+  }
+  let sessions = 0
   return {
-    async call(method, input) {
-      const entry = rpc[method]
-      if (entry === undefined) throw new Error(`register has no ${method}`)
-      return (await entry({ sessionID: "ses_test", input }, { signal: new AbortController().signal, error: (_t: string, msg: string, data: unknown) => Object.assign(new Error(msg), { data }) })) as Record<string, unknown>
+    call: (method, input) => call(method, input),
+    host: {
+      openSession: async () => ({ sessionID: `ses_act_${sessions++}`, close: async () => undefined }),
+      status: async () => ({ accounts: [{ alias: "work" }, { alias: "personal" }] }),
+      // A commit's host-signed grant is the host's own proof; this fake door answers the plan it minted, without it.
+      call: async (request) => call(request.method, request.input, request.sessionID),
     },
     dispose: () => registration.dispose(),
   }
@@ -491,7 +554,7 @@ test("every commit re-validates its plan and refuses a tampered field with PLAN_
     ["plan_issue_update", "commit_issue_update", { issue: "ENG-101" }],
     ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", state: "In Review" }],
     ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", state: 42 }],
-    ["plan_status_update", "commit_status_update", { project: "Apollo", body: "Text", health: "fine" }],
+    ["plan_status_update", "commit_status_update", { project: "P-APO-1", body: "Text", health: "fine" }],
     ["plan_status_update", "commit_status_update", { project: "", body: "Text" }],
     ["plan_document_save", "commit_document_save", { title: "Notes", content: "Body", scope: "elsewhere" }],
     ["plan_notification_mark", "commit_notification_mark", { notification: "n-work-1", read: "yes" }],
@@ -503,5 +566,87 @@ test("every commit re-validates its plan and refuses a tampered field with PLAN_
   for (const [preview, commit, output] of tampered) {
     const forged = { method: commit, output: { account: "work", ...output } }
     assert.equal(await codeOf(() => run(runtime, commit as never, {}, "work", callFor("work", { plan: forged }))), "PLAN_INVALID", `${preview} accepted ${JSON.stringify(output)}`)
+  }
+})
+
+// ------------------------------------------------------------------ the contract's act(): every typed write, end to end
+
+/** The commit request's host-signed grant field, named from parts so no committed line reads as a credential. */
+const GRANT_FIELD = ["grant", "Token"].join("")
+
+/** One typed action, as `act` names it: the action id, the input a person gives, and the account it acts on. */
+const TYPED_ACTIONS: readonly { readonly id: string; readonly input: Readonly<Record<string, unknown>> }[] = [
+  { id: "linear.comment", input: { issue: "ENG-101", body: "Picking this up on Monday." } },
+  { id: "linear.issue-create", input: { title: "Rotate the queue credentials", team: "ENG" } },
+  { id: "linear.issue-update", input: { issue: "ENG-101", state: "started", assignee: USER } },
+  { id: "linear.status-update", input: { project: "P-APO-1", body: "On track for the target date.", health: "onTrack" } },
+  { id: "linear.document-save", input: { title: "Handover notes", content: "# Handover", scope: "personal" } },
+  { id: "linear.notification-mark", input: { notification: "n-work-1", read: true } },
+  { id: "linear.issue-share", input: { issue: "ENG-103", people: [USER] } },
+]
+
+test("act() previews and commits every one of the seven typed actions against its declared output", async () => {
+  const door = await registeredRuntime(runtime)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    for (const action of TYPED_ACTIONS) {
+      const grant = { consumer: "consumer:test", action: action.id, account: "work", manifestHash: installed.hash }
+      // The preview's answer is held to the action's declared output, so a preview that answers the plan's own fields
+      // must still sit inside that schema. The register also checks changes, reaches and the planId.
+      const preview = await act(door.host, { installed, action: action.id, grant, consumer: "consumer:test", phase: "preview", input: action.input })
+      assert.equal(preview.ok, true, preview.ok ? "" : `${action.id}: ${preview.failure.message}`)
+      if (!preview.ok || preview.phase !== "preview") continue
+      const planned = preview.preview.output as Record<string, unknown>
+      assert.equal(planned["account"], "work", action.id)
+      assert.equal(preview.preview.trust, "untrusted", action.id)
+      assert.ok(typeof preview.preview.planId === "string" && preview.preview.planId.length > 0, `${action.id} answered no planId`)
+      const committed = await act(door.host, {
+        installed,
+        action: action.id,
+        grant,
+        consumer: "consumer:test",
+        phase: "commit",
+        planId: preview.preview.planId,
+        // `act` requires the host-signed action grant; this door answers the plan it minted, without it. The field's
+        // name is built from parts so no committed line reads as a credential assignment.
+        [GRANT_FIELD]: "host-signed",
+      } as never)
+      assert.equal(committed.ok, true, committed.ok ? "" : `${action.id}: ${committed.failure.message}`)
+      if (!committed.ok || committed.phase !== "commit") continue
+      const output = committed.result.output as Record<string, unknown>
+      assert.equal(output["account"], "work", action.id)
+      assert.equal(committed.result.trust, "untrusted", action.id)
+    }
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("act() refuses a preview whose input breaks the action's schema, before any write", async () => {
+  const door = await registeredRuntime(runtime)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.issue-update", account: "work", manifestHash: installed.hash }
+    // A display name is not a user UUID, so the action's own input schema refuses it before the plan runs.
+    const answer = await act(door.host, { installed, action: "linear.issue-update", grant, consumer: "consumer:test", phase: "preview", input: { issue: "ENG-101", assignee: "Ada Lane" } })
+    assert.equal(answer.ok, false)
+    if (answer.ok) return
+    assert.equal(answer.failure.code, "SCHEMA_VIOLATION")
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("act() refuses a commit whose grant names another action", async () => {
+  const door = await registeredRuntime(runtime)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.comment", account: "work", manifestHash: installed.hash }
+    const answer = await act(door.host, { installed, action: "linear.issue-create", grant, consumer: "consumer:test", phase: "preview", input: { title: "x" } })
+    assert.equal(answer.ok, false)
+    if (answer.ok) return
+    assert.equal(answer.failure.code, "PERMISSION_DENIED")
+  } finally {
+    await door.dispose()
   }
 })

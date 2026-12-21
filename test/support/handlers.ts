@@ -130,7 +130,8 @@ const WORK: FakeAccount = {
   ],
   projects: [
     {
-      id: "proj-apollo",
+      id: "a1000000-0000-4000-8000-0000000000a1",
+      identifier: "P-APO-1",
       name: "Apollo",
       status: { id: "status-started", name: "In Progress" },
       progressRatio: 0.62,
@@ -140,7 +141,8 @@ const WORK: FakeAccount = {
       url: "https://linear.app/acme/project/apollo",
     },
     {
-      id: "proj-borealis",
+      id: "a1000000-0000-4000-8000-0000000000a2",
+      identifier: "P-BOR-2",
       name: "Borealis",
       status: { id: "status-planned", name: "Planned" },
       progressRatio: 0,
@@ -152,22 +154,23 @@ const WORK: FakeAccount = {
   ],
   cycles: [
     {
-      id: "cycle-4",
+      id: "c1000000-0000-4000-8000-0000000000c4",
       name: "Cycle 4",
       number: 4,
       team: { id: "team-eng", name: "Engineering" },
       startsAt: "2026-11-17T00:00:00.000Z",
       endsAt: "2026-12-01T00:00:00.000Z",
-      statistics: { issueCount: 10, progress: 0.4 },
+      // A live `Cycle.statistics.progress` is a string, not a number.
+      statistics: { issueCount: 10, progress: "0.4" },
     },
     {
-      id: "cycle-3",
+      id: "c1000000-0000-4000-8000-0000000000c3",
       name: "Cycle 3",
       number: 3,
       team: { id: "team-eng", name: "Engineering" },
       startsAt: "2026-11-03T00:00:00.000Z",
       endsAt: "2026-11-17T00:00:00.000Z",
-      statistics: { issueCount: 8, progress: 1 },
+      statistics: { issueCount: 8, progress: "100%" },
     },
   ],
 }
@@ -215,7 +218,8 @@ const PERSONAL: FakeAccount = {
   ],
   projects: [
     {
-      id: "proj-studio",
+      id: "a1000000-0000-4000-8000-0000000000b1",
+      identifier: "P-STU-1",
       name: "Studio warm-up",
       status: { id: "status-started", name: "In Progress" },
       progressRatio: 0.25,
@@ -293,8 +297,9 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
         const issue = held.issues.find((entry) => entry["identifier"] === id || entry["id"] === id)
         if (issue !== undefined) answered.push({ type, id: issue["id"], identifier: issue["identifier"] })
       } else if (type === "Project") {
-        const project = held.projects.find((entry) => entry["id"] === id || entry["name"] === id)
-        if (project !== undefined) answered.push({ type, id: project["id"], name: project["name"] })
+        // A live retrieve takes an identifier such as P-APO-1 or the project's UUID, and answers the UUID.
+        const project = held.projects.find((entry) => entry["id"] === id || entry["identifier"] === id)
+        if (project !== undefined) answered.push({ type, id: project["id"], identifier: project["identifier"] })
       }
     }
     return found(answered)
@@ -314,7 +319,9 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
     return { id, identifier, url: `https://linear.app/acme/issue/${identifier}` }
   }
   if (tool === "CreateProjectUpdate") {
-    return { id: "33333333-3333-4333-8333-333333333333", url: "https://linear.app/acme/project/apollo/update/1" }
+    const projectId = textField(input["projectId"]) ?? "a1000000-0000-4000-8000-0000000000a1"
+    const identifier = held.projects.find((entry) => entry["id"] === projectId)?.["identifier"] ?? "P-APO-1"
+    return { id: "33333333-3333-4333-8333-333333333333", url: `https://linear.app/acme/project/${identifier}/update/1` }
   }
   if (tool === "CreateDocument") {
     return { id: "44444444-4444-4444-8444-444444444444", url: "https://linear.app/acme/document/handover-notes" }

@@ -1,5 +1,5 @@
 /**
- * The seven writes the plugin owns, each as a planning read and a commit (contract §8).
+ * The eight actions the plugin owns: seven typed writes, each as a planning read and a commit, and `revoke` (contract §8).
  *
  * The preview writes nothing: it checks the caller's input and answers the plan the register stores, with the exact
  * change a person confirms. The commit reads the stored plan, checks that it names this action and this account,
@@ -167,6 +167,7 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       const state = optional(input, "state", 16)
       if (state !== undefined && !(STATE_TYPES as readonly string[]).includes(state)) refuseInput([`state must be one of ${STATE_TYPES.join(", ")}`])
       const assignee = optional(input, "assignee", 128)
+      if (assignee !== undefined && !UUID.test(assignee)) refuseInput([`${assignee.slice(0, 40)} is not a user UUID; read it with ListUsers first`])
       if (title === undefined && state === undefined && assignee === undefined) refuseInput(["Pass at least one of title, state or assignee to change"])
       return {
         output: { account, issue, ...(title === undefined ? {} : { title }), ...(state === undefined ? {} : { state }), ...(assignee === undefined ? {} : { assignee }) },
@@ -183,6 +184,9 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       const title = plannedOptional(output, "title", TITLE_LIMIT)
       const state = output["state"] === undefined ? undefined : plannedEnum(output, "state", STATE_TYPES)
       const assignee = plannedOptional(output, "assignee", 128)
+      if (assignee !== undefined && !UUID.test(assignee)) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's assignee is not a user UUID", "Plan the change again, then commit the new planId."))
+      }
       if (title === undefined && state === undefined && assignee === undefined) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a title, a state or an assignee."))
       }
@@ -286,6 +290,9 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       const people = output["people"]
       if (!Array.isArray(people) || people.length === 0) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names no person", "Plan the change again with at least one person."))
+      }
+      if (people.length > 50) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names more than 50 people", "Plan the change again with at most 50 people."))
       }
       const ids = people.map((person) => {
         if (typeof person !== "string" || person.trim() === "") {

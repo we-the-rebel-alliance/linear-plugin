@@ -16,8 +16,10 @@ Two ways reach a change:
 
 - **The plugin's own seven writes**, each a preview and a commit. Plan with `tools.linear.plan_comment`,
   `plan_issue_create`, `plan_issue_update`, `plan_status_update`, `plan_document_save`, `plan_notification_mark` or
-  `plan_issue_share`; the preview writes nothing and answers the exact change with its cost and whom it reaches. Show that to the user, and commit with the `planId` it answered through the matching
-  `commit_` method. The commit runs only the plan it stored, so a changed mind means a new plan, never an edited one.
+  `plan_issue_share`; the preview writes nothing and answers the exact change with its cost and whom it reaches. Show
+  that to the user, and commit with the `planId` it answered through the matching `commit_` method. The commit runs only
+  the plan it stored, resolves an identifier to a UUID where the live tool needs one, so a changed mind means a new
+  plan, never an edited one.
   Prefer these for the change they cover: a person sees exactly what will happen before it does.
 - **Linear's own tools**, for everything else. Each creates or updates one kind of item: `CreateIssue` and
   `UpdateIssue`, `PostComment` and `EditComment`, `CreateProject` and `UpdateProject`, `CreateDocument` and
@@ -26,11 +28,13 @@ Two ways reach a change:
 
 ## Before a change
 
-1. Read the current state: find the item, then read it in full, for example with `get_issue`, so that you change the
-   right item and do not overwrite newer edits.
-2. Before you create anything, search for an existing item, so that you do not create a duplicate.
-3. Use the team's real values. Read them first with `list_issue_statuses`, `list_issue_labels` (a retired label cannot
-   be applied) or `get_template`, rather than guessing a name.
+1. Read the current state: find the item, then read it in full, for example with `RetrieveEntities` and
+   `selectByType`, so that you change the right item and do not overwrite newer edits.
+2. Before you create anything, search for an existing item with `SearchEntities`, so that you do not create a
+   duplicate.
+3. Use the team's real values. Read them first with `ListTeams` (its `issueStates` are the team's workflow states,
+   sorted by `stateType` then `position`), `ListIssueLabels` (a retired label cannot be applied) or
+   `ListIssueTemplates`, rather than guessing a name.
 4. Say exactly what will change: the item (identifier and title), each field, its current value and its new value.
    Read people and states first: `ListUsers` gives a user UUID, and the live tools take one rather than a name.
 5. If the user did not ask for this exact change, wait until they confirm it. A request that names the exact change,

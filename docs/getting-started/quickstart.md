@@ -20,8 +20,8 @@ Reads run. A change reaches the shared workspace, so `options.access` sets the c
 | `ask-changes` | run | ask first |
 | `read-only` | run | are off |
 
-The same ceiling covers the plugin's own reads and Linear's tools, which are declared one by one: 42 read, 26 write,
-four send, four delete and two share. See [Writing changes](../guides/changes.md).
+The same ceiling covers the plugin's own reads and Linear's tools, which are declared one by one: 49 read, 75 write,
+five send, 23 delete and one share. See [Writing changes](../guides/changes.md).
 
 ## Two workspaces
 

@@ -255,3 +255,34 @@ test("the issues snapshot is accepted by the consumer check", async () => {
   if (!accepted.ok) throw new Error(accepted.failure.message)
   assert.equal(accepted.kind, "snapshot")
 })
+
+test("an issue page without page.hasMore is walked by totalCount", async () => {
+  // A live `ListIssues` states `totalCount` and the page's `offset` and `count`, and no `hasMore` at all. Two pages of
+  // one issue each must both be read, or the second issue never reaches the activity feed.
+  const stamp = "2026-11-24T09:00:00.000Z"
+  const items = [issueAt("TOT-1", stamp), issueAt("TOT-2", stamp)]
+  const skips: number[] = []
+  const pages = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListIssues") {
+        const start = typeof input["skip"] === "number" ? input["skip"] : 0
+        skips.push(start)
+        const rows = items.slice(start, start + 1)
+        // No `hasMore`: only `totalCount` says there is another page.
+        return { totalCount: items.length, page: { offset: start, count: rows.length }, issues: rows }
+      }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const page = await pages.page({ account: "work", request: request({ since: Date.parse("2026-11-01T00:00:00.000Z"), limit: 10 }), now: NOW, call: toolCall("work") })
+  assert.deepEqual(
+    page.events.map((event) => event.external_id),
+    ["TOT-1@2026-11-24T09:00:00.000Z", "TOT-2@2026-11-24T09:00:00.000Z"],
+  )
+  // The first page started at the top and the second advanced by the first page's count.
+  assert.deepEqual(skips, [0, 1])
+  assert.equal(page.more, false)
+})

@@ -1,13 +1,14 @@
 # Writing changes
 
-Two ways reach a change. The plugin owns seven writes, each a preview and a commit over a live Linear MCP tool; every
-other change is one of Linear's own tools, declared in the manifest with its class so access can decide it.
+Two ways reach a change. The plugin owns eight actions — seven typed writes, each a preview and a commit over a live
+Linear MCP tool, and `revoke` — and every other change is one of Linear's own tools, declared in the manifest with its
+class so access can decide it.
 
 ## The plugin's own writes
 
 Each is a planning read and a commit. The planning read writes nothing and answers the exact change with its cost and
-whom it reaches; the commit takes only the `planId` the register minted, runs the one live Linear tool the plan
-described, and nudges the sources it changed.
+whom it reaches; the commit takes only the `planId` the register minted, resolves an identifier to a UUID where the
+live tool needs one, runs the one live Linear tool the plan described, and nudges the sources it changed.
 
 | Action | Preview | Commit | Live tool | Effect |
 | --- | --- | --- | --- | --- |

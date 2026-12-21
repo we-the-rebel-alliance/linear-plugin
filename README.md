@@ -42,7 +42,8 @@ Linear workspaces at once: one account alias per workspace, each with its own si
 
 OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds five reads of its own on top of
 Linear's tools: the activity feed a collector follows, and the assigned-issues, inbox, projects and cycles snapshots a
-page renders. It also owns seven writes that preview the exact change before they commit it.
+page renders. It also owns eight actions — seven typed writes that preview the exact change before they commit it, and
+`revoke`.
 
 ## What it does
 
@@ -51,7 +52,7 @@ page renders. It also owns seven writes that preview the exact change before the
 - Read the issues assigned to you as a list snapshot, your inbox as an inbox snapshot, and your projects and cycles as
   tables, for a page or an automation.
 - Preview and commit seven common changes of the plugin's own: a comment, creating and updating an issue, a project
-  status update, a document, marking a notification and sharing an issue.
+  status update, a document, marking a notification and sharing an issue — with `revoke` beside them.
 - Change anything else through Linear's own tools, with one access ceiling over every read and change.
 - Keep several Linear workspaces apart, one alias per workspace, each with its own sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`.
@@ -143,21 +144,21 @@ opencode
 | `projects_read` | read | optional | `ListProjects` |
 | `cycles_read` | read | optional | `ListCycles` |
 | `plan_comment` | read | optional | none |
-| `commit_comment` | send | optional | `PostComment` |
+| `commit_comment` | send | none | `RetrieveEntities`, `PostComment` |
 | `plan_issue_create` | read | optional | none |
-| `commit_issue_create` | write | optional | `CreateIssue` |
+| `commit_issue_create` | write | none | `CreateIssue` |
 | `plan_issue_update` | read | optional | none |
-| `commit_issue_update` | write | optional | `UpdateIssue` |
+| `commit_issue_update` | write | none | `RetrieveEntities`, `UpdateIssue` |
 | `plan_status_update` | read | optional | none |
-| `commit_status_update` | send | optional | `CreateProjectUpdate` |
+| `commit_status_update` | send | none | `RetrieveEntities`, `CreateProjectUpdate` |
 | `plan_document_save` | read | optional | none |
-| `commit_document_save` | write | optional | `CreateDocument` |
+| `commit_document_save` | write | none | `CreateDocument` |
 | `plan_notification_mark` | read | optional | none |
-| `commit_notification_mark` | write | optional | `UpdateInboxNotification` |
+| `commit_notification_mark` | write | none | `UpdateInboxNotification` |
 | `plan_issue_share` | read | optional | none |
-| `commit_issue_share` | share | optional | `UpdateIssue` |
+| `commit_issue_share` | share | none | `RetrieveEntities`, `UpdateIssue` |
 | `plan_revoke` | read | optional | none |
-| `revoke` | write | optional | none |
+| `revoke` | write | none | none |
 | `mcp:*` | write | optional | none |
 | `mcp:AddTeamMember` | write | optional | `AddTeamMember` |
 | `mcp:AggregateInitiatives` | read | optional | `AggregateInitiatives` |

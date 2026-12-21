@@ -28,7 +28,7 @@ npm run check
 | `test/brand.test.ts` | the brand guard catches a compound token, an underscored name, a plural, a path and an extensionless file, and the tree is clean |
 | `test/provider.test.ts` | the pages, cursors, refusals, probe and snapshot mapping |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |
-| `test/sources-actions.test.ts` | the inbox, projects and cycles snapshots, the seven own-write actions' previews and commits, the contract's 500-character change limit and every commit's re-validation, their nudges and their refusals |
+| `test/sources-actions.test.ts` | the inbox, projects and cycles snapshots, the seven own-write actions' previews and commits through `register` and `act`, the contract's 500-character change limit and every commit's re-validation, their nudges and their refusals |
 | `test/fixture.test.ts` | every recorded conformance answer replays through the handlers without drift |
 | `test/manifest.test.ts` | the package name, the 178-method table, the five sources, the eight actions, the aliases and the handler table |
 | `test/permissions.test.ts` | the generated rules fail closed, including the `mcp:*` wildcard before the 153 specifics |

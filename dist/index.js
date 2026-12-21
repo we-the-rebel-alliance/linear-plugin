@@ -23919,9 +23919,11 @@ function listOf(answer, key, tool) {
   const items = Array.isArray(answer) ? answer : data[key];
   if (!Array.isArray(items)) throw unreadable(tool, "the read");
   const page = record3(data["page"]);
-  if (page["hasMore"] !== true) return { items };
   const offset = typeof page["offset"] === "number" ? page["offset"] : 0;
   const count = typeof page["count"] === "number" ? page["count"] : items.length;
+  const total = typeof data["totalCount"] === "number" ? data["totalCount"] : void 0;
+  const more = page["hasMore"] === true || page["hasMore"] === void 0 && total !== void 0 && offset + count < total;
+  if (!more) return { items };
   if (count === 0) return { items };
   return { items, skip: offset + count };
 }
@@ -24091,14 +24093,26 @@ var CYCLE_COLUMNS = [
   { key: "progress", label: "Progress" }
 ];
 var personName = (value) => text3(value) ?? text3(record3(value)["name"]) ?? text3(record3(value)["displayName"]) ?? null;
+function progressRatio(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  const percent = /^(-?\d+(?:\.\d+)?)\s*%$/.exec(trimmed);
+  if (percent?.[1] !== void 0) {
+    const parsed2 = Number(percent[1]) / 100;
+    return Number.isFinite(parsed2) ? parsed2 : null;
+  }
+  if (!/^-?\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 function projectRow(item2) {
   const data = record3(item2);
   const name = tableCell2(data["name"]);
   if (name === null) return void 0;
   const status = record3(data["status"]);
-  const ratio = numberCell(data["progressRatio"]);
+  const ratio = progressRatio(data["progressRatio"]);
   return {
-    id: text3(data["id"]) ?? null,
     name,
     status: tableCell2(status["name"]) ?? tableCell2(data["status"]),
     progress: ratio === null ? null : Math.round(ratio * 100),
@@ -24113,9 +24127,8 @@ function cycleRow(item2) {
   const name = tableCell2(data["name"]);
   if (name === null) return void 0;
   const statistics = record3(data["statistics"]);
-  const ratio = numberCell(statistics["progress"]) ?? numberCell(data["progress"]);
+  const ratio = progressRatio(statistics["progress"]) ?? progressRatio(data["progress"]);
   return {
-    id: text3(data["id"]) ?? null,
     name,
     number: numberCell(data["number"]),
     team: tableCell2(personName(data["team"])),
@@ -24214,7 +24227,9 @@ function providerWrites(read) {
       return writeAnswer(answer, TOOLS.updateIssue, (data) => text3(data["identifier"]) ?? text3(data["id"]));
     },
     async saveStatusUpdate(account, input, call) {
-      const answer = await read(account, TOOLS.projectUpdate, input, call);
+      const projectId = await resolveId(read, account, "Project", text3(input["projectId"]) ?? "", call);
+      const { projectId: _project, ...rest } = input;
+      const answer = await read(account, TOOLS.projectUpdate, { projectId, ...rest }, call);
       return writeAnswer(answer, TOOLS.projectUpdate, (data) => text3(data["id"]));
     },
     async saveDocument(account, input, call) {
@@ -24591,6 +24606,7 @@ var BEHAVIOURS = {
       const state = optional2(input, "state", 16);
       if (state !== void 0 && !STATE_TYPES.includes(state)) refuseInput([`state must be one of ${STATE_TYPES.join(", ")}`]);
       const assignee = optional2(input, "assignee", 128);
+      if (assignee !== void 0 && !UUID2.test(assignee)) refuseInput([`${assignee.slice(0, 40)} is not a user UUID; read it with ListUsers first`]);
       if (title === void 0 && state === void 0 && assignee === void 0) refuseInput(["Pass at least one of title, state or assignee to change"]);
       return {
         output: { account, issue: issue2, ...title === void 0 ? {} : { title }, ...state === void 0 ? {} : { state }, ...assignee === void 0 ? {} : { assignee } },
@@ -24607,6 +24623,9 @@ var BEHAVIOURS = {
       const title = plannedOptional(output, "title", TITLE_LIMIT);
       const state = output["state"] === void 0 ? void 0 : plannedEnum(output, "state", STATE_TYPES);
       const assignee = plannedOptional(output, "assignee", 128);
+      if (assignee !== void 0 && !UUID2.test(assignee)) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's assignee is not a user UUID", "Plan the change again, then commit the new planId."));
+      }
       if (title === void 0 && state === void 0 && assignee === void 0) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a title, a state or an assignee."));
       }
@@ -24708,6 +24727,9 @@ var BEHAVIOURS = {
       const people = output["people"];
       if (!Array.isArray(people) || people.length === 0) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names no person", "Plan the change again with at least one person."));
+      }
+      if (people.length > 50) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names more than 50 people", "Plan the change again with at most 50 people."));
       }
       const ids = people.map((person2) => {
         if (typeof person2 !== "string" || person2.trim() === "") {
