@@ -55,7 +55,7 @@ the CommonJS parser a real `require` in the ES module.
 ## The provider
 
 `src/provider/client.ts` is the only file that names Linear. It reads through the host's own MCP tool executors, one
-server per alias: `linear_list_issues` for `default`, `linear-work_list_issues` for `work`. The plugin holds no token
+server per alias: `linear_ListIssues` for `default`, `linear-work_ListIssues` for `work`. The plugin holds no token
 and asserts no permission on the tool; the host checks the MCP tool's own rules when it runs it.
 
 The provider builds every answer with the contract's own modules:

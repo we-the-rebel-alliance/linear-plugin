@@ -1,13 +1,15 @@
 /**
- * The eight writes the plugin owns, each as a planning read and a commit (contract §8).
+ * The seven writes the plugin owns, each as a planning read and a commit (contract §8).
  *
  * The preview writes nothing: it checks the caller's input and answers the plan the register stores, with the exact
- * change a person confirms. The commit reads the stored plan, checks that it names this action and this account, runs
- * the one Linear MCP tool the plan described through the provider, and nudges the sources the change reaches.
+ * change a person confirms. The commit reads the stored plan, checks that it names this action and this account,
+ * validates every field again as the plan recorded it, runs the one live Linear MCP tool the plan described through the
+ * provider, and nudges the sources the change reaches.
  *
  * A plan carries the text a person will see posted or saved, so its input is capped well under the register's 64 KB
  * plan limit: a longer text is refused rather than truncated, because a truncated comment is not the comment the
- * person confirmed.
+ * person confirmed. Every `changes` sentence is held to the contract's 500-character limit, cut with an ellipsis when a
+ * provider value in it is long.
  */
 import type { ActionItem, JsonSchema } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { COMMIT_INPUT, PLAN_OUTPUT, refusal, RegisterError, type HandlerTable, type MethodCall, type MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
@@ -19,8 +21,23 @@ import type { HandlerRuntime } from "./index.ts"
 /** The most characters one planned text may take: under the register's 64 KB plan limit. */
 export const TEXT_LIMIT = 16_000
 
-/** The most characters a Linear title may take. */
+/** The most characters a Linear title may take, the live tool's own `maxLength`. */
 export const TITLE_LIMIT = 512
+
+/** The most characters one `changes` sentence may take, the contract's limit for a preview field. */
+export const CHANGE_LIMIT = 500
+
+/** The state types the live `UpdateIssue` takes as `{ type }`, and the only state a plan may name. */
+export const STATE_TYPES = ["triage", "backlog", "unstarted", "started", "completed", "canceled", "duplicate"] as const
+
+/** The health values the live `CreateProjectUpdate` takes, and the only health a plan may name. */
+export const HEALTH_VALUES = ["onTrack", "atRisk", "offTrack"] as const
+
+/** The document scopes the live `CreateDocument` takes. */
+export const DOCUMENT_SCOPES = ["personal", "workspace"] as const
+
+/** A UUID, the one form the live tools accept for a person or an entity id. */
+const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/
 
 /** One action's preview: the output a person sees, and the sentences that say what it changes and who it reaches. */
 interface Preview {
@@ -36,8 +53,17 @@ interface Behaviour {
   readonly reason: string
   /** Check the plan's input and answer what a person confirms. Throws `INPUT_INVALID` for an input it refuses. */
   plan(input: Readonly<Record<string, unknown>>, account: string): Preview
-  /** Run the write the stored plan described, and answer the action's output. */
-  commit(writes: ProviderWrites, account: string, output: Readonly<Record<string, unknown>>, call: MethodCall): Promise<Record<string, unknown>>
+  /**
+   * Re-check the stored plan's output as the plan recorded it, and map it to the live tool's input. Every required and
+   * optional field is validated again, so a forged or tampered plan is `PLAN_INVALID` rather than a call Linear refuses.
+   */
+  commit(account: string, output: Readonly<Record<string, unknown>>): Record<string, unknown>
+}
+
+/** A sentence within the contract's 500-character limit, cut at the end with an ellipsis when it is longer. */
+function change(sentence: string): string {
+  const oneLine = sentence.replace(/\s+/g, " ").trim()
+  return oneLine.length <= CHANGE_LIMIT ? oneLine : `${oneLine.slice(0, CHANGE_LIMIT - 3)}...`
 }
 
 /** A non-empty string from the caller's input, trimmed, or `INPUT_INVALID`. */
@@ -59,16 +85,43 @@ function optional(input: Readonly<Record<string, unknown>>, key: string, limit: 
   return trimmed
 }
 
-/** A string from a stored plan's output, or `PLAN_INVALID` when the plan is not this action's own. */
-function plannedString(output: Readonly<Record<string, unknown>>, key: string): string {
+/** A required string from a stored plan's output, or `PLAN_INVALID` when the plan is not this action's own. */
+function plannedString(output: Readonly<Record<string, unknown>>, key: string, limit: number): string {
   const value = output[key]
-  if (typeof value !== "string" || value === "") {
+  if (typeof value !== "string" || value.trim() === "") {
     throw new RegisterError(refusal("PLAN_INVALID", `the stored plan carries no ${key}`, "Plan the change again, then commit the new planId."))
   }
-  return value
+  const trimmed = value.trim()
+  if (trimmed.length > limit) {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} is ${trimmed.length} characters, over ${limit}`, "Plan the change again with a shorter value."))
+  }
+  return trimmed
 }
 
-/** The eight actions' behaviours. `linear.revoke` belongs to `revoke.ts` and appears here only as a declared action. */
+/** An optional string from a stored plan's output, or `PLAN_INVALID` when it is present but the wrong shape. */
+function plannedOptional(output: Readonly<Record<string, unknown>>, key: string, limit: number): string | undefined {
+  const value = output[key]
+  if (value === undefined) return undefined
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} is not a non-empty string`, "Plan the change again, then commit the new planId."))
+  }
+  const trimmed = value.trim()
+  if (trimmed.length > limit) {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} is ${trimmed.length} characters, over ${limit}`, "Plan the change again with a shorter value."))
+  }
+  return trimmed
+}
+
+/** A required value from a plan that must be one of a closed set, or `PLAN_INVALID`. */
+function plannedEnum<T extends string>(output: Readonly<Record<string, unknown>>, key: string, allowed: readonly T[]): T {
+  const value = output[key]
+  if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} is not one of ${allowed.join(", ")}`, "Plan the change again, then commit the new planId."))
+  }
+  return value as T
+}
+
+/** The seven actions' behaviours. `linear.revoke` belongs to `revoke.ts` and appears here only as a declared action. */
 const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
   "linear.comment": {
     reason: "comment",
@@ -78,15 +131,12 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       return {
         output: { account, issue, body },
         reaches: [{ id: `linear:${issue}`, label: `the discussion on ${issue}` }],
-        changes: [`Comment on the issue ${issue} as the account's own Linear user.`, "Everyone who watches the issue is notified."],
+        changes: [change(`Comment on the issue ${issue} as the account's own Linear user.`), change("Everyone who watches the issue is notified.")],
         cost: "Commenting is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const issue = plannedString(output, "issue")
-      const body = plannedString(output, "body")
-      const answer = await writes.saveComment(account, { issueId: issue, body }, call)
-      return { account, issue, body, ...(answer.url === undefined ? {} : { url: answer.url }) }
+    commit(account, output) {
+      return { account, issue: plannedString(output, "issue", 128), body: plannedString(output, "body", TEXT_LIMIT) }
     },
   },
   "linear.issue-create": {
@@ -98,20 +148,15 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       return {
         output: { account, title, ...(description === undefined ? {} : { description }), ...(team === undefined ? {} : { team }) },
         reaches: [{ id: `linear:team:${team ?? "default"}`, label: team === undefined ? "the team's default team" : `the team ${team}` }],
-        changes: [`Create an issue titled "${title}"${team === undefined ? "" : ` in the team ${team}`}.`, "The team's watchers and any subscribers are notified."],
+        changes: [change(`Create an issue titled "${title}"${team === undefined ? "" : ` in the team ${team}`}.`), change("The team's watchers and any subscribers are notified.")],
         cost: "Creating an issue is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const title = plannedString(output, "title")
-      const team = typeof output["team"] === "string" ? output["team"] : undefined
-      const description = typeof output["description"] === "string" ? output["description"] : undefined
-      const answer = await writes.saveIssue(
-        account,
-        { title, ...(description === undefined ? {} : { description }), ...(team === undefined ? {} : { team: { key: team } }) },
-        call,
-      )
-      return { account, issue: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
+    commit(account, output) {
+      const title = plannedString(output, "title", TITLE_LIMIT)
+      const description = plannedOptional(output, "description", TEXT_LIMIT)
+      const team = plannedOptional(output, "team", 7)
+      return { account, title, ...(description === undefined ? {} : { description }), ...(team === undefined ? {} : { team }) }
     },
   },
   "linear.issue-update": {
@@ -119,30 +164,29 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
     plan(input, account) {
       const issue = required(input, "issue", "The issue identifier", 128)
       const title = optional(input, "title", TITLE_LIMIT)
-      const state = optional(input, "state", 128)
+      const state = optional(input, "state", 16)
+      if (state !== undefined && !(STATE_TYPES as readonly string[]).includes(state)) refuseInput([`state must be one of ${STATE_TYPES.join(", ")}`])
       const assignee = optional(input, "assignee", 128)
       if (title === undefined && state === undefined && assignee === undefined) refuseInput(["Pass at least one of title, state or assignee to change"])
       return {
         output: { account, issue, ...(title === undefined ? {} : { title }), ...(state === undefined ? {} : { state }), ...(assignee === undefined ? {} : { assignee }) },
         reaches: [{ id: `linear:${issue}`, label: `the issue ${issue}` }],
         changes: [
-          `Change the issue ${issue}${title === undefined ? "" : `: its title becomes "${title}"`}${state === undefined ? "" : `, its state becomes ${state}`}${assignee === undefined ? "" : `, its assignee becomes ${assignee}`}.`,
-          "The issue's watchers are notified.",
+          change(`Change the issue ${issue}${title === undefined ? "" : `: its title becomes "${title}"`}${state === undefined ? "" : `, its state becomes ${state}`}${assignee === undefined ? "" : `, its assignee becomes ${assignee}`}.`),
+          change("The issue's watchers are notified."),
         ],
         cost: "Updating an issue is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const issue = plannedString(output, "issue")
-      const title = typeof output["title"] === "string" ? output["title"] : undefined
-      const state = typeof output["state"] === "string" ? output["state"] : undefined
-      const assignee = typeof output["assignee"] === "string" ? output["assignee"] : undefined
-      const answer = await writes.saveIssue(
-        account,
-        { id: issue, ...(title === undefined ? {} : { title }), ...(state === undefined ? {} : { state }), ...(assignee === undefined ? {} : { assignee }) },
-        call,
-      )
-      return { account, issue, ...(answer.url === undefined ? {} : { url: answer.url }) }
+    commit(account, output) {
+      const issue = plannedString(output, "issue", 128)
+      const title = plannedOptional(output, "title", TITLE_LIMIT)
+      const state = output["state"] === undefined ? undefined : plannedEnum(output, "state", STATE_TYPES)
+      const assignee = plannedOptional(output, "assignee", 128)
+      if (title === undefined && state === undefined && assignee === undefined) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a title, a state or an assignee."))
+      }
+      return { account, issue, ...(title === undefined ? {} : { title }), ...(state === undefined ? {} : { state }), ...(assignee === undefined ? {} : { assignee }) }
     },
   },
   "linear.status-update": {
@@ -151,20 +195,19 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       const project = required(input, "project", "The project", 128)
       const body = required(input, "body", "The update", TEXT_LIMIT)
       const health = optional(input, "health", 16)
-      if (health !== undefined && !["onTrack", "atRisk", "offTrack"].includes(health)) refuseInput(["health must be onTrack, atRisk or offTrack"])
+      if (health !== undefined && !(HEALTH_VALUES as readonly string[]).includes(health)) refuseInput([`health must be one of ${HEALTH_VALUES.join(", ")}`])
       return {
         output: { account, project, body, ...(health === undefined ? {} : { health }) },
-        reaches: [{ id: `linear:project:${project}`, label: `the project's stakeholders` }],
-        changes: [`Publish a status update on the project ${project}${health === undefined ? "" : ` with the health ${health}`}.`, "The project's stakeholders see the update immediately."],
+        reaches: [{ id: `linear:project:${project}`, label: "the project's stakeholders" }],
+        changes: [change(`Publish a status update on the project ${project}${health === undefined ? "" : ` with the health ${health}`}.`), change("The project's stakeholders see the update immediately.")],
         cost: "Publishing a status update is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const project = plannedString(output, "project")
-      const body = plannedString(output, "body")
-      const health = typeof output["health"] === "string" ? output["health"] : undefined
-      const answer = await writes.saveStatusUpdate(account, { projectId: project, body, ...(health === undefined ? {} : { health }) }, call)
-      return { account, project, ...(health === undefined ? {} : { health }), ...(answer.url === undefined ? {} : { url: answer.url }) }
+    commit(account, output) {
+      const project = plannedString(output, "project", 128)
+      const body = plannedString(output, "body", TEXT_LIMIT)
+      const health = output["health"] === undefined ? undefined : plannedEnum(output, "health", HEALTH_VALUES)
+      return { account, project, body, ...(health === undefined ? {} : { health }) }
     },
   },
   "linear.document-save": {
@@ -172,40 +215,26 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
     plan(input, account) {
       const title = required(input, "title", "The title", TITLE_LIMIT)
       const content = required(input, "content", "The document", TEXT_LIMIT)
+      const scope = optional(input, "scope", 16) ?? "personal"
+      if (!(DOCUMENT_SCOPES as readonly string[]).includes(scope)) refuseInput([`scope must be one of ${DOCUMENT_SCOPES.join(", ")}`])
       return {
-        output: { account, title, content },
-        reaches: [{ id: "linear:workspace", label: "the workspace's documents" }],
-        changes: [`Save a document titled "${title}" in the workspace, as the account's own Linear user.`],
+        output: { account, title, content, scope },
+        reaches: [{ id: "linear:workspace", label: scope === "workspace" ? "every member of the workspace" : "the account's own My documents" }],
+        changes: [
+          change(
+            scope === "workspace"
+              ? `Save a document titled "${title}" at the top level of the workspace, where every member can see it.`
+              : `Save a document titled "${title}" in the account's own My documents, visible only to that person.`,
+          ),
+        ],
         cost: "Saving a document is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const title = plannedString(output, "title")
-      const content = plannedString(output, "content")
-      const answer = await writes.saveDocument(account, { title, content }, call)
-      return { account, document: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
-    },
-  },
-  "linear.review-submit": {
-    reason: "review-submit",
-    plan(input, account) {
-      const diff = required(input, "diff", "The review", 128)
-      const verdict = required(input, "verdict", "The verdict", 32)
-      if (!["approve", "comment", "request-changes"].includes(verdict)) refuseInput(["verdict must be approve, comment or request-changes"])
-      const body = optional(input, "body", TEXT_LIMIT)
-      return {
-        output: { account, diff, verdict, ...(body === undefined ? {} : { body }) },
-        reaches: [{ id: `linear:review:${diff}`, label: `the review's authors and watchers` }],
-        changes: [`Submit a ${verdict} review on the pull request ${diff}.`, "The review's authors and watchers are notified."],
-        cost: "Submitting a review is free; Linear's own rate limits apply.",
-      }
-    },
-    async commit(writes, account, output, call) {
-      const diff = plannedString(output, "diff")
-      const verdict = plannedString(output, "verdict")
-      const body = typeof output["body"] === "string" ? output["body"] : undefined
-      await writes.submitDiffReview(account, { diffId: diff, verdict, ...(body === undefined ? {} : { body }) }, call)
-      return { account, diff, verdict }
+    commit(account, output) {
+      const title = plannedString(output, "title", TITLE_LIMIT)
+      const content = plannedString(output, "content", TEXT_LIMIT)
+      const scope = plannedEnum(output, "scope", DOCUMENT_SCOPES)
+      return { account, title, content, scope }
     },
   },
   "linear.notification-mark": {
@@ -216,17 +245,16 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       if (typeof read !== "boolean") refuseInput(["read must be true or false"])
       return {
         output: { account, notification, read },
-        changes: [`Mark the notification ${notification} as ${read ? "read" : "unread"} for the account's own Linear user.`],
+        changes: [change(`Mark the notification ${notification} as ${read ? "read" : "unread"} for the account's own Linear user.`)],
         cost: "Marking a notification is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const notification = plannedString(output, "notification")
+    commit(account, output) {
+      const notification = plannedString(output, "notification", 128)
       const read = output["read"]
       if (typeof read !== "boolean") {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan carries no read state", "Plan the change again, then commit the new planId."))
       }
-      await writes.markNotification(account, { id: notification, read }, call)
       return { account, notification, read }
     },
   },
@@ -234,17 +262,42 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
     reason: "issue-share",
     plan(input, account) {
       const issue = required(input, "issue", "The issue identifier", 128)
+      const people = input["people"]
+      if (!Array.isArray(people) || people.length === 0) refuseInput(["people must name at least one person to share the issue with"])
+      if (people.length > 50) refuseInput(["people names at most 50 people"])
+      const ids = people.map((person) => {
+        if (typeof person !== "string" || person.trim() === "") refuseInput(["every person must be a non-empty string"])
+        const trimmed = person.trim()
+        if (!UUID.test(trimmed)) refuseInput([`${trimmed.slice(0, 40)} is not a user UUID; read it with ListUsers first`])
+        return trimmed
+      })
       return {
-        output: { account, issue },
-        reaches: [{ id: `linear:${issue}`, label: `the issue ${issue}` }],
-        changes: [`Share the issue ${issue} with the workspace, as the account's own Linear user.`, "Everyone the issue is shared with can open it."],
+        output: { account, issue, people: ids },
+        reaches: ids.slice(0, 20).map((person) => ({ id: `linear:${person}`, label: `the person ${person}` })),
+        changes: [
+          change(`Share the issue ${issue} with ${ids.length} ${ids.length === 1 ? "person" : "people"}, as the account's own Linear user.`),
+          change("Everyone named can open the issue."),
+        ],
         cost: "Sharing an issue is free; Linear's own rate limits apply.",
       }
     },
-    async commit(writes, account, output, call) {
-      const issue = plannedString(output, "issue")
-      const answer = await writes.shareIssue(account, { id: issue }, call)
-      return { account, issue, ...(answer.url === undefined ? {} : { url: answer.url }) }
+    commit(account, output) {
+      const issue = plannedString(output, "issue", 128)
+      const people = output["people"]
+      if (!Array.isArray(people) || people.length === 0) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names no person", "Plan the change again with at least one person."))
+      }
+      const ids = people.map((person) => {
+        if (typeof person !== "string" || person.trim() === "") {
+          throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names a person that is not a string", "Plan the change again, then commit the new planId."))
+        }
+        const trimmed = person.trim()
+        if (!UUID.test(trimmed)) {
+          throw new RegisterError(refusal("PLAN_INVALID", "the stored plan names a person that is not a user UUID", "Plan the change again, then commit the new planId."))
+        }
+        return trimmed
+      })
+      return { account, issue, people: ids }
     },
   },
 }
@@ -289,20 +342,97 @@ function planHandler(action: ActionItem, behaviour: Behaviour): MethodHandler {
   }
 }
 
-/** One action's commit: it runs the write the stored plan described and nudges the sources it reaches. */
+/** One action's commit: it re-checks the plan, runs the write, and nudges the sources it reaches. */
 function commitHandler(action: ActionItem, behaviour: Behaviour, writes: ProviderWrites): MethodHandler {
   return {
     description: `Commit ${action.title ?? action.id} with the planId ${action.preview} answered. It writes nothing else and takes only the planId.`,
     input: COMMIT_INPUT,
     output: commitOutput(action.output),
     async run(_input, call) {
-      const output = storedPlan(action, call)
-      const answer = await behaviour.commit(writes, call.account, output, call)
+      const planned = behaviour.commit(call.account, storedPlan(action, call))
+      const answer = await commit(action.id, writes, call.account, planned, call)
       // The sources the manifest says this action applies to are the ones a nudge names: never a hand-kept second list.
       for (const source of action.appliesTo?.sources ?? []) await call.bus.emit("changed", { capability: source, account: call.account, reason: behaviour.reason })
       return { output: answer, trust: TRUST }
     },
   }
+}
+
+/** Run one action's write through the provider, mapping its validated plan to the live tool's own input. */
+async function commit(
+  id: string,
+  writes: ProviderWrites,
+  account: string,
+  planned: Readonly<Record<string, unknown>>,
+  call: MethodCall,
+): Promise<Record<string, unknown>> {
+  if (id === "linear.comment") {
+    const issue = planned["issue"] as string
+    const body = planned["body"] as string
+    const answer = await writes.saveComment(account, { issue, body }, call)
+    return { account, issue, body, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.issue-create") {
+    const answer = await writes.createIssue(
+      account,
+      {
+        title: planned["title"],
+        ...(planned["description"] === undefined ? {} : { description: planned["description"] }),
+        ...(planned["team"] === undefined ? {} : { team: { key: planned["team"] } }),
+      },
+      call,
+    )
+    return { account, issue: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.issue-update") {
+    const issue = planned["issue"] as string
+    // The live `UpdateIssue` takes `state` as `{ type }`, and `assignee` as `{ id }` or null: map the plan to that shape.
+    const state = planned["state"]
+    const assignee = planned["assignee"]
+    const answer = await writes.updateIssue(
+      account,
+      {
+        issue,
+        ...(planned["title"] === undefined ? {} : { title: planned["title"] }),
+        ...(state === undefined ? {} : { state: { type: state } }),
+        ...(assignee === undefined ? {} : { assignee: { id: assignee } }),
+      },
+      call,
+    )
+    return { account, issue, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.status-update") {
+    const project = planned["project"] as string
+    const health = planned["health"]
+    const answer = await writes.saveStatusUpdate(
+      account,
+      { projectId: project, body: planned["body"], ...(health === undefined ? {} : { health }) },
+      call,
+    )
+    return { account, project, ...(health === undefined ? {} : { health }), ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.document-save") {
+    const scope = planned["scope"]
+    const answer = await writes.saveDocument(
+      account,
+      { title: planned["title"], content: planned["content"], ...(scope === "workspace" ? { workspace: true } : { personal: true }) },
+      call,
+    )
+    return { account, document: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.notification-mark") {
+    const notification = planned["notification"] as string
+    const read = planned["read"] as boolean
+    await writes.markNotification(account, { id: notification, read }, call)
+    return { account, notification, read }
+  }
+  if (id === "linear.issue-share") {
+    const issue = planned["issue"] as string
+    const people = planned["people"] as readonly string[]
+    const answer = await writes.shareIssue(account, { issue, userIds: people }, call)
+    return { account, issue, shared: people.length, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  throw new RegisterError(refusal("PLAN_INVALID", `${id} has no write of its own`, "Plan a declared action, then commit the new planId."))
 }
 
 /** Every declared action's planning read and commit, except `linear.revoke`, which has its own handlers. */

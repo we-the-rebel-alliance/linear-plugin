@@ -116,7 +116,7 @@ test("events_list answers a page over the real 2.5.1 RPC door", { timeout: 120_0
     assert.equal(page["source"], "linear")
     assert.equal(page["account"], "work")
     assert.ok(Array.isArray(page["events"]) && page["events"].length > 0, "the page lists no events")
-    assert.deepEqual([...new Set(fake.calls)].sort(), ["get_notifications", "get_user", "get_workspace", "list_issues"].sort())
+    assert.deepEqual([...new Set(fake.calls)].sort(), ["GetCurrentUser", "ListInboxNotifications", "ListIssues"].sort())
   } finally {
     await client.close()
   }

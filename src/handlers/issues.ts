@@ -25,7 +25,7 @@ export function issuesHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description:
       "The Linear issues assigned to one account, most recently updated first, in every state: up to fifty rows of identifier, title and state. " +
-      "A sample, not a count; use Linear's list_issues for totals and filters. It answers the `list` snapshot a collector binds to.",
+      "A sample, not a count; use Linear's ListIssues for totals and filters. It answers the `list` snapshot a collector binds to.",
     input: {
       type: "object",
       properties: { source: { type: "string", description: "The source to read; only linear." } },

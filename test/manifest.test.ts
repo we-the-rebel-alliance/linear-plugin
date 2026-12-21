@@ -31,24 +31,24 @@ test("the package and the manifest share one name, version and hash", () => {
   assert.ok(manifest.plugin.summary.length <= 400, `the namespace line is ${manifest.plugin.summary.length} characters`)
 })
 
-test("the methods table classifies all 105 callables and no method is pinned", () => {
-  assert.equal(Object.keys(manifest.methods).length, 105)
-  assert.deepEqual(classes(), { read: 59, send: 7, write: 32, delete: 4, share: 3 })
+test("the methods table classifies all 178 callables and no method is pinned", () => {
+  assert.equal(Object.keys(manifest.methods).length, 178)
+  assert.deepEqual(classes(), { read: 65, send: 7, write: 81, delete: 23, share: 2 })
   for (const [name, item] of Object.entries(manifest.methods)) {
     assert.equal(item.pinned, undefined, `${name} is pinned`)
-    if (name.startsWith("mcp:delete_")) assert.equal(item.class, "delete", name)
-    if (name === "mcp:merge_diff") assert.equal(item.class, "write")
-    if (name.startsWith("mcp:share_") || name === "mcp:unshare_issue") assert.equal(item.class, "share", name)
+    if (name.startsWith("mcp:Delete")) assert.equal(item.class, "delete", name)
+    if (name === "mcp:MergeIssueLabels") assert.equal(item.class, "write")
+    if (name.startsWith("mcp:Share")) assert.equal(item.class, "share", name)
   }
   assert.equal(manifest.methods["status"]?.accounts, "none")
   assert.equal(manifest.methods["accounts_list"]?.accounts, "none")
   for (const [name, item] of Object.entries(manifest.methods)) if (name !== "status" && name !== "accounts_list") assert.equal(item.accounts, "optional", name)
 })
 
-test("every declared Linear tool is listed, and mcp:* keeps undeclared tools at write", () => {
+test("every live Linear tool is listed, and mcp:* keeps undeclared tools at write", () => {
   const wildcard = manifest.methods["mcp:*"]
   assert.deepEqual(wildcard, { class: "write", accounts: "optional" })
-  assert.equal(recorded.count, 78)
+  assert.equal(recorded.count, 153)
   const ours = Object.entries(manifest.methods)
     .filter(([name]) => name.startsWith("mcp:") && name !== "mcp:*")
     .map(([name, item]) => ({ name: name.slice("mcp:".length), class: item.class }))
@@ -67,7 +67,6 @@ test("the handler table declares exactly the manifest's own methods", () => {
     "commit_issue_share",
     "commit_issue_update",
     "commit_notification_mark",
-    "commit_review_submit",
     "commit_status_update",
     "cycles_read",
     "events_list",
@@ -79,7 +78,6 @@ test("the handler table declares exactly the manifest's own methods", () => {
     "plan_issue_share",
     "plan_issue_update",
     "plan_notification_mark",
-    "plan_review_submit",
     "plan_revoke",
     "plan_status_update",
     "probe",
@@ -88,10 +86,10 @@ test("the handler table declares exactly the manifest's own methods", () => {
     "status",
   ])
   assert.equal(entries.find((entry) => entry.name === "events_list")?.item.class, "read")
-  assert.deepEqual(entries.find((entry) => entry.name === "probe")?.item.operations, ["get_workspace", "get_user"])
+  assert.deepEqual(entries.find((entry) => entry.name === "probe")?.item.operations, ["GetCurrentUser"])
   // `issues` reads only `list_issues`; the identity reads belong to `probe` (and the activity page), so asserting them
   // on `issues` would demand permissions for a call it never makes.
-  assert.deepEqual(entries.find((entry) => entry.name === "issues")?.item.operations, ["list_issues"])
+  assert.deepEqual(entries.find((entry) => entry.name === "issues")?.item.operations, ["ListIssues"])
   // A commit takes only the planId the register mints; each names the planning method it commits, and the plan carries
   // the one commit method the register links to it.
   for (const entry of entries.filter((candidate) => candidate.item.commits !== undefined)) {
@@ -159,7 +157,6 @@ test("the manifest declares every bus event, every action, and an action for eac
       "linear.issue-update",
       "linear.status-update",
       "linear.document-save",
-      "linear.review-submit",
       "linear.notification-mark",
       "linear.issue-share",
     ],

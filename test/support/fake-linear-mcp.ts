@@ -1,9 +1,9 @@
 /**
- * A loopback Streamable-HTTP MCP server that answers the four Linear reads `events_list` makes, with one invented
+ * A loopback Streamable-HTTP MCP server that answers the three live Linear reads `events_list` makes, with one invented
  * workspace, person, issue and notification. It needs no OAuth, so a host test can sign an account in to it.
  *
- * The answers have the shapes Linear's server gives; `test/support/handlers.ts` has the same invented account for the
- * handler tests. `events_list` reads `get_workspace`, `get_user`, `list_issues` and `get_notifications`.
+ * The answers have the shapes Linear's live server gives; `test/support/handlers.ts` has the same invented account for
+ * the handler tests. `events_list` reads `GetCurrentUser`, `ListIssues` and `ListInboxNotifications`.
  */
 import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
@@ -16,44 +16,51 @@ interface Message {
 }
 
 const TOOLS = [
-  { name: "get_workspace", description: "The signed-in workspace", inputSchema: { type: "object", properties: {} } },
-  { name: "get_user", description: "One person", inputSchema: { type: "object", properties: { query: { type: "string" } } } },
-  { name: "list_issues", description: "Issues", inputSchema: { type: "object", properties: {} } },
-  { name: "get_notifications", description: "Notifications", inputSchema: { type: "object", properties: {} } },
+  { name: "GetCurrentUser", description: "The signed-in user", inputSchema: { type: "object", properties: {} } },
+  { name: "ListIssues", description: "Issues", inputSchema: { type: "object", properties: {} } },
+  { name: "ListInboxNotifications", description: "Notifications", inputSchema: { type: "object", properties: {} } },
 ]
 
-const WORKSPACE = { id: "ws-example", urlKey: "example", name: "Example" }
-const USER = { id: "U-ADA", name: "Ada Lane", email: "ada@example.com" }
+const USER = {
+  id: "00000000-0000-4000-8000-0000000000ad",
+  name: "Ada Lane",
+  displayName: "ada.lane",
+  email: "ada@example.com",
+  url: "https://linear.app/example/profiles/ada.lane",
+  organization: { id: "ws-example", name: "Example", slug: "example", url: "https://linear.app/example" },
+}
 const ISSUE = {
-  id: "ENG-1",
-  uuid: "issue-1",
+  id: "00000000-0000-4000-8000-000000000001",
+  identifier: "ENG-1",
   title: "Queue migration",
   description: "The queue migration is on for Thursday.",
   url: "https://linear.app/example/issue/ENG-1/queue-migration",
   updatedAt: "2026-11-24T10:00:00.000Z",
   status: "In Progress",
   statusType: "started",
-  priority: { name: "High" },
-  labels: [{ name: "infra" }],
-  assignee: { id: "U-ADA", name: "Ada Lane" },
-  assigneeId: "U-ADA",
-  createdBy: { id: "U-KAI", name: "Kai Mensah" },
-  createdById: "U-KAI",
+  priority: "High",
+  labels: [{ id: "label-infra", name: "infra" }],
+  assignee: { id: "00000000-0000-4000-8000-0000000000ad", name: "Ada Lane" },
+  creator: { id: "00000000-0000-4000-8000-0000000000ab", name: "Kai Mensah" },
 }
 const NOTIFICATION = {
   id: "n-1",
   type: "issueMention",
+  category: "mentions",
   createdAt: "2026-11-24T11:00:00.000Z",
-  issue: { id: "uuid-1", identifier: "ENG-1", title: "Queue migration", uuid: "issue-1", url: "https://linear.app/example/issue/ENG-1/queue-migration" },
-  actor: { id: "U-KAI", name: "Kai Mensah" },
-  subtitle: "Kai mentioned you",
+  title: "ENG-1: Queue migration",
+  subtitle: "Kai Mensah mentioned you",
+  isUnread: true,
+  isPriority: false,
+  url: "https://linear.app/example/issue/ENG-1/queue-migration",
+  inboxUrl: "https://linear.app/example/issue/ENG-1/notification/n-1",
+  subject: { id: "00000000-0000-4000-8000-000000000001", type: "Issue", identifier: "ENG-1", title: "Queue migration" },
 }
 
 const ANSWERS: Readonly<Record<string, unknown>> = {
-  get_workspace: WORKSPACE,
-  get_user: USER,
-  list_issues: { issues: [ISSUE], hasNextPage: false },
-  get_notifications: { notifications: [NOTIFICATION], hasNextPage: false },
+  GetCurrentUser: { user: USER },
+  ListIssues: { totalCount: 1, page: { offset: 0, count: 1, hasMore: false }, issues: [ISSUE] },
+  ListInboxNotifications: { page: { offset: 0, count: 1, hasMore: false }, notifications: [NOTIFICATION] },
 }
 
 export interface FakeLinearMcp {

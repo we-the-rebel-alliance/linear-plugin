@@ -14,16 +14,15 @@ Find and read items as the `linear` skill says, through the account's own server
 
 Two ways reach a change:
 
-- **The plugin's own eight writes**, each a preview and a commit. Plan with `tools.linear.plan_comment`,
-  `plan_issue_create`, `plan_issue_update`, `plan_status_update`, `plan_document_save`, `plan_review_submit`,
-  `plan_notification_mark` or `plan_issue_share`; the preview writes nothing and answers the exact change with its cost
-  and whom it reaches. Show that to the user, and commit with the `planId` it answered through the matching
+- **The plugin's own seven writes**, each a preview and a commit. Plan with `tools.linear.plan_comment`,
+  `plan_issue_create`, `plan_issue_update`, `plan_status_update`, `plan_document_save`, `plan_notification_mark` or
+  `plan_issue_share`; the preview writes nothing and answers the exact change with its cost and whom it reaches. Show that to the user, and commit with the `planId` it answered through the matching
   `commit_` method. The commit runs only the plan it stored, so a changed mind means a new plan, never an edited one.
   Prefer these for the change they cover: a person sees exactly what will happen before it does.
-- **Linear's own tools**, for everything else. Most save one kind of item: `save_issue`, `save_comment`, `save_project`,
-  `save_document`, `save_milestone`, `save_initiative` and `save_status_update` create an item or update an existing
-  one; the input schema says which. Labels have their own tools, such as `save_issue_label`. Deleting uses tools such as
-  `delete_comment` and `delete_attachment`.
+- **Linear's own tools**, for everything else. Each creates or updates one kind of item: `CreateIssue` and
+  `UpdateIssue`, `PostComment` and `EditComment`, `CreateProject` and `UpdateProject`, `CreateDocument` and
+  `UpdateDocument`, `CreateProjectMilestone`, `CreateInitiative` and `CreateProjectUpdate`. Labels have their own
+  tools, such as `CreateIssueLabel`. Deleting uses tools such as `DeleteComment` and `DeleteAttachment`.
 
 ## Before a change
 
@@ -33,15 +32,16 @@ Two ways reach a change:
 3. Use the team's real values. Read them first with `list_issue_statuses`, `list_issue_labels` (a retired label cannot
    be applied) or `get_template`, rather than guessing a name.
 4. Say exactly what will change: the item (identifier and title), each field, its current value and its new value.
+   Read people and states first: `ListUsers` gives a user UUID, and the live tools take one rather than a name.
 5. If the user did not ask for this exact change, wait until they confirm it. A request that names the exact change,
    such as "comment 'picking this up monday' on ENG-123", is that confirmation.
 
 ## Changes that reach beyond the item
 
-`share_issue` and `unshare_issue` change who can see an issue, `merge_diff` merges code, and the four deletes remove
-content; nothing in Linear undoes a delete. `submit_diff_review` publishes a review to other people. Use them only
-when the user asked for exactly that, and say what will happen before you call one. The same goes for uploads
-(`prepare_file_upload`, `create_attachment_from_upload`): attach only files the user named.
+`UpdateIssue` with `sharedWith` changes who can see an issue, `MergeIssueLabels` merges labels, and the `Delete*`
+tools remove content; nothing in Linear undoes a delete. `RerunPullRequestReview` publishes a review to other people.
+Use them only when the user asked for exactly that, and say what will happen before you call one. The same goes for
+uploads (`PrepareFileUpload`, `CreateAttachmentFromUpload`): attach only files the user named.
 
 ## One change at a time
 
