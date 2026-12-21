@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Move the `@we-the-rebel-alliance/plugin-contract` pin from `v0.10.0` to `v0.0.0-beta`, at commit
+  `06404083bb6a9f201e05c95410afefcbee0ca570`. The repository-style test accepts a prerelease tag, and the `NOTICE`,
+  README, docs and `CONTRIBUTING.md` name the new pin.
+
 ## 0.0.11 (2026-12-21)
 
 Wave 4 (#86) adds three snapshot sources and eight actions, seven of them typed writes that each split into a planning
