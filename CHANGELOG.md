@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.0.11 (2026-12-21)
+
+Wave 4 (#86) adds three snapshot sources and eight actions, seven of them typed writes that each split into a planning
+read and a commit.
 
 - **Three new sources.** `linear.notifications` answers the inbox as a `snapshot` in the contract's `inbox` shape;
   `linear.projects` and `linear.cycles` answer active projects and cycles as `snapshot` tables. Each is a sample, is
