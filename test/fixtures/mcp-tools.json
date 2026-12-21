@@ -1,318 +1,619 @@
 {
-  "$comment": "The tools Linear's MCP server listed on 2026-11-14, with each tool's contract \u00a76 class. The class is not Linear's readOnlyHint: whoami is a read, save_comment, save_diff_comment, save_status_update and submit_diff_review are sends, and the four delete_* names are deletes. A class change here is a manifest change, not a host claim.",
-  "listedAt": "2026-11-14",
-  "count": 78,
+  "$comment": "The tools Linear's MCP server at https://mcp.linear.app/mcp listed on 2026-12-21, all PascalCase, with each tool's contract §6 class. The class is not Linear's readOnlyHint: a comment, a review rerun, a report and the two update posters are sends; Delete* names are deletes; ShareDocument is a share. A class change here is a manifest change, not a host claim.",
+  "listedAt": "2026-12-21",
+  "endpoint": "https://mcp.linear.app/mcp",
+  "count": 153,
   "tools": [
     {
-      "name": "create_attachment",
+      "name": "AddTeamMember",
       "class": "write"
     },
     {
-      "name": "create_attachment_from_upload",
+      "name": "AggregateInitiatives",
+      "class": "read"
+    },
+    {
+      "name": "AggregateProjects",
+      "class": "read"
+    },
+    {
+      "name": "BulkAddTeamMember",
       "class": "write"
     },
     {
-      "name": "create_initiative_label",
+      "name": "BulkUpdateIssue",
       "class": "write"
     },
     {
-      "name": "create_issue_label",
+      "name": "CheckTriageResponsibility",
+      "class": "read"
+    },
+    {
+      "name": "CreateAttachmentFromUpload",
       "class": "write"
     },
     {
-      "name": "delete_attachment",
-      "class": "delete"
-    },
-    {
-      "name": "delete_comment",
-      "class": "delete"
-    },
-    {
-      "name": "delete_diff_comment",
-      "class": "delete"
-    },
-    {
-      "name": "delete_status_update",
-      "class": "delete"
-    },
-    {
-      "name": "extract_images",
-      "class": "read"
-    },
-    {
-      "name": "get_agent_skill",
-      "class": "read"
-    },
-    {
-      "name": "get_attachment",
-      "class": "read"
-    },
-    {
-      "name": "get_diff",
-      "class": "read"
-    },
-    {
-      "name": "get_diff_threads",
-      "class": "read"
-    },
-    {
-      "name": "get_document",
-      "class": "read"
-    },
-    {
-      "name": "get_initiative",
-      "class": "read"
-    },
-    {
-      "name": "get_issue",
-      "class": "read"
-    },
-    {
-      "name": "get_issue_status",
-      "class": "read"
-    },
-    {
-      "name": "get_milestone",
-      "class": "read"
-    },
-    {
-      "name": "get_notifications",
-      "class": "read"
-    },
-    {
-      "name": "get_project",
-      "class": "read"
-    },
-    {
-      "name": "get_release",
-      "class": "read"
-    },
-    {
-      "name": "get_release_note",
-      "class": "read"
-    },
-    {
-      "name": "get_status_updates",
-      "class": "read"
-    },
-    {
-      "name": "get_team",
-      "class": "read"
-    },
-    {
-      "name": "get_template",
-      "class": "read"
-    },
-    {
-      "name": "get_triage_responsibility",
-      "class": "read"
-    },
-    {
-      "name": "get_user",
-      "class": "read"
-    },
-    {
-      "name": "get_workspace",
-      "class": "read"
-    },
-    {
-      "name": "list_agent_skills",
-      "class": "read"
-    },
-    {
-      "name": "list_comments",
-      "class": "read"
-    },
-    {
-      "name": "list_custom_views",
-      "class": "read"
-    },
-    {
-      "name": "list_cycles",
-      "class": "read"
-    },
-    {
-      "name": "list_diffs",
-      "class": "read"
-    },
-    {
-      "name": "list_documents",
-      "class": "read"
-    },
-    {
-      "name": "list_initiative_labels",
-      "class": "read"
-    },
-    {
-      "name": "list_initiatives",
-      "class": "read"
-    },
-    {
-      "name": "list_issue_labels",
-      "class": "read"
-    },
-    {
-      "name": "list_issue_statuses",
-      "class": "read"
-    },
-    {
-      "name": "list_issues",
-      "class": "read"
-    },
-    {
-      "name": "list_milestones",
-      "class": "read"
-    },
-    {
-      "name": "list_project_labels",
-      "class": "read"
-    },
-    {
-      "name": "list_projects",
-      "class": "read"
-    },
-    {
-      "name": "list_release_notes",
-      "class": "read"
-    },
-    {
-      "name": "list_release_pipelines",
-      "class": "read"
-    },
-    {
-      "name": "list_releases",
-      "class": "read"
-    },
-    {
-      "name": "list_teams",
-      "class": "read"
-    },
-    {
-      "name": "list_templates",
-      "class": "read"
-    },
-    {
-      "name": "list_users",
-      "class": "read"
-    },
-    {
-      "name": "mark_notification",
+      "name": "CreateAutomation",
       "class": "write"
     },
     {
-      "name": "merge_diff",
+      "name": "CreateDocument",
       "class": "write"
     },
     {
-      "name": "prepare_attachment_upload",
+      "name": "CreateDocumentTemplate",
       "class": "write"
     },
     {
-      "name": "prepare_file_upload",
+      "name": "CreateFile",
       "class": "write"
     },
     {
-      "name": "resolve_diff_thread",
+      "name": "CreateInitiative",
       "class": "write"
     },
     {
-      "name": "restore_initiative_label",
+      "name": "CreateInitiativeLabel",
       "class": "write"
     },
     {
-      "name": "restore_issue_label",
-      "class": "write"
-    },
-    {
-      "name": "restore_project_label",
-      "class": "write"
-    },
-    {
-      "name": "retire_initiative_label",
-      "class": "write"
-    },
-    {
-      "name": "retire_issue_label",
-      "class": "write"
-    },
-    {
-      "name": "retire_project_label",
-      "class": "write"
-    },
-    {
-      "name": "save_comment",
+      "name": "CreateInitiativeUpdate",
       "class": "send"
     },
     {
-      "name": "save_diff_comment",
+      "name": "CreateInitiativeView",
+      "class": "write"
+    },
+    {
+      "name": "CreateIssue",
+      "class": "write"
+    },
+    {
+      "name": "CreateIssueLabel",
+      "class": "write"
+    },
+    {
+      "name": "CreateIssueTemplate",
+      "class": "write"
+    },
+    {
+      "name": "CreateIssueView",
+      "class": "write"
+    },
+    {
+      "name": "CreateProject",
+      "class": "write"
+    },
+    {
+      "name": "CreateProjectLabel",
+      "class": "write"
+    },
+    {
+      "name": "CreateProjectMilestone",
+      "class": "write"
+    },
+    {
+      "name": "CreateProjectSlackChannel",
+      "class": "write"
+    },
+    {
+      "name": "CreateProjectTemplate",
+      "class": "write"
+    },
+    {
+      "name": "CreateProjectUpdate",
       "class": "send"
     },
     {
-      "name": "save_document",
+      "name": "CreateProjectView",
       "class": "write"
     },
     {
-      "name": "save_initiative",
+      "name": "CreateTeam",
       "class": "write"
     },
     {
-      "name": "save_initiative_label",
+      "name": "CreateTeamResource",
       "class": "write"
     },
     {
-      "name": "save_issue",
+      "name": "CreateUserSkill",
       "class": "write"
     },
     {
-      "name": "save_issue_label",
+      "name": "CreateWorkspaceResource",
       "class": "write"
     },
     {
-      "name": "save_milestone",
-      "class": "write"
+      "name": "DeleteAttachment",
+      "class": "delete"
     },
     {
-      "name": "save_project",
-      "class": "write"
+      "name": "DeleteAutomation",
+      "class": "delete"
     },
     {
-      "name": "save_project_label",
-      "class": "write"
+      "name": "DeleteComment",
+      "class": "delete"
     },
     {
-      "name": "save_release",
-      "class": "write"
+      "name": "DeleteDocument",
+      "class": "delete"
     },
     {
-      "name": "save_release_note",
-      "class": "write"
+      "name": "DeleteDocumentTemplate",
+      "class": "delete"
     },
     {
-      "name": "save_status_update",
-      "class": "send"
+      "name": "DeleteInitiative",
+      "class": "delete"
     },
     {
-      "name": "search_documentation",
+      "name": "DeleteInitiativeLabel",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteInitiativeUpdate",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteInitiativeUpdateDraft",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteInitiativeView",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteIssue",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteIssueLabel",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteIssueView",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteProject",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteProjectLabel",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteProjectMilestone",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteProjectUpdate",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteProjectUpdateDraft",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteProjectView",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteReviewCriterion",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteTeamResource",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteUserSkill",
+      "class": "delete"
+    },
+    {
+      "name": "DeleteWorkspaceResource",
+      "class": "delete"
+    },
+    {
+      "name": "DescribeEntityTypes",
       "class": "read"
     },
     {
-      "name": "share_issue",
+      "name": "EditAutomation",
+      "class": "write"
+    },
+    {
+      "name": "EditComment",
+      "class": "write"
+    },
+    {
+      "name": "ExtractImages",
+      "class": "read"
+    },
+    {
+      "name": "GetCurrentUser",
+      "class": "read"
+    },
+    {
+      "name": "GetProjectUpdateDraft",
+      "class": "read"
+    },
+    {
+      "name": "GetRiskAssessment",
+      "class": "read"
+    },
+    {
+      "name": "ListAutomationRepositories",
+      "class": "read"
+    },
+    {
+      "name": "ListAutomations",
+      "class": "read"
+    },
+    {
+      "name": "ListCycles",
+      "class": "read"
+    },
+    {
+      "name": "ListDocuments",
+      "class": "read"
+    },
+    {
+      "name": "ListDocumentTemplates",
+      "class": "read"
+    },
+    {
+      "name": "ListEligibleTeamsForSkillSharing",
+      "class": "read"
+    },
+    {
+      "name": "ListInboxNotifications",
+      "class": "read"
+    },
+    {
+      "name": "ListInitiativeLabels",
+      "class": "read"
+    },
+    {
+      "name": "ListInitiativesInView",
+      "class": "read"
+    },
+    {
+      "name": "ListInitiativeUpdates",
+      "class": "read"
+    },
+    {
+      "name": "ListInitiativeViews",
+      "class": "read"
+    },
+    {
+      "name": "ListIssueLabels",
+      "class": "read"
+    },
+    {
+      "name": "ListIssues",
+      "class": "read"
+    },
+    {
+      "name": "ListIssueTemplates",
+      "class": "read"
+    },
+    {
+      "name": "ListIssueViews",
+      "class": "read"
+    },
+    {
+      "name": "ListProjectLabels",
+      "class": "read"
+    },
+    {
+      "name": "ListProjects",
+      "class": "read"
+    },
+    {
+      "name": "ListProjectTemplates",
+      "class": "read"
+    },
+    {
+      "name": "ListProjectUpdates",
+      "class": "read"
+    },
+    {
+      "name": "ListProjectViews",
+      "class": "read"
+    },
+    {
+      "name": "ListReviewCriteria",
+      "class": "read"
+    },
+    {
+      "name": "ListTeamMembers",
+      "class": "read"
+    },
+    {
+      "name": "ListTeamResources",
+      "class": "read"
+    },
+    {
+      "name": "ListTeams",
+      "class": "read"
+    },
+    {
+      "name": "ListUsers",
+      "class": "read"
+    },
+    {
+      "name": "ListUserSkills",
+      "class": "read"
+    },
+    {
+      "name": "ListWorkspaceResources",
+      "class": "read"
+    },
+    {
+      "name": "MergeInitiativeLabels",
+      "class": "write"
+    },
+    {
+      "name": "MergeIssueLabels",
+      "class": "write"
+    },
+    {
+      "name": "MergeProjectLabels",
+      "class": "write"
+    },
+    {
+      "name": "PinDocument",
+      "class": "write"
+    },
+    {
+      "name": "PostComment",
+      "class": "send"
+    },
+    {
+      "name": "PrepareFileUpload",
+      "class": "write"
+    },
+    {
+      "name": "QueryInitiativeActivity",
+      "class": "read"
+    },
+    {
+      "name": "QueryIssueActivity",
+      "class": "read"
+    },
+    {
+      "name": "QueryProjectActivity",
+      "class": "read"
+    },
+    {
+      "name": "ReadFile",
+      "class": "read"
+    },
+    {
+      "name": "ReadSkillGuide",
+      "class": "read"
+    },
+    {
+      "name": "RemoveTeamMember",
+      "class": "write"
+    },
+    {
+      "name": "ReportMissingFeature",
+      "class": "send"
+    },
+    {
+      "name": "RerunPullRequestReview",
+      "class": "send"
+    },
+    {
+      "name": "ResolveComment",
+      "class": "write"
+    },
+    {
+      "name": "RestoreDocument",
+      "class": "write"
+    },
+    {
+      "name": "RestoreInitiative",
+      "class": "write"
+    },
+    {
+      "name": "RestoreInitiativeLabel",
+      "class": "write"
+    },
+    {
+      "name": "RestoreIssue",
+      "class": "write"
+    },
+    {
+      "name": "RestoreIssueLabel",
+      "class": "write"
+    },
+    {
+      "name": "RestoreProject",
+      "class": "write"
+    },
+    {
+      "name": "RestoreProjectLabel",
+      "class": "write"
+    },
+    {
+      "name": "RetireInitiativeLabel",
+      "class": "write"
+    },
+    {
+      "name": "RetireIssueLabel",
+      "class": "write"
+    },
+    {
+      "name": "RetireProjectLabel",
+      "class": "write"
+    },
+    {
+      "name": "RetrieveEntities",
+      "class": "read"
+    },
+    {
+      "name": "RunAutomation",
+      "class": "write"
+    },
+    {
+      "name": "SaveReviewCriterion",
+      "class": "write"
+    },
+    {
+      "name": "SearchDocumentation",
+      "class": "read"
+    },
+    {
+      "name": "SearchEntities",
+      "class": "read"
+    },
+    {
+      "name": "SetReminder",
+      "class": "write"
+    },
+    {
+      "name": "ShareDocument",
       "class": "share"
     },
     {
-      "name": "submit_diff_review",
-      "class": "send"
+      "name": "SuggestDocumentProperties",
+      "class": "read"
     },
     {
-      "name": "unshare_issue",
-      "class": "share"
+      "name": "SuggestIconProperties",
+      "class": "read"
     },
     {
-      "name": "update_diff",
+      "name": "SuggestInitiativeProperties",
+      "class": "read"
+    },
+    {
+      "name": "SuggestIssueProperties",
+      "class": "read"
+    },
+    {
+      "name": "SuggestProjectProperties",
+      "class": "read"
+    },
+    {
+      "name": "UpdateAutomation",
       "class": "write"
     },
     {
-      "name": "whoami",
+      "name": "UpdateCycle",
+      "class": "write"
+    },
+    {
+      "name": "UpdateDocument",
+      "class": "write"
+    },
+    {
+      "name": "UpdateDocumentTemplate",
+      "class": "write"
+    },
+    {
+      "name": "UpdateInboxNotification",
+      "class": "write"
+    },
+    {
+      "name": "UpdateInitiative",
+      "class": "write"
+    },
+    {
+      "name": "UpdateInitiativeLabel",
+      "class": "write"
+    },
+    {
+      "name": "UpdateInitiativeUpdate",
+      "class": "write"
+    },
+    {
+      "name": "UpdateInitiativeView",
+      "class": "write"
+    },
+    {
+      "name": "UpdateIssue",
+      "class": "write"
+    },
+    {
+      "name": "UpdateIssueLabel",
+      "class": "write"
+    },
+    {
+      "name": "UpdateIssueTemplate",
+      "class": "write"
+    },
+    {
+      "name": "UpdateIssueView",
+      "class": "write"
+    },
+    {
+      "name": "UpdateProject",
+      "class": "write"
+    },
+    {
+      "name": "UpdateProjectLabel",
+      "class": "write"
+    },
+    {
+      "name": "UpdateProjectMilestone",
+      "class": "write"
+    },
+    {
+      "name": "UpdateProjectTemplate",
+      "class": "write"
+    },
+    {
+      "name": "UpdateProjectUpdate",
+      "class": "write"
+    },
+    {
+      "name": "UpdateProjectView",
+      "class": "write"
+    },
+    {
+      "name": "UpdatePullRequestReviewFinding",
+      "class": "write"
+    },
+    {
+      "name": "UpdateRiskAssessment",
+      "class": "write"
+    },
+    {
+      "name": "UpdateTeam",
+      "class": "write"
+    },
+    {
+      "name": "UpdateTeamMemberRole",
+      "class": "write"
+    },
+    {
+      "name": "UpdateTeamResource",
+      "class": "write"
+    },
+    {
+      "name": "UpdateUserSkill",
+      "class": "write"
+    },
+    {
+      "name": "UpdateWorkspaceResource",
+      "class": "write"
+    },
+    {
+      "name": "UpsertInitiativeUpdateDraft",
+      "class": "write"
+    },
+    {
+      "name": "UpsertProjectUpdateDraft",
+      "class": "write"
+    },
+    {
+      "name": "ViewImage",
       "class": "read"
     }
   ]

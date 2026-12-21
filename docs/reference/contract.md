@@ -9,8 +9,9 @@ Connecting OpenCode to Linear. An agent finds, reads and cites issues, projects,
 comments, and changes them within the access a person allows. It serves a person who works in Linear and OpenCode, with
 one account alias per Linear workspace, each with its own sign-in.
 
-The plugin adds two reads of its own, the activity feed and the assigned-issues snapshot. Every other read and every
-change is one of Linear's MCP tools, declared and classified here so the access setting decides it.
+The plugin adds five reads of its own: the activity feed, and the assigned-issues, inbox, projects and cycles snapshots.
+It also owns eight actions: seven typed writes, each a preview and a commit, and `revoke`. Every other read and every
+other change is one of Linear's MCP tools, declared and classified here so the access setting decides it.
 
 ## Not for
 

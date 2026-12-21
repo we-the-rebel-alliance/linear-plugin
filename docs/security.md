@@ -31,12 +31,17 @@ query string, a token or a credential.
 
 ## Changes
 
-The plugin has no write of its own, so it has no preview or commit to confirm. Writes are Linear's MCP tools, which
-OpenCode runs under the same access rules and its own permission prompts; the plugin neither proxies nor observes them.
-Under `ask-changes` every Linear change asks first, and under `read-only` every change is denied. The 78 declared tools
-each carry their class, and the `mcp:*` write rule before them covers a tool Linear renames or adds, so an unknown
-Linear tool cannot fall through to OpenCode's base allow. The 78 explicit rows still classify every known tool;
-`mcp:*` only covers a tool they do not name.
+The plugin owns eight actions: seven typed writes, each a preview and a commit, and `revoke`. The preview writes
+nothing and answers the exact change with its cost and whom it reaches; the commit takes only the `planId` the register
+minted, resolves an identifier to a UUID where the live tool needs one, and runs the one Linear tool the plan described.
+The commit's answer is held to the action's declared output, so a preview and a commit are both shown inside the schema
+the person consented to.
+
+Linear's own MCP tools, for everything else, run under the same access rules and OpenCode's own permission prompts; the
+plugin neither proxies nor observes them. Under `ask-changes` every Linear change asks first, and under `read-only`
+every change is denied. The 153 declared Linear tools each carry their class, and the `mcp:*` write rule before them
+covers a tool Linear renames or adds, so an unknown Linear tool cannot fall through to OpenCode's base allow. The 153
+explicit rows still classify every known tool; `mcp:*` only covers a tool they do not name.
 
 ## Reporting
 

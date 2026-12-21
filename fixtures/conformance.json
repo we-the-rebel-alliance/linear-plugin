@@ -51,7 +51,7 @@
                 "external_id": "ENG-103@2026-11-22T08:00:00.000Z",
                 "kind": "issue",
                 "occurred_at": "2026-11-22T08:00:00.000Z",
-                "thread": "linear-issue:issue-103",
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000103",
                 "actors": [
                   {
                     "role": "assignee",
@@ -71,7 +71,7 @@
                   "assigned",
                   "backlog"
                 ],
-                "hash": "sha256:a04876ed191abb1b612550a490f90800c17d16285d7195ea710a6749c315d813"
+                "hash": "sha256:2fc84fb011831817070f3f091f777b4e4d90331ca5036af98010019730e81903"
               },
               {
                 "source": "linear",
@@ -79,7 +79,7 @@
                 "external_id": "ENG-102@2026-11-23T09:30:00.000Z",
                 "kind": "issue",
                 "occurred_at": "2026-11-23T09:30:00.000Z",
-                "thread": "linear-issue:issue-102",
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000102",
                 "actors": [
                   {
                     "role": "assignee",
@@ -100,7 +100,7 @@
                   "completed",
                   "release"
                 ],
-                "hash": "sha256:f0e3ab90bfb5b79688308c07564202f478bf47f2ce99e764b7dd9023422f62be"
+                "hash": "sha256:db11062a339c84ac6ac94dd43a38a047e077aa617ab8dc73c1928ef1d48ce05a"
               },
               {
                 "source": "linear",
@@ -108,22 +108,16 @@
                 "external_id": "notification:n-work-2",
                 "kind": "issue",
                 "occurred_at": "2026-11-23T12:00:00.000Z",
-                "thread": "linear-issue:issue-103",
-                "actors": [
-                  {
-                    "role": "from",
-                    "id": "linear:U-ACME-KAI",
-                    "name": "<redacted:personal>"
-                  }
-                ],
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000103",
+                "actors": [],
                 "title": "ENG-103: Handover",
-                "text": "Notification: issue assigned.\n\nKai assigned you",
+                "text": "Notification: issue assigned.\n\nKai Mensah assigned you",
                 "url": "https://linear.app/acme/issue/ENG-103/handover",
                 "labels": [
                   "notification",
                   "issueAssigned"
                 ],
-                "hash": "sha256:66c5a7a695d9127b32f1798fb3f1177176dfc3482a9a936ed4b946294cac9d42"
+                "hash": "sha256:84f0112fed5647dad80f97be2420a86eeb99d8891589be4cd2aee386119c4a34"
               },
               {
                 "source": "linear",
@@ -131,7 +125,7 @@
                 "external_id": "ENG-101@2026-11-24T10:00:00.000Z",
                 "kind": "issue",
                 "occurred_at": "2026-11-24T10:00:00.000Z",
-                "thread": "linear-issue:issue-101",
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000101",
                 "actors": [
                   {
                     "role": "assignee",
@@ -152,7 +146,7 @@
                   "started",
                   "infra"
                 ],
-                "hash": "sha256:4dda8f8a18847f17f2afe3d58c4a202c5a2a91891590b6752d52ea5157528354"
+                "hash": "sha256:fe9d953b39c57f9405e87e6f9cd1073ad1804d36e707510cd4af0c1ba14f35d2"
               },
               {
                 "source": "linear",
@@ -160,22 +154,16 @@
                 "external_id": "notification:n-work-1",
                 "kind": "issue",
                 "occurred_at": "2026-11-24T11:00:00.000Z",
-                "thread": "linear-issue:issue-101",
-                "actors": [
-                  {
-                    "role": "from",
-                    "id": "linear:U-ACME-KAI",
-                    "name": "<redacted:personal>"
-                  }
-                ],
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000101",
+                "actors": [],
                 "title": "ENG-101: Queue migration",
-                "text": "Notification: issue mention.\n\nKai mentioned you",
+                "text": "Notification: issue mention.\n\nKai Mensah mentioned you",
                 "url": "https://linear.app/acme/issue/ENG-101/queue-migration",
                 "labels": [
                   "notification",
                   "issueMention"
                 ],
-                "hash": "sha256:8b0c5be3b99003e12cfb5a3c28c1ead514debb9ec237a0ea878adac32bce7a3c"
+                "hash": "sha256:aac56d6558ad646a019ecfbdf4602fa3e83b5b31881700398bce99de935020f6"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJzaSI6InBRRkVkXyIsInNuIjoiVDRiSnhLIiwiZiI6MTc5MzQ5MTIwMDAwMH0",
@@ -214,7 +202,7 @@
                 "external_id": "STUDIO-1@2026-11-23T18:00:00.000Z",
                 "kind": "issue",
                 "occurred_at": "2026-11-23T18:00:00.000Z",
-                "thread": "linear-issue:issue-studio-1",
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000201",
                 "actors": [
                   {
                     "role": "assignee",
@@ -234,7 +222,7 @@
                   "assigned",
                   "unstarted"
                 ],
-                "hash": "sha256:2a9e0bee33a88d795694ce735c079f5dbbaafded715cfbab48a35c6f8fdde841"
+                "hash": "sha256:001718a25a5b9a117435296d0975d23702e493969bcca8f14800f56270e659b9"
               },
               {
                 "source": "linear",
@@ -242,22 +230,16 @@
                 "external_id": "notification:n-studio-1",
                 "kind": "issue",
                 "occurred_at": "2026-11-23T19:00:00.000Z",
-                "thread": "linear-issue:issue-studio-1",
-                "actors": [
-                  {
-                    "role": "from",
-                    "id": "linear:U-HOME-ROWAN",
-                    "name": "<redacted:personal>"
-                  }
-                ],
+                "thread": "linear-issue:00000000-0000-4000-8000-000000000201",
+                "actors": [],
                 "title": "STUDIO-1: Weekend plans",
-                "text": "Notification: issue comment.\n\nRowan commented",
+                "text": "Notification: issue comment.\n\nRowan Vale commented",
                 "url": "https://linear.app/studio/issue/STUDIO-1/weekend-plans",
                 "labels": [
                   "notification",
                   "issueComment"
                 ],
-                "hash": "sha256:7757a806744f9d15f98436d207db24a15d94d75034401cbb8f7d67e508c4b1e0"
+                "hash": "sha256:45d315b2b666f218e44c070a68d61ba24fdd8a791fb95e25f3ea75459befbd1d"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6ImFhMzBiMmFjOTdkN2QzMjUiLCJpIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sIm4iOlsxNzk1NDYwNDAwMDAwLCJub3RpZmljYXRpb246bi1zdHVkaW8tMSJdLCJzaSI6IkZTY1hSVSIsInNuIjoiSEhtX3dfIiwiZiI6MTc5MzQ5MTIwMDAwMH0",
@@ -402,12 +384,217 @@
           "trust": "untrusted"
         }
       }
+    },
+    "linear.notifications": {
+      "probe": {
+        "input": {
+          "source": "notifications",
+          "account": "work"
+        },
+        "answer": {
+          "source": "notifications",
+          "account": "work",
+          "owner": {
+            "id": "mailto:<redacted:email>",
+            "label": "Ada Lane (acme)"
+          },
+          "trust": "untrusted"
+        }
+      },
+      "snapshot": {
+        "input": {
+          "source": "notifications",
+          "account": "work"
+        },
+        "answer": {
+          "account": "work",
+          "data": {
+            "unread": null,
+            "items": [
+              {
+                "id": "n-work-1",
+                "title": "ENG-101: Queue migration",
+                "at": "2026-11-24T11:00:00.000Z",
+                "preview": "Kai Mensah mentioned you",
+                "important": true,
+                "url": "https://linear.app/acme/issue/ENG-101/queue-migration"
+              },
+              {
+                "id": "n-work-2",
+                "title": "ENG-103: Handover",
+                "at": "2026-11-23T12:00:00.000Z",
+                "preview": "Kai Mensah assigned you",
+                "important": true,
+                "url": "https://linear.app/acme/issue/ENG-103/handover"
+              }
+            ],
+            "label": "Inbox"
+          },
+          "asOf": "2026-11-25T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      }
+    },
+    "linear.projects": {
+      "probe": {
+        "input": {
+          "source": "projects",
+          "account": "work"
+        },
+        "answer": {
+          "source": "projects",
+          "account": "work",
+          "owner": {
+            "id": "mailto:<redacted:email>",
+            "label": "Ada Lane (acme)"
+          },
+          "trust": "untrusted"
+        }
+      },
+      "snapshot": {
+        "input": {
+          "source": "projects",
+          "account": "work"
+        },
+        "answer": {
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name"
+              },
+              {
+                "key": "status",
+                "label": "Status"
+              },
+              {
+                "key": "progress",
+                "label": "Progress"
+              },
+              {
+                "key": "lead",
+                "label": "Lead"
+              },
+              {
+                "key": "target",
+                "label": "Target"
+              },
+              {
+                "key": "updated_at",
+                "label": "Updated"
+              },
+              {
+                "key": "url",
+                "label": "URL"
+              }
+            ],
+            "rows": [
+              {
+                "name": "<redacted:personal>",
+                "status": "In Progress",
+                "progress": 62,
+                "lead": "Ada Lane",
+                "target": "2027-01-15T00:00:00.000Z",
+                "updated_at": "2026-11-24T12:00:00.000Z",
+                "url": "https://linear.app/acme/project/apollo"
+              },
+              {
+                "name": "<redacted:personal>",
+                "status": "Planned",
+                "progress": 0,
+                "lead": "Kai Mensah",
+                "target": null,
+                "updated_at": "2026-11-20T09:00:00.000Z",
+                "url": "https://linear.app/acme/project/borealis"
+              }
+            ]
+          },
+          "asOf": "2026-11-25T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      }
+    },
+    "linear.cycles": {
+      "probe": {
+        "input": {
+          "source": "cycles",
+          "account": "work"
+        },
+        "answer": {
+          "source": "cycles",
+          "account": "work",
+          "owner": {
+            "id": "mailto:<redacted:email>",
+            "label": "Ada Lane (acme)"
+          },
+          "trust": "untrusted"
+        }
+      },
+      "snapshot": {
+        "input": {
+          "source": "cycles",
+          "account": "work"
+        },
+        "answer": {
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name"
+              },
+              {
+                "key": "number",
+                "label": "Number"
+              },
+              {
+                "key": "team",
+                "label": "Team"
+              },
+              {
+                "key": "starts_at",
+                "label": "Starts"
+              },
+              {
+                "key": "ends_at",
+                "label": "Ends"
+              },
+              {
+                "key": "progress",
+                "label": "Progress"
+              }
+            ],
+            "rows": [
+              {
+                "name": "<redacted:personal>",
+                "number": 4,
+                "team": "Engineering",
+                "starts_at": "2026-11-17T00:00:00.000Z",
+                "ends_at": "2026-12-01T00:00:00.000Z",
+                "progress": 40
+              },
+              {
+                "name": "<redacted:personal>",
+                "number": 3,
+                "team": "Engineering",
+                "starts_at": "2026-11-03T00:00:00.000Z",
+                "ends_at": "2026-11-17T00:00:00.000Z",
+                "progress": 100
+              }
+            ]
+          },
+          "asOf": "2026-11-25T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      }
     }
   },
   "events": {
     "emitted": [
       "account",
-      "status"
+      "status",
+      "changed"
     ],
     "status": {
       "name": "linear",
@@ -460,11 +647,440 @@
           "trust": "untrusted"
         }
       }
+    },
+    {
+      "id": "linear.comment",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-101",
+            "body": "Picking this up on Monday."
+          },
+          "reaches": [
+            {
+              "id": "linear:ENG-101",
+              "label": "the discussion on ENG-101"
+            }
+          ],
+          "changes": [
+            "Comment on the issue ENG-101 as the account's own Linear user.",
+            "Everyone who watches the issue is notified."
+          ],
+          "cost": "Commenting is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-101",
+            "body": "Picking this up on Monday.",
+            "url": "https://linear.app/acme/issue/ENG-101/comment/1"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.issue-create",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "title": "Rotate the queue credentials",
+            "description": "Move the shared key to the vault.",
+            "team": "ENG"
+          },
+          "reaches": [
+            {
+              "id": "linear:team:ENG",
+              "label": "the team ENG"
+            }
+          ],
+          "changes": [
+            "Create an issue titled \"Rotate the queue credentials\" in the team ENG.",
+            "The team's watchers and any subscribers are notified."
+          ],
+          "cost": "Creating an issue is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-110",
+            "url": "https://linear.app/acme/issue/ENG-110"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.issue-update",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-101",
+            "state": "started",
+            "assignee": "a0000000-0000-4000-8000-0000000000a1"
+          },
+          "reaches": [
+            {
+              "id": "linear:ENG-101",
+              "label": "the issue ENG-101"
+            }
+          ],
+          "changes": [
+            "Change the issue ENG-101, its state becomes started, its assignee becomes a0000000-0000-4000-8000-0000000000a1.",
+            "The issue's watchers are notified."
+          ],
+          "cost": "Updating an issue is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-101",
+            "url": "https://linear.app/acme/issue/ENG-101"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.status-update",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-APO-1",
+            "body": "The migration is on track for the target date.",
+            "health": "onTrack"
+          },
+          "reaches": [
+            {
+              "id": "linear:project:P-APO-1",
+              "label": "the project's stakeholders"
+            }
+          ],
+          "changes": [
+            "Publish a status update on the project P-APO-1 with the health onTrack.",
+            "The project's stakeholders see the update immediately."
+          ],
+          "cost": "Publishing a status update is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-APO-1",
+            "health": "onTrack",
+            "url": "https://linear.app/acme/project/P-APO-1/update/1"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.document-save",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "title": "Handover notes",
+            "content": "# Handover\n\nThe queue migration is complete.",
+            "scope": "personal"
+          },
+          "reaches": [
+            {
+              "id": "linear:workspace",
+              "label": "the account's own My documents"
+            }
+          ],
+          "changes": [
+            "Save a document titled \"Handover notes\" in the account's own My documents, visible only to that person."
+          ],
+          "cost": "Saving a document is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "document": "44444444-4444-4444-8444-444444444444",
+            "url": "https://linear.app/acme/document/handover-notes"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.notification-mark",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "notification": "n-work-1",
+            "read": true
+          },
+          "changes": [
+            "Mark the notification n-work-1 as read for the account's own Linear user."
+          ],
+          "cost": "Marking a notification is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "notification": "n-work-1",
+            "read": true
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.issue-share",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-103",
+            "people": [
+              "a0000000-0000-4000-8000-0000000000a1"
+            ]
+          },
+          "reaches": [
+            {
+              "id": "linear:a0000000-0000-4000-8000-0000000000a1",
+              "label": "the person a0000000-0000-4000-8000-0000000000a1"
+            }
+          ],
+          "changes": [
+            "Share the issue ENG-103 with 1 person, as the account's own Linear user.",
+            "Everyone named can open the issue."
+          ],
+          "cost": "Sharing an issue is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-103",
+            "shared": 1,
+            "url": "https://linear.app/acme/issue/ENG-103"
+          },
+          "trust": "untrusted"
+        }
+      }
     }
   ],
+  "grants": {
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAHIDOldl63DgQff+z3dmfV4OoKG0lKGX68W1w558cSrg=\n-----END PUBLIC KEY-----\n",
+    "cases": [
+      {
+        "name": "valid",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfdmFsaWRfMSIsImNmbSI6dHJ1ZX0.s4D0zGU4QeUzB5LnNfThAriq-ya4IMbnZ_bIGEwVG6qfcsstP3Xbk7J3X9TZAv9Ef6Cq_C6xG1U_jdc_a9i0BQ",
+        "input": {
+          "issue": "ENG-103",
+          "people": [
+            "a0000000-0000-4000-8000-0000000000a1"
+          ]
+        },
+        "request": {
+          "act": "linear.issue-share",
+          "actions": {
+            "linear.issue-share": "required"
+          },
+          "audience": "@we-the-rebel-alliance/linear-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "commit_issue_share",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "name": "wrong audience",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJjb21taXRfaXNzdWVfc2hhcmUiLCJhY2NvdW50Ijoid29yayIsInNjb3BlIjp7fSwiYWN0IjoibGluZWFyLmlzc3VlLXNoYXJlIiwiZGlnZXN0Ijoic2hhMjU2OmUxOTczYzJhYzU0ODJjZDVjYzZhYTE5ZGMyZjU2ODg1Mzg3MmRhMjJjMWM5MDhmY2FjYzZlZGIwMGQ1YmQ0ZWEiLCJtYW5pZmVzdCI6InNoYTI1NjphYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImxpbmVhcl93cm9uZ19hdWRfMSIsImNmbSI6dHJ1ZX0.PdtThKGDHagnaUePcnGviYgkNZtvffMVVWJiykJobU-M8W3Uiyjrp18gqlsySEtTElnkjXUqzmTjQuGlBd6xBw",
+        "input": {
+          "issue": "ENG-103",
+          "people": [
+            "a0000000-0000-4000-8000-0000000000a1"
+          ]
+        },
+        "request": {
+          "act": "linear.issue-share",
+          "actions": {
+            "linear.issue-share": "required"
+          },
+          "audience": "@we-the-rebel-alliance/linear-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "commit_issue_share",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_AUDIENCE_MISMATCH"
+        }
+      },
+      {
+        "name": "replayed",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfdmFsaWRfMSIsImNmbSI6dHJ1ZX0.s4D0zGU4QeUzB5LnNfThAriq-ya4IMbnZ_bIGEwVG6qfcsstP3Xbk7J3X9TZAv9Ef6Cq_C6xG1U_jdc_a9i0BQ",
+        "input": {
+          "issue": "ENG-103",
+          "people": [
+            "a0000000-0000-4000-8000-0000000000a1"
+          ]
+        },
+        "request": {
+          "act": "linear.issue-share",
+          "actions": {
+            "linear.issue-share": "required"
+          },
+          "audience": "@we-the-rebel-alliance/linear-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "commit_issue_share",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": [
+            "linear_valid_1"
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_REPLAYED"
+        }
+      },
+      {
+        "name": "expired",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTAwMCwiZXhwIjoxNzk5OTk5MDYwLCJqdGkiOiJsaW5lYXJfZXhwaXJlZF8xIiwiY2ZtIjp0cnVlfQ.VvstV3LuHH2Neso_hDeeA4dO6G-togRppP4qrLnsgX3A-Ric9nEln_UM_l6ukAkXpsHjbuGq3UaikLgGu4XDBw",
+        "input": {
+          "issue": "ENG-103",
+          "people": [
+            "a0000000-0000-4000-8000-0000000000a1"
+          ]
+        },
+        "request": {
+          "act": "linear.issue-share",
+          "actions": {
+            "linear.issue-share": "required"
+          },
+          "audience": "@we-the-rebel-alliance/linear-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "commit_issue_share",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_EXPIRED"
+        }
+      },
+      {
+        "name": "digest mismatch",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjpkZTM4ZTFlNzYzNzE5Y2ZlYTI4NGMxZDU3NzQ1MjQyMWZiYzNhMWFiMDYxZGMyNTJiMjMzZTQ5ZGVhNDk4MTgxIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfZGlnZXN0XzEiLCJjZm0iOnRydWV9.9fdTX3bYloSzGfu0zx_BZQOiyY3nbktZkoPtkRrpEdvJfOKFXE59CXZvW4C_QEDRvQEHp12X7TcXrgmDvWQmBw",
+        "input": {
+          "issue": "ENG-103",
+          "people": [
+            "a0000000-0000-4000-8000-0000000000a1"
+          ]
+        },
+        "request": {
+          "act": "linear.issue-share",
+          "actions": {
+            "linear.issue-share": "required"
+          },
+          "audience": "@we-the-rebel-alliance/linear-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "commit_issue_share",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_DIGEST_MISMATCH"
+        }
+      }
+    ]
+  },
   "rpc": {
     "inputs": {
-      "plan_revoke": {}
+      "plan_revoke": {},
+      "plan_comment": {
+        "issue": "ENG-101",
+        "body": "Picking this up on Monday."
+      },
+      "plan_issue_create": {
+        "title": "Rotate the queue credentials",
+        "description": "Move the shared key to the vault.",
+        "team": "ENG"
+      },
+      "plan_issue_update": {
+        "issue": "ENG-101",
+        "state": "started",
+        "assignee": "a0000000-0000-4000-8000-0000000000a1"
+      },
+      "plan_status_update": {
+        "project": "P-APO-1",
+        "body": "The migration is on track for the target date.",
+        "health": "onTrack"
+      },
+      "plan_document_save": {
+        "title": "Handover notes",
+        "content": "# Handover\n\nThe queue migration is complete.",
+        "scope": "personal"
+      },
+      "plan_notification_mark": {
+        "notification": "n-work-1",
+        "read": true
+      },
+      "plan_issue_share": {
+        "issue": "ENG-103",
+        "people": [
+          "a0000000-0000-4000-8000-0000000000a1"
+        ]
+      }
     }
   }
 }

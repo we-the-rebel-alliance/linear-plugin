@@ -8,7 +8,7 @@ import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { announceStatus } from "../src/handlers/status.ts"
 import { manifest, packageName } from "../src/manifest.ts"
-import { callFor, recordingBus, run, runtimeFor } from "./support/handlers.ts"
+import { callFor, recordingBus, run, runtimeFor, type MethodName } from "./support/handlers.ts"
 
 interface RecordedCase {
   readonly case: string
@@ -30,6 +30,7 @@ interface Fixture {
   }
   readonly sources: Record<string, { readonly cases?: readonly RecordedCase[]; readonly probe?: { readonly input: Readonly<Record<string, unknown>>; readonly answer: unknown }; readonly snapshot?: { readonly input: Readonly<Record<string, unknown>>; readonly answer: unknown } }>
   readonly events: { readonly emitted: readonly string[]; readonly status: unknown }
+  readonly actions: readonly { readonly id: string; readonly preview?: { readonly answer: unknown }; readonly commit?: { readonly answer: unknown } }[]
 }
 
 const fixture = JSON.parse(readFileSync(new URL("../fixtures/conformance.json", import.meta.url), "utf8")) as Fixture
@@ -44,6 +45,14 @@ assert.ok(recorded !== undefined)
 assert.ok(recordedIssues !== undefined)
 const cases = recorded.cases ?? []
 assert.ok(cases.length > 0)
+
+/** The snapshot handlers, by source id, so the loop reads each recorded snapshot through its own handler. */
+const SNAPSHOTS: Readonly<Record<string, { readonly method: MethodName; readonly source: string }>> = {
+  "linear.issues": { method: "issues", source: "linear" },
+  "linear.notifications": { method: "notifications_read", source: "notifications" },
+  "linear.projects": { method: "projects_read", source: "projects" },
+  "linear.cycles": { method: "cycles_read", source: "cycles" },
+}
 
 /**
  * The fixture's answer: the kit's redaction, then the event hash of the redacted event. `redactValue` replaces the
@@ -109,21 +118,44 @@ test("every recorded page is what the handlers answer today, and the consumer's 
   }
 })
 
-test("the recorded probe and snapshot answers are what the handlers answer today", async () => {
-  assert.ok(recorded.probe !== undefined)
-  const probe = withoutAccount(recorded.probe.input)
-  assert.deepEqual(redacted(await run(runtime, "probe", probe.input, probe.account)), recorded.probe.answer)
+test("every recorded probe answer is what the probe handler answers today, named for its own source", async () => {
+  for (const [id, entry] of Object.entries(fixture.sources)) {
+    assert.ok(entry.probe !== undefined, `${id} records no probe answer`)
+    const probe = withoutAccount(entry.probe.input)
+    assert.deepEqual(redacted(await run(runtime, "probe", probe.input, probe.account)), entry.probe.answer, id)
+  }
+})
 
-  assert.ok(recordedIssues.snapshot !== undefined)
-  const snapshot = withoutAccount(recordedIssues.snapshot.input)
-  const answer = await run(runtime, "issues", snapshot.input, snapshot.account)
-  assert.deepEqual(redacted(answer), recordedIssues.snapshot.answer)
-  const accepted = acceptAnswer(issues, snapshot.account, answer)
-  if (!accepted.ok) throw new Error(accepted.failure.message)
+test("every recorded snapshot is what its handler answers today, and the consumer's check accepts it", async () => {
+  for (const [id, handler] of Object.entries(SNAPSHOTS)) {
+    const entry = fixture.sources[id]
+    assert.ok(entry !== undefined, `${id} is not recorded`)
+    assert.ok(entry.snapshot !== undefined, `${id} records no snapshot answer`)
+    const snapshot = withoutAccount(entry.snapshot.input)
+    assert.equal(snapshot.input["source"], handler.source, `${id} was recorded under another source name`)
+    const answer = await run(runtime, handler.method, snapshot.input, snapshot.account)
+    assert.deepEqual(redacted(answer), entry.snapshot.answer, id)
+    const source = findSource(manifest, id)
+    assert.ok(source !== undefined)
+    const accepted = acceptAnswer(source, snapshot.account, answer)
+    if (!accepted.ok) throw new Error(`${id}: ${accepted.failure.message}`)
+  }
 })
 
 test("the recorded status is what the status handler answers today", async () => {
   assert.deepEqual(redacted(await run(runtime, "status", {}), ["events", "status"]), fixture.events.status)
+})
+
+test("every declared action records its preview and its commit, in the shape §8 defines", () => {
+  assert.deepEqual(fixture.actions.map((entry) => entry.id), manifest.actions.map((action) => action.id))
+  for (const entry of fixture.actions) {
+    assert.ok(entry.preview?.answer !== undefined, `${entry.id} records no preview`)
+    assert.ok(entry.commit?.answer !== undefined, `${entry.id} records no commit`)
+    const preview = entry.preview.answer as Record<string, unknown>
+    assert.equal(preview["trust"], "untrusted", `${entry.id}'s preview is not marked untrusted`)
+    assert.ok(Object.hasOwn(preview, "output"), `${entry.id}'s preview carries no output`)
+    for (const key of Object.keys(preview)) assert.ok(["output", "reaches", "changes", "cost", "trust"].includes(key), `${entry.id}'s preview carries ${key}`)
+  }
 })
 
 test("the fixture records exactly the bus events the plugin's call sites emit", async () => {
@@ -139,9 +171,17 @@ test("the fixture records exactly the bus events the plugin's call sites emit", 
   await run(signingIn, "status", {}, "work", callFor("work", { bus: accountBus }))
   const statusBus = recordingBus()
   await announceStatus(statusBus, [])
-  // A read emits nothing; only the account nudge and the setup status are events.
+  // A read emits nothing; only the account nudge, the setup status and a commit's `changed` are events.
   assert.deepEqual(readBus.emitted, [])
-  const emitted = [...new Set([...accountBus.emitted, ...statusBus.emitted].map((entry) => entry.event))]
+  const writeBus = recordingBus()
+  const preview = await run(runtime, "plan_comment", { issue: "ENG-101", body: "Picking this up on Monday." }, "work")
+  await run(runtime, "commit_comment", {}, "work", callFor("work", { bus: writeBus, plan: preview }))
+  // A comment reaches the activity feed and the issues snapshot, so the commit nudges both.
+  assert.deepEqual(
+    writeBus.emitted.map((entry) => entry.data["capability"]),
+    ["linear.activity", "linear.issues"],
+  )
+  const emitted = [...new Set([...accountBus.emitted, ...statusBus.emitted, ...writeBus.emitted].map((entry) => entry.event))]
   assert.deepEqual([...fixture.events.emitted].sort(), emitted.sort())
-  assert.deepEqual(emitted.sort(), ["account", "status"])
+  assert.deepEqual(emitted.sort(), ["account", "changed", "status"])
 })

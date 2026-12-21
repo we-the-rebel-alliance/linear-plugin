@@ -36,7 +36,14 @@ read never list an event before that `since`. Do not share one between accounts:
 
 ## No nudge from a read
 
-`events_list` is a read, and the plugin owns no write, so it emits no bus event: there is no `changed` nudge to
-listen for. An app that follows the source reads `events_list` on its own timer; the cursor still decides what is new,
-so a read that lists nothing advances nothing. The plugin emits `rpc.linear.status` once at setup and
-`rpc.linear.account` when an alias needs a sign-in or fails; both carry state, never Linear content.
+`events_list` is a read, so it emits no bus event. An app that follows the source reads `events_list` on its own
+timer; the cursor still decides what is new, so a read that lists nothing advances nothing.
+
+## The `changed` nudge
+
+A commit is the one thing that emits `rpc.linear.changed`: the typed writes in `capabilities.actions` each nudge the
+sources their `appliesTo` declares, once per source, with `{ capability, account, reason }` and no content. An app
+that holds a source listens for its capability and re-reads that source through the plugin's RPC methods.
+
+The plugin also emits `rpc.linear.status` once at setup and `rpc.linear.account` when an alias needs a sign-in or
+fails; both carry state, never Linear content.

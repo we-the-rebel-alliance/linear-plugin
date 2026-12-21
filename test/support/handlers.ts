@@ -7,6 +7,7 @@
 import { accountName, accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
+import type { ActionItem } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
 import { manifest, packageName, version } from "../../src/manifest.ts"
 import { handlersFor, type HandlerRuntime, type PluginServer } from "../../src/handlers/index.ts"
@@ -24,6 +25,8 @@ interface FakeAccount {
   readonly user: Record<string, unknown>
   readonly issues: readonly Record<string, unknown>[]
   readonly notifications: readonly Record<string, unknown>[]
+  readonly projects: readonly Record<string, unknown>[]
+  readonly cycles: readonly Record<string, unknown>[]
 }
 
 /** An invented credential for the screening test, built from parts so no committed line is itself a credential. */
@@ -31,158 +34,303 @@ const FAKE_KEY = ["sk", "live", "abcdefghijklmnopqrstuvwx"].join("_")
 
 const WORK: FakeAccount = {
   workspace: { id: "ws-acme", urlKey: "acme", name: "Acme" },
-  user: { id: "U-ACME-ADA", name: "Ada Lane", email: "ada@example.test" },
+  user: {
+    id: "U-ACME-ADA",
+    name: "Ada Lane",
+    displayName: "ada.lane",
+    email: "ada@example.test",
+    url: "https://linear.app/acme/profiles/ada.lane",
+    organization: { id: "ws-acme", name: "Acme", slug: "acme", url: "https://linear.app/acme" },
+  },
   issues: [
     {
-      id: "ENG-101",
-      uuid: "issue-101",
+      id: "00000000-0000-4000-8000-000000000101",
+      identifier: "ENG-101",
       title: "Queue migration",
       description: "The queue migration is on for Thursday.",
       url: "https://linear.app/acme/issue/ENG-101/queue-migration",
       updatedAt: "2026-11-24T10:00:00.000Z",
       status: "In Progress",
       statusType: "started",
-      priority: { name: "High" },
-      labels: [{ name: "infra" }],
+      priority: "High",
+      labels: [{ id: "label-infra", name: "infra" }],
       assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
-      assigneeId: "U-ACME-ADA",
-      createdBy: { id: "U-ACME-KAI", name: "Kai Mensah" },
-      createdById: "U-ACME-KAI",
+      creator: { id: "U-ACME-KAI", name: "Kai Mensah" },
     },
     {
-      id: "ENG-102",
-      uuid: "issue-102",
+      id: "00000000-0000-4000-8000-000000000102",
+      identifier: "ENG-102",
       title: "Rehearsal notes",
       description: "Rehearsal passed; watch the lag after the switch.",
       url: "https://linear.app/acme/issue/ENG-102/rehearsal-notes",
       updatedAt: "2026-11-23T09:30:00.000Z",
       status: "Done",
       statusType: "completed",
-      priority: { name: "Low" },
-      labels: [{ name: "release" }],
+      priority: "Low",
+      labels: [{ id: "label-release", name: "release" }],
       assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
-      assigneeId: "U-ACME-ADA",
-      createdBy: { id: "U-ACME-KAI", name: "Kai Mensah" },
-      createdById: "U-ACME-KAI",
+      creator: { id: "U-ACME-KAI", name: "Kai Mensah" },
     },
     {
-      id: "ENG-103",
-      uuid: "issue-103",
+      id: "00000000-0000-4000-8000-000000000103",
+      identifier: "ENG-103",
       title: "Handover",
       description: "No open incidents.",
       url: "https://linear.app/acme/issue/ENG-103/handover",
       updatedAt: "2026-11-22T08:00:00.000Z",
       status: "Backlog",
       statusType: "backlog",
-      priority: { name: "Medium" },
+      priority: "Medium",
       labels: [],
       assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
-      assigneeId: "U-ACME-ADA",
-      createdBy: { id: "U-ACME-ADA", name: "Ada Lane" },
-      createdById: "U-ACME-ADA",
+      creator: { id: "U-ACME-ADA", name: "Ada Lane" },
     },
     {
-      id: "ENG-104",
-      uuid: "issue-104",
+      id: "00000000-0000-4000-8000-000000000104",
+      identifier: "ENG-104",
       title: "A pasted key",
       description: `The debug output held ${FAKE_KEY} and should never be listed.`,
       url: "https://linear.app/acme/issue/ENG-104/a-pasted-key",
       updatedAt: "2026-11-21T07:00:00.000Z",
       status: "Todo",
       statusType: "unstarted",
-      priority: { name: "Urgent" },
+      priority: "Urgent",
       labels: [],
       assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
-      assigneeId: "U-ACME-ADA",
-      createdBy: { id: "U-ACME-ADA", name: "Ada Lane" },
-      createdById: "U-ACME-ADA",
+      creator: { id: "U-ACME-ADA", name: "Ada Lane" },
     },
   ],
   notifications: [
     {
       id: "n-work-1",
       type: "issueMention",
+      category: "mentions",
       createdAt: "2026-11-24T11:00:00.000Z",
-      issue: { id: "uuid-101", identifier: "ENG-101", title: "Queue migration", uuid: "issue-101", url: "https://linear.app/acme/issue/ENG-101/queue-migration" },
-      actor: { id: "U-ACME-KAI", name: "Kai Mensah" },
-      subtitle: "Kai mentioned you",
+      title: "ENG-101: Queue migration",
+      subtitle: "Kai Mensah mentioned you",
+      isUnread: true,
+      isPriority: false,
+      url: "https://linear.app/acme/issue/ENG-101/queue-migration",
+      inboxUrl: "https://linear.app/acme/issue/ENG-101/notification/n-work-1",
+      subject: { id: "00000000-0000-4000-8000-000000000101", type: "Issue", identifier: "ENG-101", title: "Queue migration" },
     },
     {
       id: "n-work-2",
       type: "issueAssigned",
+      category: "assignments",
       createdAt: "2026-11-23T12:00:00.000Z",
-      issue: { id: "uuid-103", identifier: "ENG-103", title: "Handover", uuid: "issue-103", url: "https://linear.app/acme/issue/ENG-103/handover" },
-      actor: { id: "U-ACME-KAI", name: "Kai Mensah" },
-      subtitle: "Kai assigned you",
+      title: "ENG-103: Handover",
+      subtitle: "Kai Mensah assigned you",
+      isUnread: true,
+      isPriority: true,
+      url: "https://linear.app/acme/issue/ENG-103/handover",
+      inboxUrl: "https://linear.app/acme/issue/ENG-103/notification/n-work-2",
+      subject: { id: "00000000-0000-4000-8000-000000000103", type: "Issue", identifier: "ENG-103", title: "Handover" },
+    },
+  ],
+  projects: [
+    {
+      id: "a1000000-0000-4000-8000-0000000000a1",
+      identifier: "P-APO-1",
+      name: "Apollo",
+      status: { id: "status-started", name: "In Progress" },
+      progressRatio: 0.62,
+      lead: { id: "U-ACME-ADA", name: "Ada Lane" },
+      targetDate: "2027-01-15",
+      updatedAt: "2026-11-24T12:00:00.000Z",
+      url: "https://linear.app/acme/project/apollo",
+    },
+    {
+      id: "a1000000-0000-4000-8000-0000000000a2",
+      identifier: "P-BOR-2",
+      name: "Borealis",
+      status: { id: "status-planned", name: "Planned" },
+      progressRatio: 0,
+      lead: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      targetDate: null,
+      updatedAt: "2026-11-20T09:00:00.000Z",
+      url: "https://linear.app/acme/project/borealis",
+    },
+  ],
+  cycles: [
+    {
+      id: "c1000000-0000-4000-8000-0000000000c4",
+      name: "Cycle 4",
+      number: 4,
+      team: { id: "team-eng", name: "Engineering" },
+      startsAt: "2026-11-17T00:00:00.000Z",
+      endsAt: "2026-12-01T00:00:00.000Z",
+      // A live `Cycle.statistics.progress` is a string, not a number.
+      statistics: { issueCount: 10, progress: "0.4" },
+    },
+    {
+      id: "c1000000-0000-4000-8000-0000000000c3",
+      name: "Cycle 3",
+      number: 3,
+      team: { id: "team-eng", name: "Engineering" },
+      startsAt: "2026-11-03T00:00:00.000Z",
+      endsAt: "2026-11-17T00:00:00.000Z",
+      statistics: { issueCount: 8, progress: "100%" },
     },
   ],
 }
 
 const PERSONAL: FakeAccount = {
   workspace: { id: "ws-studio", urlKey: "studio", name: "Studio" },
-  user: { id: "U-HOME-ADA", name: "Ada Lane", email: "ada@personal.example" },
+  user: {
+    id: "U-HOME-ADA",
+    name: "Ada Lane",
+    displayName: "ada",
+    email: "ada@personal.example",
+    url: "https://linear.app/studio/profiles/ada",
+    organization: { id: "ws-studio", name: "Studio", slug: "studio", url: "https://linear.app/studio" },
+  },
   issues: [
     {
-      id: "STUDIO-1",
-      uuid: "issue-studio-1",
+      id: "00000000-0000-4000-8000-000000000201",
+      identifier: "STUDIO-1",
       title: "Weekend plans",
       description: "Are we still walking on Saturday?",
       url: "https://linear.app/studio/issue/STUDIO-1/weekend-plans",
       updatedAt: "2026-11-23T18:00:00.000Z",
       status: "Todo",
       statusType: "unstarted",
-      priority: { name: "No priority" },
+      priority: "No priority",
       labels: [],
       assignee: { id: "U-HOME-ADA", name: "Ada Lane" },
-      assigneeId: "U-HOME-ADA",
-      createdBy: { id: "U-HOME-ADA", name: "Ada Lane" },
-      createdById: "U-HOME-ADA",
+      creator: { id: "U-HOME-ADA", name: "Ada Lane" },
     },
   ],
   notifications: [
     {
       id: "n-studio-1",
       type: "issueComment",
+      category: "commentsAndReplies",
       createdAt: "2026-11-23T19:00:00.000Z",
-      issue: { id: "uuid-studio-1", identifier: "STUDIO-1", title: "Weekend plans", uuid: "issue-studio-1", url: "https://linear.app/studio/issue/STUDIO-1/weekend-plans" },
-      actor: { id: "U-HOME-ROWAN", name: "Rowan Vale" },
-      subtitle: "Rowan commented",
+      title: "STUDIO-1: Weekend plans",
+      subtitle: "Rowan Vale commented",
+      isUnread: true,
+      isPriority: false,
+      url: "https://linear.app/studio/issue/STUDIO-1/weekend-plans",
+      inboxUrl: "https://linear.app/studio/issue/STUDIO-1/notification/n-studio-1",
+      subject: { id: "00000000-0000-4000-8000-000000000201", type: "Issue", identifier: "STUDIO-1", title: "Weekend plans" },
     },
   ],
+  projects: [
+    {
+      id: "a1000000-0000-4000-8000-0000000000b1",
+      identifier: "P-STU-1",
+      name: "Studio warm-up",
+      status: { id: "status-started", name: "In Progress" },
+      progressRatio: 0.25,
+      lead: { id: "U-HOME-ADA", name: "Ada Lane" },
+      targetDate: null,
+      updatedAt: "2026-11-22T10:00:00.000Z",
+      url: "https://linear.app/studio/project/studio-warm-up",
+    },
+  ],
+  cycles: [],
 }
 
 const ACCOUNTS: Readonly<Record<string, FakeAccount>> = { work: WORK, personal: PERSONAL }
 
-/** One page of a newest-first list, by offset cursor, as Linear answers it. */
-function pageSlice(items: readonly Record<string, unknown>[], input: Readonly<Record<string, unknown>>, max: number): { readonly items: readonly Record<string, unknown>[]; readonly hasNextPage: boolean; readonly cursor?: string } {
-  const limit = Math.min(typeof input["limit"] === "number" ? input["limit"] : 50, max)
-  const start = typeof input["cursor"] === "string" ? Number(input["cursor"]) : 0
-  const itemsOnPage = items.slice(start, start + limit)
-  const next = start + itemsOnPage.length
-  return { items: itemsOnPage, hasNextPage: next < items.length, ...(next < items.length ? { cursor: String(next) } : {}) }
-}
+const textField = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined)
 
 /**
- * The fake Linear MCP executor: it answers the tools the provider reads, in the shapes Linear's server answers, and
- * refuses an alias it does not hold the way a server would.
+ * One page of a live list answer, as Linear's tools answer it: the rows under the tool's own key, and `page.hasMore`
+ * with `page.offset` and `page.count` for the next `skip`.
+ */
+function livePage(items: readonly Record<string, unknown>[], input: Readonly<Record<string, unknown>>, max: number): { items: readonly Record<string, unknown>[]; page: Record<string, unknown> } {
+  const limit = Math.min(typeof input["limit"] === "number" ? input["limit"] : 25, max)
+  const offset = typeof input["skip"] === "number" ? input["skip"] : 0
+  const rows = items.slice(offset, offset + limit)
+  return { items: rows, page: { offset, count: rows.length, hasMore: offset + rows.length < items.length } }
+}
+
+/** The live answer for one page: totalCount, page, and the rows under the tool's own key. */
+function listed(key: string, items: readonly Record<string, unknown>[], input: Readonly<Record<string, unknown>>, max: number): Record<string, unknown> {
+  const { items: rows, page } = livePage(items, input, max)
+  return { totalCount: items.length, page, [key]: rows }
+}
+
+/** The live `{ entityName, entities }` answer the fake's `RetrieveEntities` gives. */
+const found = (entities: readonly Record<string, unknown>[]): Record<string, unknown> => ({ entities: entities.map((entity) => ({ entityName: entity["type"], ...entity })) })
+
+/**
+ * The fake Linear MCP executor: it answers the live PascalCase tools the provider calls, in the shapes Linear's own
+ * server answers, and refuses an alias it does not hold the way a server would. Every identifier is invented.
  */
 export const fakeRead: ToolRead = async (account, tool, input) => {
   const held = ACCOUNTS[account]
   if (held === undefined) throw new SourceError({ code: "ACCOUNT_UNKNOWN", what: `${account} is not an account of linear`, next: "Use one of the aliases in the plugin's accounts option." })
-  if (tool === "get_workspace") return held.workspace
-  if (tool === "get_user") return held.user
-  if (tool === "list_issues") {
-    const updatedAt = typeof input["updatedAt"] === "string" ? Date.parse(input["updatedAt"]) : 0
-    const issues = [...held.issues].filter((issue) => Date.parse(String(issue["updatedAt"])) > updatedAt).sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
-    const page = pageSlice(issues, input, 250)
-    return { issues: page.items, hasNextPage: page.hasNextPage, ...(page.cursor === undefined ? {} : { cursor: page.cursor }) }
+  if (tool === "GetCurrentUser") return { user: held.user }
+  if (tool === "ListIssues") {
+    const filter = typeof input["filter"] === "object" && input["filter"] !== null ? (input["filter"] as Record<string, Record<string, unknown>>)["updatedAt"] : undefined
+    const afterValue = filter === undefined ? undefined : (filter["$after"] as string | undefined)
+    // A live `DateBlockFilter` takes a calendar date or a signed duration; the fake reads the calendar date.
+    const floor = afterValue === undefined ? 0 : Date.parse(afterValue.length === 10 ? `${afterValue}T00:00:00.000Z` : afterValue)
+    const issues = [...held.issues]
+      .filter((issue) => Date.parse(String(issue["updatedAt"])) > floor)
+      .sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
+    return listed("issues", issues, input, 50)
   }
-  if (tool === "get_notifications") {
+  if (tool === "ListInboxNotifications") {
     const notifications = [...held.notifications].sort((left, right) => Date.parse(String(right["createdAt"])) - Date.parse(String(left["createdAt"])))
-    const page = pageSlice(notifications, input, 100)
-    return { notifications: page.items, hasNextPage: page.hasNextPage, ...(page.cursor === undefined ? {} : { cursor: page.cursor }) }
+    return listed("notifications", notifications, input, 50)
   }
-  throw new SourceError({ code: "UNAVAILABLE", what: `the fake has no ${tool} tool`, next: "Use one of the tools the provider reads." })
+  if (tool === "ListProjects") {
+    const projects = [...held.projects].sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
+    return listed("projects", projects, input, 50)
+  }
+  if (tool === "ListCycles") {
+    const cycles = [...held.cycles].sort((left, right) => Date.parse(String(right["startsAt"])) - Date.parse(String(left["startsAt"])))
+    return listed("cycles", cycles, input, 50)
+  }
+  if (tool === "RetrieveEntities") {
+    const asked = Array.isArray(input["entities"]) ? (input["entities"] as readonly Record<string, unknown>[]) : []
+    const answered: Record<string, unknown>[] = []
+    for (const entity of asked) {
+      const type = textField(entity["type"])
+      const id = textField(entity["id"])
+      if (type === "Issue") {
+        // A live retrieve takes an identifier such as ENG-101, and answers the issue's UUID.
+        const issue = held.issues.find((entry) => entry["identifier"] === id || entry["id"] === id)
+        if (issue !== undefined) answered.push({ type, id: issue["id"], identifier: issue["identifier"] })
+      } else if (type === "Project") {
+        // A live retrieve takes an identifier such as P-APO-1 or the project's UUID, and answers the UUID.
+        const project = held.projects.find((entry) => entry["id"] === id || entry["identifier"] === id)
+        if (project !== undefined) answered.push({ type, id: project["id"], identifier: project["identifier"] })
+      }
+    }
+    return found(answered)
+  }
+  if (tool === "PostComment") {
+    const target = typeof input["target"] === "object" && input["target"] !== null ? (input["target"] as Record<string, unknown>) : {}
+    const id = textField(target["id"]) ?? "00000000-0000-0000-0000-000000000101"
+    return { id: "11111111-1111-4111-8111-111111111111", issueId: id, url: `https://linear.app/acme/issue/${held.issues.find((issue) => issue["id"] === id)?.["identifier"] ?? id}/comment/1` }
+  }
+  if (tool === "CreateIssue") {
+    return { id: "22222222-2222-4222-8222-222222222222", identifier: "ENG-110", url: "https://linear.app/acme/issue/ENG-110" }
+  }
+  if (tool === "UpdateIssue") {
+    const issue = typeof input["issue"] === "object" && input["issue"] !== null ? (input["issue"] as Record<string, unknown>) : {}
+    const id = textField(issue["id"]) ?? "00000000-0000-0000-0000-000000000101"
+    const identifier = held.issues.find((entry) => entry["id"] === id)?.["identifier"] ?? "ENG-101"
+    return { id, identifier, url: `https://linear.app/acme/issue/${identifier}` }
+  }
+  if (tool === "CreateProjectUpdate") {
+    const projectId = textField(input["projectId"]) ?? "a1000000-0000-4000-8000-0000000000a1"
+    const identifier = held.projects.find((entry) => entry["id"] === projectId)?.["identifier"] ?? "P-APO-1"
+    return { id: "33333333-3333-4333-8333-333333333333", url: `https://linear.app/acme/project/${identifier}/update/1` }
+  }
+  if (tool === "CreateDocument") {
+    return { id: "44444444-4444-4444-8444-444444444444", url: "https://linear.app/acme/document/handover-notes" }
+  }
+  if (tool === "UpdateInboxNotification") {
+    const notification = typeof input["notification"] === "object" && input["notification"] !== null ? (input["notification"] as Record<string, unknown>) : {}
+    return { id: textField(notification["id"]) ?? "n-work-1" }
+  }
+  throw new SourceError({ code: "UNAVAILABLE", what: `the fake has no ${tool} tool`, next: "Use one of the live tools the provider calls." })
 }
 
 /** A runtime with the real manifest, the real provider and a fake MCP executor. */
@@ -242,10 +390,13 @@ export function callFor(account: string, options: { readonly bus?: Bus; readonly
   }
 }
 
+/** Every handler the table holds, by name, so a test or the recorder names one without a hand-kept union. */
+export type MethodName = keyof ReturnType<typeof handlersFor>
+
 /** Run one handler with an account and the input `register` would pass. */
 export async function run(
   runtime: HandlerRuntime,
-  method: "status" | "accounts_list" | "probe" | "events_list" | "issues" | "plan_revoke" | "revoke",
+  method: MethodName,
   input: Readonly<Record<string, unknown>>,
   account = "work",
   call = callFor(account),
@@ -253,6 +404,36 @@ export async function run(
   const handler = handlersFor(runtime)[method]
   if (handler === undefined) throw new Error(`the handler table has no ${method}`)
   return handler.run(input, call)
+}
+
+/** One action's recorded preview and commit, in the fixture's shape. */
+export interface ActionRecording {
+  readonly id: string
+  readonly preview: { readonly answer: unknown }
+  readonly commit: { readonly answer: unknown }
+}
+
+/** Plan and commit one action as a person would, so the fixture records both answers. */
+export async function recordAction(runtime: HandlerRuntime, action: ActionItem, input: Readonly<Record<string, unknown>>, account = "work"): Promise<ActionRecording> {
+  const handlers = handlersFor(runtime)
+  const previewHandler = handlers[action.preview]
+  const commitHandler = handlers[action.commit]
+  if (previewHandler === undefined || commitHandler === undefined) throw new Error(`no plan or commit handler for ${action.id}`)
+  const preview = (await previewHandler.run(input, callFor(account))) as Record<string, unknown>
+  const commit = await commitHandler.run({}, { ...callFor(account), plan: preview })
+  return {
+    id: action.id,
+    preview: {
+      answer: {
+        output: preview["output"],
+        ...(preview["reaches"] === undefined ? {} : { reaches: preview["reaches"] }),
+        ...(preview["changes"] === undefined ? {} : { changes: preview["changes"] }),
+        ...(preview["cost"] === undefined ? {} : { cost: preview["cost"] }),
+        trust: preview["trust"],
+      },
+    },
+    commit: { answer: commit },
+  }
 }
 
 /** The `ToolCall` a provider receives, from a handler's call. */

@@ -38,43 +38,60 @@ export const SOURCE = "linear"
 /** The most bytes one events page may take: the source's declared `maxBytes`. */
 const PAGE_BYTES = 900_000
 
-/** The most bytes one issues snapshot may take: the source's declared `maxBytes`. */
-const ISSUES_BYTES = 65_536
+/** The most bytes one snapshot answer may take, its whole envelope counted: every source's declared `maxBytes`. */
+const SNAPSHOT_BYTES = 65_536
+
+/** Inbox rows the contract's `inbox` output carries at most, and the notifications one read asks for. */
+const INBOX_ITEMS = 30
+const NOTIFICATION_SNAPSHOT_LIMIT = 30
+
+/** Table rows the contract's `table` output carries at most, and characters in one cell. */
+const TABLE_ROWS = 500
+const CELL_MAX = 200
 
 /** How far before a cursor this plugin reads again, so a write Linear shows late is still listed once. */
 const LOOKBACK_MS = 120_000
 
-/** Issues per `list_issues` page, Linear's maximum, and the pages one call reads. */
-const ISSUE_PAGE = 250
-const ISSUE_PAGES = 4
-
-/** Notifications per `get_notifications` page, and the pages one call reads. */
-const NOTIFICATION_PAGE = 100
-const NOTIFICATION_PAGES = 5
+/** Items per page, Linear's live maximum for each list tool, and the pages one read walks. */
+const ISSUE_PAGE = 50
+const ISSUE_PAGES = 20
+const NOTIFICATION_PAGE = 50
+const NOTIFICATION_PAGES = 10
 
 /** The most external ids a cursor keeps hashes for, each six base64url characters. */
 const SEEN_MAX = 24
 
-/** The issues `list_issues` answer needs, and nothing more. */
-const ISSUE_FIELDS = [
-  "id",
-  "uuid",
-  "title",
-  "description",
-  "url",
-  "updatedAt",
-  "status",
-  "statusType",
-  "priority",
-  "labels",
-  "assignee",
-  "assigneeId",
-  "createdBy",
-  "createdById",
-]
+/** The tool names this plugin calls, each as Linear's MCP server lists it. One place for a rename. */
+const TOOLS = {
+  user: "GetCurrentUser",
+  issues: "ListIssues",
+  notifications: "ListInboxNotifications",
+  projects: "ListProjects",
+  cycles: "ListCycles",
+  retrieve: "RetrieveEntities",
+  search: "SearchEntities",
+  comment: "PostComment",
+  createIssue: "CreateIssue",
+  updateIssue: "UpdateIssue",
+  projectUpdate: "CreateProjectUpdate",
+  createDocument: "CreateDocument",
+  markNotification: "UpdateInboxNotification",
+} as const
 
-/** The fields the issues snapshot reads: the table's columns and the state that decides `done`. */
-const LIST_FIELDS = ["id", "title", "status", "statusType", "priority", "url", "updatedAt"]
+/** The issue fields every read asks for, and nothing more: Linear rejects a field its entity does not hold. */
+const ISSUE_FIELDS = ["id", "identifier", "title", "description", "url", "updatedAt", "status", "statusType", "priority", "labels", "assignee", "creator"] as const
+
+/** The fields the issues snapshot reads: the list's row and the state that decides `done`. */
+const LIST_FIELDS = ["id", "identifier", "title", "status", "statusType", "priority", "url", "updatedAt"] as const
+
+/** The notification fields the inbox and the activity feed read. */
+const NOTIFICATION_FIELDS = ["id", "createdAt", "url", "inboxUrl", "type", "category", "title", "subtitle", "isUnread", "isPriority", "subject"] as const
+
+/** The project fields the projects table reads. */
+const PROJECT_FIELDS = ["id", "name", "status", "progressRatio", "lead", "targetDate", "updatedAt", "url"] as const
+
+/** The cycle fields the cycles table reads. */
+const CYCLE_FIELDS = ["id", "name", "number", "startsAt", "endsAt", "statistics", "team"] as const
 
 /** What a handler passes to the provider: the calling tool's context, as OpenCode gave it. */
 export interface ToolCall {
@@ -86,7 +103,7 @@ export interface ToolCall {
   progress(update?: Readonly<Record<string, unknown>>): Promise<void>
 }
 
-/** One host tool the provider may run, such as `linear-work_list_issues`. */
+/** One host tool the provider may run, such as `linear-work_ListIssues`. */
 export interface ToolEntry {
   readonly id: string
   execute(input: unknown, context: unknown): Promise<{
@@ -103,6 +120,9 @@ interface ToolSource {
 /** One MCP read for one account: the tool's name without a server prefix, its input and the answer. */
 export type ToolRead = (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: ToolCall) => Promise<unknown>
 
+/** A select map, as Linear's live tools take one: every key is a field it returns. */
+const selectOf = (fields: readonly string[]): Readonly<Record<string, boolean>> => Object.fromEntries(fields.map((field) => [field, true]))
+
 const record = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined)
 
@@ -115,6 +135,12 @@ const time = (value: unknown): number | undefined => {
   const parsed = typeof value === "string" ? Date.parse(value) : Number.NaN
   return Number.isFinite(parsed) ? parsed : undefined
 }
+
+/** A millisecond time as the calendar date a live `DateBlockFilter` takes, in UTC: `2026-11-01`. */
+const calendarDate = (at: number): string => new Date(Math.max(0, at)).toISOString().slice(0, 10)
+
+/** A millisecond time as the ISO date-time, ending in Z, that `cutoffAt` takes; the floor is whole milliseconds. */
+const cutoffAt = (at: number): string => new Date(Math.max(0, Math.floor(at))).toISOString()
 
 /** Linear answered in a shape this provider does not read: what happened, and the next step. */
 const unreadable = (tool: string, method: string) =>
@@ -187,6 +213,57 @@ export interface LinearAccountInfo {
   readonly workspace?: string
 }
 
+/** The contract's snapshot envelope around one `data` value. */
+export interface Snapshot<T> {
+  readonly account: string
+  readonly data: T
+  readonly asOf: string
+  readonly trust: "untrusted"
+}
+
+/** One column of the contract's `table` output. */
+export interface TableColumn {
+  readonly key: string
+  readonly label: string
+}
+
+/** A cell the contract's `table` output allows. */
+export type TableCell = string | number | boolean | null
+
+/** What the contract's `table` output carries. */
+export interface Table {
+  readonly columns: readonly TableColumn[]
+  readonly rows: readonly Readonly<Record<string, TableCell>>[]
+}
+
+/** One row of the contract's `inbox` output. */
+export interface InboxItem {
+  readonly id: string
+  readonly title: string
+  readonly at: string
+  readonly from?: string
+  readonly preview?: string
+  readonly important?: boolean
+  readonly url?: string
+}
+
+/** What the contract's `inbox` output carries. */
+export interface Inbox {
+  readonly unread: number | null
+  readonly items: readonly InboxItem[]
+  readonly label?: string
+}
+
+/** One write's answer, before a handler names its action's output shape. */
+export interface WriteAnswer {
+  /** The identifier Linear answered, such as `ENG-101`, or one it echoed. */
+  readonly id: string
+  /** Linear's own address for what was saved, when its answer carries one. */
+  readonly url?: string
+  /** A second identifier, such as a comment's id inside its issue. */
+  readonly detail?: string
+}
+
 /** What the plugin asks its provider for. Handlers never touch a tool, a URL or a credential. */
 export interface Provider {
   /** `accounts_list`: the signed-in user and workspace details for one account. */
@@ -197,6 +274,32 @@ export interface Provider {
   page(input: { readonly account: string; readonly request: EventsListRequest; readonly now: number; readonly call: ToolCall }): Promise<EventsListResult>
   /** `issues`: one account's assigned issues as the contract's `list` output. */
   issues(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<IssuesSnapshot>
+  /** `notifications_read`: one account's unread-first inbox as the contract's `inbox` output. */
+  notifications(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Inbox>>
+  /** `projects_read`: one account's active projects as the contract's `table` output. */
+  projects(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
+  /** `cycles_read`: one account's cycles as the contract's `table` output. */
+  cycles(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
+  /** The writes the plugin's own actions commit, each through the account's Linear MCP tool. */
+  readonly write: ProviderWrites
+}
+
+/** The writes one account may make, each mapped from a checked plan to Linear's own live tool. */
+export interface ProviderWrites {
+  /** `PostComment` on one issue, naming the issue as the person gave it. */
+  saveComment(account: string, input: { readonly issue: string; readonly body: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `CreateIssue`, with the live tool's own `title`, `description` and `team`. */
+  createIssue(account: string, input: Readonly<Record<string, unknown>>, call: ToolCall): Promise<WriteAnswer>
+  /** `UpdateIssue`, with the live tool's `issue`, `title`, `state` and `assignee`. */
+  updateIssue(account: string, input: Readonly<Record<string, unknown>> & { readonly issue: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `CreateProjectUpdate`, with the live tool's `projectId`, `body` and `health`. */
+  saveStatusUpdate(account: string, input: Readonly<Record<string, unknown>> & { readonly projectId: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `CreateDocument`, with the live tool's `title`, `content` and `personal` or `workspace`. */
+  saveDocument(account: string, input: Readonly<Record<string, unknown>>, call: ToolCall): Promise<WriteAnswer>
+  /** `UpdateInboxNotification`, with the live tool's `notification` and `isRead`. */
+  markNotification(account: string, input: { readonly id: string; readonly read: boolean }, call: ToolCall): Promise<WriteAnswer>
+  /** `UpdateIssue` with `sharedWith`, adding the people named as UUIDs. */
+  shareIssue(account: string, input: { readonly issue: string; readonly userIds: readonly string[] }, call: ToolCall): Promise<WriteAnswer>
 }
 
 /** The `issues` snapshot's answer: the contract's snapshot envelope around a `list`. */
@@ -260,7 +363,8 @@ const names = (value: unknown): string[] => (Array.isArray(value) ? value.flatMa
 /** One issue as a contract event, at its update time, or undefined for an entry without an identifier or a time. */
 function issueChange(account: string, item: unknown): Change | undefined {
   const data = record(item)
-  const identifier = text(data["id"])
+  // A live issue names its human identifier in `identifier` and its UUID in `id`; a legacy answer used its id alone.
+  const identifier = text(data["identifier"]) ?? text(data["id"])
   const updated = time(data["updatedAt"])
   if (identifier === undefined || updated === undefined) return undefined
   const state = text(data["status"]) ?? text(record(data["status"])["name"])
@@ -274,8 +378,8 @@ function issueChange(account: string, item: unknown): Change | undefined {
     external_id: external,
     kind: "issue",
     occurred_at: updated,
-    thread: `linear-issue:${text(data["uuid"]) ?? identifier}`,
-    actors: [...actorsFor("assignee", person(data["assignee"], data["assigneeId"])), ...actorsFor("creator", person(data["createdBy"], data["createdById"]))],
+    thread: `linear-issue:${text(data["uuid"]) ?? text(data["id"]) ?? identifier}`,
+    actors: [...actorsFor("assignee", person(data["assignee"], data["assigneeId"])), ...actorsFor("creator", person(data["creator"] ?? data["createdBy"], data["createdById"]))],
     title: title === "" ? identifier : `${identifier}: ${title}`,
     text: [facts === "" ? undefined : `${facts}.`, text(data["description"])].filter((part): part is string => part !== undefined).join("\n\n"),
     url: text(data["url"]) ?? null,
@@ -290,38 +394,51 @@ function notificationChange(account: string, item: unknown): Change | undefined 
   const id = text(data["id"])
   const created = time(data["createdAt"])
   if (id === undefined || created === undefined) return undefined
-  const issue = record(data["issue"])
-  const identifier = text(issue["identifier"]) ?? text(data["issueIdentifier"])
+  // A live notification names its issue `subject`; a legacy answer nested it under `issue`.
+  const subject = record(data["subject"] ?? data["issue"])
+  const identifier = text(subject["identifier"]) ?? text(data["issueIdentifier"])
   const type = text(data["type"])
   const what = type?.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase()
   const external = `notification:${id}`
-  const issueTitle = text(issue["title"])
-  const title = identifier !== undefined ? (issueTitle === undefined ? identifier : `${identifier}: ${issueTitle}`) : (text(data["title"]) ?? what ?? "Linear notification")
+  const subjectTitle = text(subject["title"])
+  const title = identifier !== undefined ? (subjectTitle === undefined ? identifier : `${identifier}: ${subjectTitle}`) : (text(data["title"]) ?? what ?? "Linear notification")
   const event = makeEvent({
     source: SOURCE,
     account,
     external_id: external,
     kind: "issue",
     occurred_at: created,
-    thread: identifier === undefined ? null : `linear-issue:${text(issue["uuid"]) ?? text(issue["id"]) ?? identifier}`,
-    actors: actorsFor("from", person(data["actor"], data["actorId"])),
+    thread: identifier === undefined ? null : `linear-issue:${text(subject["uuid"]) ?? text(subject["id"]) ?? identifier}`,
+    // A live notification names no actor field: its `subtitle` says who acted, and no identity is claimed from prose.
+    actors: [],
     title,
     text: [what === undefined ? undefined : `Notification: ${what}.`, text(data["subtitle"]), text(data["body"]) ?? text(record(data["comment"])["body"])].filter((part): part is string => part !== undefined).join("\n\n"),
-    url: text(issue["url"]) ?? text(data["url"]) ?? null,
+    url: text(subject["url"]) ?? text(data["url"]) ?? null,
     labels: ["notification", ...names([type]), ...(identifier === undefined ? ["event"] : [])],
   })
   return { feed: "notifications", pos: { t: created, k: external }, event }
 }
 
-/** The items a Linear list answer holds, or `UNAVAILABLE` when the answer is not one. */
-function itemsOf(answer: unknown, key: string, tool: string): { items: readonly unknown[]; next?: string } {
+/**
+ * One page of a live list answer, as `ListIssues`, `ListInboxNotifications`, `ListProjects` and `ListCycles` answer it:
+ * the rows under the tool's own key, and `page.offset` with `page.count` (or `totalCount`) for the next `skip`.
+ *
+ * `page.hasMore` is not on every answer: a live `ListIssues` and `ListProjects` page states `totalCount` and the page's
+ * `offset` and `count` instead. A page that omits `hasMore` is walked while `offset + count` is short of the total.
+ */
+function listOf(answer: unknown, key: string, tool: string): { items: readonly unknown[]; skip?: number } {
   const data = record(answer)
   const items = Array.isArray(answer) ? answer : data[key]
   if (!Array.isArray(items)) throw unreadable(tool, "the read")
-  const more = data["hasNextPage"] === true
-  const next = text(data["cursor"]) ?? text(data["endCursor"])
-  if (more && next === undefined) throw unreadable(tool, "the read")
-  return { items, ...(more && next !== undefined ? { next } : {}) }
+  const page = record(data["page"])
+  const offset = typeof page["offset"] === "number" ? page["offset"] : 0
+  const count = typeof page["count"] === "number" ? page["count"] : items.length
+  const total = typeof data["totalCount"] === "number" ? data["totalCount"] : undefined
+  const more = page["hasMore"] === true || (page["hasMore"] === undefined && total !== undefined && offset + count < total)
+  if (!more) return { items }
+  // A page that says there is more and returns nothing cannot be walked: asking again would repeat it.
+  if (count === 0) return { items }
+  return { items, skip: offset + count }
 }
 
 /** Reads a feed newest first for at most `pages` pages, and cuts at the oldest time it read when Linear holds more. */
@@ -329,23 +446,23 @@ async function walk(
   tool: string,
   pages: number,
   since: number,
-  page: (cursor: string | undefined) => Promise<{ items: readonly unknown[]; next?: string }>,
+  page: (skip: number | undefined) => Promise<{ items: readonly unknown[]; skip?: number }>,
   change: (item: unknown) => Change | undefined,
 ): Promise<FeedRead> {
   const changes: Change[] = []
-  let cursor: string | undefined
+  let skip: number | undefined
   let oldest = Number.POSITIVE_INFINITY
   for (let index = 0; index < pages; index++) {
-    const answer = await page(cursor)
+    const answer = await page(skip)
     for (const item of answer.items) {
       const found = change(item)
       if (found === undefined) throw unreadable(tool, "the read")
       changes.push(found)
       oldest = Math.min(oldest, found.pos.t)
     }
-    if (answer.next === undefined || oldest < since) return { changes }
+    if (answer.skip === undefined || oldest < since) return { changes }
     if (index === pages - 1) return { changes, cut: oldest }
-    cursor = answer.next
+    skip = answer.skip
   }
   return { changes }
 }
@@ -353,27 +470,30 @@ async function walk(
 /** Every change to an issue assigned to the person after `since`, archived issues included. */
 function readIssues(read: ToolRead, account: string, since: number, call: ToolCall): Promise<FeedRead> {
   return walk(
-    "list_issues",
+    TOOLS.issues,
     ISSUE_PAGES,
     since,
-    async (cursor) =>
-      itemsOf(
+    async (skip) =>
+      listOf(
         await read(
           account,
-          "list_issues",
+          TOOLS.issues,
           {
-            assignee: "me",
+            view: { type: "All" },
+            // A live filter takes a calendar date or a signed duration, never an ISO date-time, and `current` is the
+            // signed-in user rather than a literal string.
+            filter: { assignee: { $is: "current" }, updatedAt: { $after: calendarDate(since) } },
             orderBy: "updatedAt",
-            updatedAt: new Date(Math.max(0, since)).toISOString(),
-            includeArchived: true,
+            orderDirection: "DESC",
+            archiveMode: "all",
             limit: ISSUE_PAGE,
-            fields: ISSUE_FIELDS,
-            ...(cursor === undefined ? {} : { cursor }),
+            select: selectOf(ISSUE_FIELDS),
+            ...(skip === undefined ? {} : { skip }),
           },
           call,
         ),
         "issues",
-        "list_issues",
+        TOOLS.issues,
       ),
     (item) => issueChange(account, item),
   )
@@ -382,10 +502,21 @@ function readIssues(read: ToolRead, account: string, since: number, call: ToolCa
 /** Every notification after `since`, oldest first; Linear lists them newest first. */
 function readNotifications(read: ToolRead, account: string, since: number, call: ToolCall): Promise<FeedRead> {
   return walk(
-    "get_notifications",
+    TOOLS.notifications,
     NOTIFICATION_PAGES,
     since,
-    async (cursor) => itemsOf(await read(account, "get_notifications", { limit: NOTIFICATION_PAGE, ...(cursor === undefined ? {} : { cursor }) }, call), "notifications", "get_notifications"),
+    async (skip) =>
+      listOf(
+        await read(
+          account,
+          TOOLS.notifications,
+          // `cutoffAt` is an ISO date-time ending in Z, which a calendar date is not: the day it names is the floor.
+          { cutoffAt: cutoffAt(since), limit: NOTIFICATION_PAGE, select: selectOf(NOTIFICATION_FIELDS), ...(skip === undefined ? {} : { skip }) },
+          call,
+        ),
+        "notifications",
+        TOOLS.notifications,
+      ),
     (item) => notificationChange(account, item),
   )
 }
@@ -421,23 +552,25 @@ function unwrap(answer: unknown, keys: readonly string[]): Record<string, unknow
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/
 
 /**
- * Who is signed in, from `get_workspace` and `get_user` "me": the owner, with the workspace's name in the label.
- * `get_workspace`'s id is required even though only the label states the workspace: a sign-in that cannot name its
- * workspace is not one this plugin can cite.
+ * Who is signed in, from `GetCurrentUser`: the owner, with the workspace's slug in the label. The answer carries the
+ * user under `user`, the workspace under `user.organization`, and the teams the person belongs to under `user.teams`.
+ * An email is required because the owner id is a `mailto:` address, and one is what a consumer can name.
  */
 async function accountDetails(read: ToolRead, account: string, call: ToolCall): Promise<LinearAccountInfo & { readonly display: string }> {
-  const workspaceData = unwrap(await read(account, "get_workspace", {}, call), ["workspace", "organization"])
-  const id = text(workspaceData["id"])
-  if (id === undefined) throw unreadable("get_workspace", "probe")
-  const fromUrl = /^https:\/\/linear\.app\/([A-Za-z0-9_-]+)\/?$/.exec(text(workspaceData["url"]) ?? "")?.[1]
-  const display = text(workspaceData["urlKey"]) ?? fromUrl ?? text(workspaceData["name"]) ?? id
-  const workspace = text(workspaceData["name"]) ?? display
-  const user = unwrap(await read(account, "get_user", { query: "me" }, call), ["user", "viewer"])
-  const email = text(user["email"])?.toLowerCase()
+  const user = unwrap(
+    await read(account, TOOLS.user, { select: { id: true, name: true, displayName: true, email: true, url: true, organization: true, teams: true } }, call),
+    ["user", "viewer"],
+  )
   const userId = text(user["id"])
-  if (email === undefined || !EMAIL.test(email) || userId === undefined) throw unreadable("get_user", "probe")
+  const email = text(user["email"])?.toLowerCase()
+  if (user["id"] === undefined || !EMAIL.test(email ?? "")) throw unreadable(TOOLS.user, "probe")
+  const organization = record(user["organization"])
+  const fromUrl = /^https:\/\/linear\.app\/([A-Za-z0-9_-]+)\/?$/.exec(text(organization["url"]) ?? "")?.[1]
+  const display = text(organization["slug"]) ?? fromUrl ?? text(organization["name"]) ?? text(user["url"]) ?? "linear"
+  const workspace = text(organization["name"]) ?? display
   const rawName = text(user["name"]) ?? text(user["displayName"])
   const name = rawName === undefined ? undefined : rawName.replace(/\s+/g, " ")
+  if (userId === undefined || email === undefined) throw unreadable(TOOLS.user, "probe")
   return {
     userId,
     ...(name === undefined ? {} : { name }),
@@ -446,7 +579,6 @@ async function accountDetails(read: ToolRead, account: string, call: ToolCall): 
     display,
   }
 }
-
 async function identity(read: ToolRead, account: string, call: ToolCall): Promise<Owner> {
   const details = await accountDetails(read, account, call)
   const label = details.name ?? details.email ?? details.userId
@@ -456,7 +588,8 @@ async function identity(read: ToolRead, account: string, call: ToolCall): Promis
 /** The `list` output's row for one issue, or undefined when the entry says nothing a table can show. */
 function listItem(item: unknown): IssueItem | undefined {
   const data = record(item)
-  const identifier = text(data["id"])
+  // A live issue names its human identifier in `identifier`; a legacy answer used its id alone.
+  const identifier = text(data["identifier"]) ?? text(data["id"])
   const title = text(data["title"])
   if (identifier === undefined || title === undefined) return undefined
   const id = printable(identifier).slice(0, 128)
@@ -468,6 +601,269 @@ function listItem(item: unknown): IssueItem | undefined {
   const type = text(data["statusType"])
   const done = type === "completed" || type === "canceled" || /^(done|canceled|cancelled|completed)$/i.test(note ?? "")
   return { id, text: body, ...(note === undefined || note === "" ? {} : { note }), ...(done ? { done: true as const } : {}) }
+}
+
+/** A table cell: printable text without its line breaks, cut to the contract's cell limit; empty becomes null. */
+function tableCell(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  const cell = printable(value).replace(/\s+/g, " ").trim()
+  if (cell === "" || secretKinds(cell).length > 0) return null
+  return clamp(cell, CELL_MAX)
+}
+
+/**
+ * A text cut to `limit` characters. Text within the limit is returned unchanged; longer text is cut at `limit - 3` and
+ * marked with `...`, so the whole string is exactly `limit` characters and a person can see it was shortened.
+ */
+function clamp(value: string, limit: number): string {
+  return value.length <= limit ? value : `${value.slice(0, limit - 3)}...`
+}
+
+/** A timestamp cell, or null when the value is not one. */
+const timeCell = (value: unknown): string | null => (time(value) === undefined ? null : new Date(time(value) as number).toISOString())
+
+/** A number cell, or null when the value is not a finite number. */
+const numberCell = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null)
+
+/**
+ * An https URL the contract's outputs accept, or null. A URL from a provider is data a page will link to, so it is
+ * parsed rather than trusted: only `https`, never longer than 2048 characters, and dropped when it holds a credential.
+ */
+function httpsCell(value: unknown): string | null {
+  const raw = text(value)
+  if (raw === undefined || raw.length > 2048 || secretKinds(raw).length > 0) return null
+  try {
+    const url = new URL(raw)
+    return url.protocol === "https:" ? raw : null
+  } catch {
+    return null
+  }
+}
+
+/** The projects table's columns, in the order a row is built. */
+const PROJECT_COLUMNS: readonly TableColumn[] = [
+  { key: "name", label: "Name" },
+  { key: "status", label: "Status" },
+  { key: "progress", label: "Progress" },
+  { key: "lead", label: "Lead" },
+  { key: "target", label: "Target" },
+  { key: "updated_at", label: "Updated" },
+  { key: "url", label: "URL" },
+]
+
+/** The cycles table's columns, in the order a row is built. */
+const CYCLE_COLUMNS: readonly TableColumn[] = [
+  { key: "name", label: "Name" },
+  { key: "number", label: "Number" },
+  { key: "team", label: "Team" },
+  { key: "starts_at", label: "Starts" },
+  { key: "ends_at", label: "Ends" },
+  { key: "progress", label: "Progress" },
+]
+
+/** A person's name from an object, a string or a sibling field. */
+const personName = (value: unknown): string | null => text(value) ?? text(record(value)["name"]) ?? text(record(value)["displayName"]) ?? null
+
+/**
+ * A progress fraction from a number, a numeric string or a percentage string, or null when the value is none of them.
+ * A live cycle states `statistics.progress` as text such as `"0.5"` or `"50%"`; a project states a fraction as a number.
+ */
+function progressRatio(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null
+  if (typeof value !== "string") return null
+  const trimmed = value.trim()
+  const percent = /^(-?\d+(?:\.\d+)?)\s*%$/.exec(trimmed)
+  if (percent?.[1] !== undefined) {
+    const parsed = Number(percent[1]) / 100
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  if (!/^-?\d+(?:\.\d+)?$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/**
+ * One project as a table row, or undefined for a project a table cannot show. The name is the title a person sees, so
+ * a project without one, or whose name holds a credential, is dropped whole: a title is never replaced by another field.
+ */
+function projectRow(item: unknown): Record<string, TableCell> | undefined {
+  const data = record(item)
+  const name = tableCell(data["name"])
+  if (name === null) return undefined
+  const status = record(data["status"])
+  const ratio = progressRatio(data["progressRatio"])
+  return {
+    name,
+    status: tableCell(status["name"]) ?? tableCell(data["status"]),
+    progress: ratio === null ? null : Math.round(ratio * 100),
+    lead: tableCell(personName(data["lead"])),
+    target: timeCell(data["targetDate"]),
+    updated_at: timeCell(data["updatedAt"]),
+    url: httpsCell(data["url"]),
+  }
+}
+
+/**
+ * One cycle as a table row, or undefined for a cycle a table cannot show. A live cycle states its progress under
+ * `statistics.progress`, as text such as `"0.5"` or `"50%"`; a legacy answer stated a `progress` fraction, which is
+ * read too.
+ */
+function cycleRow(item: unknown): Record<string, TableCell> | undefined {
+  const data = record(item)
+  const name = tableCell(data["name"])
+  if (name === null) return undefined
+  const statistics = record(data["statistics"])
+  const ratio = progressRatio(statistics["progress"]) ?? progressRatio(data["progress"])
+  return {
+    name,
+    number: numberCell(data["number"]),
+    team: tableCell(personName(data["team"])),
+    starts_at: timeCell(data["startsAt"]),
+    ends_at: timeCell(data["endsAt"]),
+    progress: ratio === null ? null : Math.round(ratio * 100),
+  }
+}
+
+/** The bytes a whole snapshot envelope takes, its `data` counted with the account, `asOf` and `trust` beside it. */
+function envelopeBytes(account: string, data: unknown, asOf: string): number {
+  return Buffer.byteLength(JSON.stringify({ account, data, asOf, trust: "untrusted" }))
+}
+
+/**
+ * As many rows as fit one table within the source's `maxBytes`, its whole envelope counted. A row that is not there,
+ * or that would push the answer over the limit, stops the table: a table is a sample, and a short one is honest.
+ */
+function tableRows(rows: readonly (Record<string, TableCell> | undefined)[], columns: readonly TableColumn[], account: string, asOf: string): Record<string, TableCell>[] {
+  const kept: Record<string, TableCell>[] = []
+  for (const row of rows) {
+    if (row === undefined || kept.length >= TABLE_ROWS) continue
+    if (envelopeBytes(account, { columns, rows: [...kept, row] }, asOf) > SNAPSHOT_BYTES) break
+    kept.push(row)
+  }
+  return kept
+}
+
+/**
+ * One notification as an inbox row, or undefined for a notification a person cannot act on. The live answer names the
+ * issue under `subject` and gives no actor, so `from` is read from a name a legacy answer carried and is never guessed
+ * from the subtitle's prose. Every field is held to the contract's own bounds, and an id or URL holding a credential
+ * drops the row rather than shipping it.
+ */
+function inboxItem(item: unknown): InboxItem | undefined {
+  const data = record(item)
+  const rawId = text(data["id"])
+  const created = time(data["createdAt"])
+  if (rawId === undefined || created === undefined) return undefined
+  const id = printable(rawId).slice(0, 128)
+  if (id === "" || secretKinds(id).length > 0) return undefined
+  const subject = record(data["subject"] ?? data["issue"])
+  const identifier = text(subject["identifier"]) ?? text(data["issueIdentifier"])
+  const subjectTitle = text(subject["title"])
+  const type = text(data["type"])
+  const what = type?.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase()
+  const title = tableCell(identifier === undefined ? (subjectTitle ?? data["title"]) : subjectTitle === undefined ? identifier : `${identifier}: ${subjectTitle}`) ?? tableCell(what) ?? "Linear notification"
+  const from = tableCell(personName(data["actor"]))
+  const preview = tableCell(data["subtitle"]) ?? tableCell(data["body"]) ?? tableCell(record(data["comment"])["body"])
+  // A live notification has `inboxUrl` beside a subject `url`; the inbox row links to the subject, then the inbox.
+  const url = httpsCell(subject["url"]) ?? httpsCell(data["url"]) ?? httpsCell(data["inboxUrl"])
+  const important = data["isPriority"] === true || (data["isUnread"] === true && /mention|assigned|urgent/i.test(type ?? ""))
+  return {
+    id,
+    title: clamp(title, 120),
+    at: new Date(created).toISOString(),
+    ...(from === null ? {} : { from: clamp(from, 60) }),
+    ...(preview === null ? {} : { preview }),
+    ...(important ? { important: true as const } : {}),
+    ...(url === null ? {} : { url }),
+  }
+}
+
+/** A write's answer, from the object Linear answered, or `UNAVAILABLE` when it names nothing saved. */
+function writeAnswer(answer: unknown, tool: string, idOf: (data: Record<string, unknown>) => string | undefined): WriteAnswer {
+  const data = record(answer)
+  const nested = record(data["issue"])
+  const raw = idOf(data) ?? text(nested["id"]) ?? text(record(data["comment"])["id"]) ?? text(record(data["project"])["id"]) ?? text(record(data["document"])["id"])
+  // A write that answers nothing a person can cite is a failure, never an empty success.
+  const id = raw === undefined ? "" : printable(raw).slice(0, 128)
+  if (id === "" || secretKinds(id).length > 0) throw unreadable(tool, "the write")
+  const url = httpsCell(data["url"]) ?? httpsCell(nested["url"]) ?? httpsCell(record(data["project"])["url"]) ?? httpsCell(record(data["document"])["url"])
+  const detail = text(record(data["comment"])["id"])
+  return {
+    id,
+    ...(url === null ? {} : { url }),
+    ...(detail === undefined ? {} : { detail: printable(detail).slice(0, 128) }),
+  }
+}
+
+/**
+ * The id Linear's live tools take for one entity: the UUID the read tools return, or a value the person gave. A live
+ * tool validates a UUID itself and answers `INPUT_INVALID` for anything else, so this plugin resolves a name or an
+ * identifier to a UUID before it writes rather than passing a value Linear will refuse.
+ */
+async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Project" | "PullRequest" | "Notification", value: string, call: ToolCall): Promise<string> {
+  if (UUID.test(value)) return value
+  if (kind === "Notification") {
+    throw new SourceError({ code: "INPUT_INVALID", what: `the notification ${value} is not an id`, next: "Pass the notification's id, as the inbox row carries it." })
+  }
+  if (kind === "PullRequest") {
+    throw new SourceError({ code: "INPUT_INVALID", what: `the pull request ${value} is not an id`, next: "Pass the pull request's UUID, as Linear lists it." })
+  }
+  // `RetrieveEntities` takes an identifier, a slug or a Linear URL; a name is a search, which may answer more than one.
+  const found = await read(account, TOOLS.retrieve, { entities: [{ type: kind, id: value }] }, call)
+  const entity = Array.isArray(record(found)["entities"]) ? (record(found)["entities"] as readonly unknown[]).map(record)[0] : undefined
+  const id = text(entity?.["id"])
+  if (id !== undefined && UUID.test(id)) return id
+  throw new SourceError({
+    code: "INPUT_INVALID",
+    what: `${value} does not name one ${kind.toLowerCase()}`,
+    next: `Pass the UUID of the ${kind.toLowerCase()}, or its identifier such as ENG-123.`,
+  })
+}
+
+/** A UUID, the one form Linear's live tools accept for an entity id beside an identifier or a URL. */
+const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/
+
+/** The writes the plugin's own actions commit, each through the account's live Linear MCP tool. */
+function providerWrites(read: ToolRead): ProviderWrites {
+  return {
+    async saveComment(account, input, call) {
+      // `PostComment` names the entity it comments on, and the entity's type beside its UUID.
+      const id = await resolveId(read, account, "Issue", input.issue, call)
+      const answer = await read(account, TOOLS.comment, { body: input.body, target: { type: "Issue", id } }, call)
+      return writeAnswer(answer, TOOLS.comment, (data) => text(data["issueId"]) ?? text(data["id"]))
+    },
+    async createIssue(account, input, call) {
+      const answer = await read(account, TOOLS.createIssue, input, call)
+      return writeAnswer(answer, TOOLS.createIssue, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async updateIssue(account, input, call) {
+      const id = await resolveId(read, account, "Issue", input.issue, call)
+      const { issue: _issue, ...rest } = input
+      const answer = await read(account, TOOLS.updateIssue, { issue: { id }, ...rest }, call)
+      return writeAnswer(answer, TOOLS.updateIssue, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async saveStatusUpdate(account, input, call) {
+      // `CreateProjectUpdate` takes the project's UUID; an identifier such as P-APO-1 is resolved first.
+      const projectId = await resolveId(read, account, "Project", text(input["projectId"]) ?? "", call)
+      const { projectId: _project, ...rest } = input
+      const answer = await read(account, TOOLS.projectUpdate, { projectId, ...rest }, call)
+      return writeAnswer(answer, TOOLS.projectUpdate, (data) => text(data["id"]))
+    },
+    async saveDocument(account, input, call) {
+      const answer = await read(account, TOOLS.createDocument, input, call)
+      return writeAnswer(answer, TOOLS.createDocument, (data) => text(data["id"]))
+    },
+    async markNotification(account, input, call) {
+      const answer = await read(account, TOOLS.markNotification, { notification: { id: input.id }, isRead: input.read }, call)
+      return writeAnswer(answer, TOOLS.markNotification, (data) => text(data["id"]) ?? input.id)
+    },
+    async shareIssue(account, input, call) {
+      // `UpdateIssue` takes `sharedWith` as delta operations on the people the issue is shared with.
+      const id = await resolveId(read, account, "Issue", input.issue, call)
+      const answer = await read(account, TOOLS.updateIssue, { issue: { id }, sharedWith: [{ type: "add", ids: input.userIds }] }, call)
+      return writeAnswer(answer, TOOLS.updateIssue, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+  }
 }
 
 /** The provider for one installed plugin: the contract's answers around Linear's MCP tools. */
@@ -576,24 +972,80 @@ export function createProvider(options: { readonly plugin: string; readonly pack
     },
 
     async issues({ account, now, call }) {
-      const answer = itemsOf(
-        await options.read(account, "list_issues", { assignee: "me", orderBy: "updatedAt", includeArchived: true, limit: 50, fields: LIST_FIELDS }, call),
+      const asOf = new Date(now).toISOString()
+      const answer = listOf(
+        await options.read(
+          account,
+          TOOLS.issues,
+          { view: { type: "All" }, filter: { assignee: { $is: "current" } }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "all", limit: ISSUE_PAGE, select: selectOf(LIST_FIELDS) },
+          call,
+        ),
         "issues",
-        "list_issues",
+        TOOLS.issues,
       )
       const items: IssueItem[] = []
       const seen = new Set<string>()
-      let bytes = 0
       for (const entry of answer.items) {
         const item = listItem(entry)
         if (item === undefined || seen.has(item.id)) continue
-        const size = Buffer.byteLength(JSON.stringify(item)) + 1
-        if (bytes + size > ISSUES_BYTES) break
-        bytes += size
+        // A row is added only when the whole envelope still fits the source's maxBytes: the envelope is what a consumer reads.
+        if (envelopeBytes(account, { items: [...items, item], editable: false }, asOf) > SNAPSHOT_BYTES) break
         seen.add(item.id)
         items.push(item)
       }
-      return { account, data: { items, editable: false }, asOf: new Date(now).toISOString(), trust: "untrusted" }
+      return { account, data: { items, editable: false }, asOf, trust: "untrusted" }
     },
+
+    async notifications({ account, now, call }) {
+      const asOf = new Date(now).toISOString()
+      const answer = listOf(
+        await options.read(account, TOOLS.notifications, { limit: NOTIFICATION_SNAPSHOT_LIMIT, select: selectOf(NOTIFICATION_FIELDS) }, call),
+        "notifications",
+        TOOLS.notifications,
+      )
+      const items: InboxItem[] = []
+      const seen = new Set<string>()
+      for (const entry of answer.items) {
+        const item = inboxItem(entry)
+        if (item === undefined || seen.has(item.id)) continue
+        if (items.length >= INBOX_ITEMS) break
+        if (envelopeBytes(account, { unread: null, items: [...items, item], label: "Inbox" }, asOf) > SNAPSHOT_BYTES) break
+        seen.add(item.id)
+        items.push(item)
+      }
+      return { account, data: { unread: null, items, label: "Inbox" }, asOf, trust: "untrusted" }
+    },
+
+    async projects({ account, now, call }) {
+      const asOf = new Date(now).toISOString()
+      const answer = listOf(
+        await options.read(
+          account,
+          TOOLS.projects,
+          { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", limit: ISSUE_PAGE, select: selectOf(PROJECT_FIELDS) },
+          call,
+        ),
+        "projects",
+        TOOLS.projects,
+      )
+      return { account, data: { columns: PROJECT_COLUMNS, rows: tableRows(answer.items.map(projectRow), PROJECT_COLUMNS, account, asOf) }, asOf, trust: "untrusted" }
+    },
+
+    async cycles({ account, now, call }) {
+      const asOf = new Date(now).toISOString()
+      const answer = listOf(
+        await options.read(
+          account,
+          TOOLS.cycles,
+          { orderBy: "startsAt", orderDirection: "DESC", archiveMode: "active", limit: ISSUE_PAGE, select: selectOf(CYCLE_FIELDS) },
+          call,
+        ),
+        "cycles",
+        TOOLS.cycles,
+      )
+      return { account, data: { columns: CYCLE_COLUMNS, rows: tableRows(answer.items.map(cycleRow), CYCLE_COLUMNS, account, asOf) }, asOf, trust: "untrusted" }
+    },
+
+    write: providerWrites(options.read),
   }
 }

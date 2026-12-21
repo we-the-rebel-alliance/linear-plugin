@@ -156,33 +156,146 @@
         "class": "read",
         "accounts": "none",
         "operations": [
-          "get_workspace",
-          "get_user"
+          "GetCurrentUser"
         ]
       },
       "probe": {
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "get_workspace",
-          "get_user"
+          "GetCurrentUser"
         ]
       },
       "events_list": {
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "get_workspace",
-          "get_user",
-          "list_issues",
-          "get_notifications"
+          "GetCurrentUser",
+          "ListIssues",
+          "ListInboxNotifications"
         ]
       },
       "issues": {
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "list_issues"
+          "ListIssues"
+        ]
+      },
+      "notifications_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInboxNotifications"
+        ]
+      },
+      "projects_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListProjects"
+        ]
+      },
+      "cycles_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListCycles"
+        ]
+      },
+      "plan_comment": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_comment": {
+        "class": "send",
+        "accounts": "none",
+        "commits": "plan_comment",
+        "operations": [
+          "RetrieveEntities",
+          "PostComment"
+        ]
+      },
+      "plan_issue_create": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_issue_create": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_issue_create",
+        "operations": [
+          "CreateIssue"
+        ]
+      },
+      "plan_issue_update": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_issue_update": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_issue_update",
+        "operations": [
+          "RetrieveEntities",
+          "UpdateIssue"
+        ]
+      },
+      "plan_status_update": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_status_update": {
+        "class": "send",
+        "accounts": "none",
+        "commits": "plan_status_update",
+        "operations": [
+          "RetrieveEntities",
+          "CreateProjectUpdate"
+        ]
+      },
+      "plan_document_save": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_document_save": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_document_save",
+        "operations": [
+          "CreateDocument"
+        ]
+      },
+      "plan_notification_mark": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_notification_mark": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_notification_mark",
+        "operations": [
+          "UpdateInboxNotification"
+        ]
+      },
+      "plan_issue_share": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_issue_share": {
+        "class": "share",
+        "accounts": "none",
+        "commits": "plan_issue_share",
+        "operations": [
+          "RetrieveEntities",
+          "UpdateIssue"
         ]
       },
       "plan_revoke": {
@@ -192,7 +305,7 @@
       },
       "revoke": {
         "class": "write",
-        "accounts": "optional",
+        "accounts": "none",
         "commits": "plan_revoke",
         "effect": "ask"
       },
@@ -200,550 +313,1075 @@
         "class": "write",
         "accounts": "optional"
       },
-      "mcp:create_attachment": {
+      "mcp:AddTeamMember": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "create_attachment"
+          "AddTeamMember"
         ]
       },
-      "mcp:create_attachment_from_upload": {
+      "mcp:AggregateInitiatives": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "AggregateInitiatives"
+        ]
+      },
+      "mcp:AggregateProjects": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "AggregateProjects"
+        ]
+      },
+      "mcp:BulkAddTeamMember": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "create_attachment_from_upload"
+          "BulkAddTeamMember"
         ]
       },
-      "mcp:create_initiative_label": {
+      "mcp:BulkUpdateIssue": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "create_initiative_label"
+          "BulkUpdateIssue"
         ]
       },
-      "mcp:create_issue_label": {
+      "mcp:CheckTriageResponsibility": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "CheckTriageResponsibility"
+        ]
+      },
+      "mcp:CreateAttachmentFromUpload": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "create_issue_label"
+          "CreateAttachmentFromUpload"
         ]
       },
-      "mcp:delete_attachment": {
-        "class": "delete",
-        "accounts": "optional",
-        "operations": [
-          "delete_attachment"
-        ]
-      },
-      "mcp:delete_comment": {
-        "class": "delete",
-        "accounts": "optional",
-        "operations": [
-          "delete_comment"
-        ]
-      },
-      "mcp:delete_diff_comment": {
-        "class": "delete",
-        "accounts": "optional",
-        "operations": [
-          "delete_diff_comment"
-        ]
-      },
-      "mcp:delete_status_update": {
-        "class": "delete",
-        "accounts": "optional",
-        "operations": [
-          "delete_status_update"
-        ]
-      },
-      "mcp:extract_images": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "extract_images"
-        ]
-      },
-      "mcp:get_agent_skill": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_agent_skill"
-        ]
-      },
-      "mcp:get_attachment": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_attachment"
-        ]
-      },
-      "mcp:get_diff": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_diff"
-        ]
-      },
-      "mcp:get_diff_threads": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_diff_threads"
-        ]
-      },
-      "mcp:get_document": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_document"
-        ]
-      },
-      "mcp:get_initiative": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_initiative"
-        ]
-      },
-      "mcp:get_issue": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_issue"
-        ]
-      },
-      "mcp:get_issue_status": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_issue_status"
-        ]
-      },
-      "mcp:get_milestone": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_milestone"
-        ]
-      },
-      "mcp:get_notifications": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_notifications"
-        ]
-      },
-      "mcp:get_project": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_project"
-        ]
-      },
-      "mcp:get_release": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_release"
-        ]
-      },
-      "mcp:get_release_note": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_release_note"
-        ]
-      },
-      "mcp:get_status_updates": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_status_updates"
-        ]
-      },
-      "mcp:get_team": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_team"
-        ]
-      },
-      "mcp:get_template": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_template"
-        ]
-      },
-      "mcp:get_triage_responsibility": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_triage_responsibility"
-        ]
-      },
-      "mcp:get_user": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_user"
-        ]
-      },
-      "mcp:get_workspace": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "get_workspace"
-        ]
-      },
-      "mcp:list_agent_skills": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_agent_skills"
-        ]
-      },
-      "mcp:list_comments": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_comments"
-        ]
-      },
-      "mcp:list_custom_views": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_custom_views"
-        ]
-      },
-      "mcp:list_cycles": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_cycles"
-        ]
-      },
-      "mcp:list_diffs": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_diffs"
-        ]
-      },
-      "mcp:list_documents": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_documents"
-        ]
-      },
-      "mcp:list_initiative_labels": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_initiative_labels"
-        ]
-      },
-      "mcp:list_initiatives": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_initiatives"
-        ]
-      },
-      "mcp:list_issue_labels": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_issue_labels"
-        ]
-      },
-      "mcp:list_issue_statuses": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_issue_statuses"
-        ]
-      },
-      "mcp:list_issues": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_issues"
-        ]
-      },
-      "mcp:list_milestones": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_milestones"
-        ]
-      },
-      "mcp:list_project_labels": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_project_labels"
-        ]
-      },
-      "mcp:list_projects": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_projects"
-        ]
-      },
-      "mcp:list_release_notes": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_release_notes"
-        ]
-      },
-      "mcp:list_release_pipelines": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_release_pipelines"
-        ]
-      },
-      "mcp:list_releases": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_releases"
-        ]
-      },
-      "mcp:list_teams": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_teams"
-        ]
-      },
-      "mcp:list_templates": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_templates"
-        ]
-      },
-      "mcp:list_users": {
-        "class": "read",
-        "accounts": "optional",
-        "operations": [
-          "list_users"
-        ]
-      },
-      "mcp:mark_notification": {
+      "mcp:CreateAutomation": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "mark_notification"
+          "CreateAutomation"
         ]
       },
-      "mcp:merge_diff": {
+      "mcp:CreateDocument": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "merge_diff"
+          "CreateDocument"
         ]
       },
-      "mcp:prepare_attachment_upload": {
+      "mcp:CreateDocumentTemplate": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "prepare_attachment_upload"
+          "CreateDocumentTemplate"
         ]
       },
-      "mcp:prepare_file_upload": {
+      "mcp:CreateFile": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "prepare_file_upload"
+          "CreateFile"
         ]
       },
-      "mcp:resolve_diff_thread": {
+      "mcp:CreateInitiative": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "resolve_diff_thread"
+          "CreateInitiative"
         ]
       },
-      "mcp:restore_initiative_label": {
+      "mcp:CreateInitiativeLabel": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "restore_initiative_label"
+          "CreateInitiativeLabel"
         ]
       },
-      "mcp:restore_issue_label": {
-        "class": "write",
-        "accounts": "optional",
-        "operations": [
-          "restore_issue_label"
-        ]
-      },
-      "mcp:restore_project_label": {
-        "class": "write",
-        "accounts": "optional",
-        "operations": [
-          "restore_project_label"
-        ]
-      },
-      "mcp:retire_initiative_label": {
-        "class": "write",
-        "accounts": "optional",
-        "operations": [
-          "retire_initiative_label"
-        ]
-      },
-      "mcp:retire_issue_label": {
-        "class": "write",
-        "accounts": "optional",
-        "operations": [
-          "retire_issue_label"
-        ]
-      },
-      "mcp:retire_project_label": {
-        "class": "write",
-        "accounts": "optional",
-        "operations": [
-          "retire_project_label"
-        ]
-      },
-      "mcp:save_comment": {
+      "mcp:CreateInitiativeUpdate": {
         "class": "send",
         "accounts": "optional",
         "operations": [
-          "save_comment"
+          "CreateInitiativeUpdate"
         ]
       },
-      "mcp:save_diff_comment": {
+      "mcp:CreateInitiativeView": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateInitiativeView"
+        ]
+      },
+      "mcp:CreateIssue": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateIssue"
+        ]
+      },
+      "mcp:CreateIssueLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateIssueLabel"
+        ]
+      },
+      "mcp:CreateIssueTemplate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateIssueTemplate"
+        ]
+      },
+      "mcp:CreateIssueView": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateIssueView"
+        ]
+      },
+      "mcp:CreateProject": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateProject"
+        ]
+      },
+      "mcp:CreateProjectLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateProjectLabel"
+        ]
+      },
+      "mcp:CreateProjectMilestone": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateProjectMilestone"
+        ]
+      },
+      "mcp:CreateProjectSlackChannel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateProjectSlackChannel"
+        ]
+      },
+      "mcp:CreateProjectTemplate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "CreateProjectTemplate"
+        ]
+      },
+      "mcp:CreateProjectUpdate": {
         "class": "send",
         "accounts": "optional",
         "operations": [
-          "save_diff_comment"
+          "CreateProjectUpdate"
         ]
       },
-      "mcp:save_document": {
+      "mcp:CreateProjectView": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "save_document"
+          "CreateProjectView"
         ]
       },
-      "mcp:save_initiative": {
+      "mcp:CreateTeam": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "save_initiative"
+          "CreateTeam"
         ]
       },
-      "mcp:save_initiative_label": {
+      "mcp:CreateTeamResource": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "save_initiative_label"
+          "CreateTeamResource"
         ]
       },
-      "mcp:save_issue": {
+      "mcp:CreateUserSkill": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "save_issue"
+          "CreateUserSkill"
         ]
       },
-      "mcp:save_issue_label": {
+      "mcp:CreateWorkspaceResource": {
         "class": "write",
         "accounts": "optional",
         "operations": [
-          "save_issue_label"
+          "CreateWorkspaceResource"
         ]
       },
-      "mcp:save_milestone": {
-        "class": "write",
+      "mcp:DeleteAttachment": {
+        "class": "delete",
         "accounts": "optional",
         "operations": [
-          "save_milestone"
+          "DeleteAttachment"
         ]
       },
-      "mcp:save_project": {
-        "class": "write",
+      "mcp:DeleteAutomation": {
+        "class": "delete",
         "accounts": "optional",
         "operations": [
-          "save_project"
+          "DeleteAutomation"
         ]
       },
-      "mcp:save_project_label": {
-        "class": "write",
+      "mcp:DeleteComment": {
+        "class": "delete",
         "accounts": "optional",
         "operations": [
-          "save_project_label"
+          "DeleteComment"
         ]
       },
-      "mcp:save_release": {
-        "class": "write",
+      "mcp:DeleteDocument": {
+        "class": "delete",
         "accounts": "optional",
         "operations": [
-          "save_release"
+          "DeleteDocument"
         ]
       },
-      "mcp:save_release_note": {
-        "class": "write",
+      "mcp:DeleteDocumentTemplate": {
+        "class": "delete",
         "accounts": "optional",
         "operations": [
-          "save_release_note"
+          "DeleteDocumentTemplate"
         ]
       },
-      "mcp:save_status_update": {
-        "class": "send",
+      "mcp:DeleteInitiative": {
+        "class": "delete",
         "accounts": "optional",
         "operations": [
-          "save_status_update"
+          "DeleteInitiative"
         ]
       },
-      "mcp:search_documentation": {
+      "mcp:DeleteInitiativeLabel": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteInitiativeLabel"
+        ]
+      },
+      "mcp:DeleteInitiativeUpdate": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteInitiativeUpdate"
+        ]
+      },
+      "mcp:DeleteInitiativeUpdateDraft": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteInitiativeUpdateDraft"
+        ]
+      },
+      "mcp:DeleteInitiativeView": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteInitiativeView"
+        ]
+      },
+      "mcp:DeleteIssue": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteIssue"
+        ]
+      },
+      "mcp:DeleteIssueLabel": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteIssueLabel"
+        ]
+      },
+      "mcp:DeleteIssueView": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteIssueView"
+        ]
+      },
+      "mcp:DeleteProject": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteProject"
+        ]
+      },
+      "mcp:DeleteProjectLabel": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteProjectLabel"
+        ]
+      },
+      "mcp:DeleteProjectMilestone": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteProjectMilestone"
+        ]
+      },
+      "mcp:DeleteProjectUpdate": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteProjectUpdate"
+        ]
+      },
+      "mcp:DeleteProjectUpdateDraft": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteProjectUpdateDraft"
+        ]
+      },
+      "mcp:DeleteProjectView": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteProjectView"
+        ]
+      },
+      "mcp:DeleteReviewCriterion": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteReviewCriterion"
+        ]
+      },
+      "mcp:DeleteTeamResource": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteTeamResource"
+        ]
+      },
+      "mcp:DeleteUserSkill": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteUserSkill"
+        ]
+      },
+      "mcp:DeleteWorkspaceResource": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "DeleteWorkspaceResource"
+        ]
+      },
+      "mcp:DescribeEntityTypes": {
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "search_documentation"
+          "DescribeEntityTypes"
         ]
       },
-      "mcp:share_issue": {
+      "mcp:EditAutomation": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "EditAutomation"
+        ]
+      },
+      "mcp:EditComment": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "EditComment"
+        ]
+      },
+      "mcp:ExtractImages": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ExtractImages"
+        ]
+      },
+      "mcp:GetCurrentUser": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "mcp:GetProjectUpdateDraft": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "GetProjectUpdateDraft"
+        ]
+      },
+      "mcp:GetRiskAssessment": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "GetRiskAssessment"
+        ]
+      },
+      "mcp:ListAutomationRepositories": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListAutomationRepositories"
+        ]
+      },
+      "mcp:ListAutomations": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListAutomations"
+        ]
+      },
+      "mcp:ListCycles": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListCycles"
+        ]
+      },
+      "mcp:ListDocumentTemplates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListDocumentTemplates"
+        ]
+      },
+      "mcp:ListDocuments": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListDocuments"
+        ]
+      },
+      "mcp:ListEligibleTeamsForSkillSharing": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListEligibleTeamsForSkillSharing"
+        ]
+      },
+      "mcp:ListInboxNotifications": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInboxNotifications"
+        ]
+      },
+      "mcp:ListInitiativeLabels": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInitiativeLabels"
+        ]
+      },
+      "mcp:ListInitiativeUpdates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInitiativeUpdates"
+        ]
+      },
+      "mcp:ListInitiativeViews": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInitiativeViews"
+        ]
+      },
+      "mcp:ListInitiativesInView": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInitiativesInView"
+        ]
+      },
+      "mcp:ListIssueLabels": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListIssueLabels"
+        ]
+      },
+      "mcp:ListIssueTemplates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListIssueTemplates"
+        ]
+      },
+      "mcp:ListIssueViews": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListIssueViews"
+        ]
+      },
+      "mcp:ListIssues": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListIssues"
+        ]
+      },
+      "mcp:ListProjectLabels": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListProjectLabels"
+        ]
+      },
+      "mcp:ListProjectTemplates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListProjectTemplates"
+        ]
+      },
+      "mcp:ListProjectUpdates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListProjectUpdates"
+        ]
+      },
+      "mcp:ListProjectViews": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListProjectViews"
+        ]
+      },
+      "mcp:ListProjects": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListProjects"
+        ]
+      },
+      "mcp:ListReviewCriteria": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListReviewCriteria"
+        ]
+      },
+      "mcp:ListTeamMembers": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListTeamMembers"
+        ]
+      },
+      "mcp:ListTeamResources": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListTeamResources"
+        ]
+      },
+      "mcp:ListTeams": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListTeams"
+        ]
+      },
+      "mcp:ListUserSkills": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListUserSkills"
+        ]
+      },
+      "mcp:ListUsers": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListUsers"
+        ]
+      },
+      "mcp:ListWorkspaceResources": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListWorkspaceResources"
+        ]
+      },
+      "mcp:MergeInitiativeLabels": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "MergeInitiativeLabels"
+        ]
+      },
+      "mcp:MergeIssueLabels": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "MergeIssueLabels"
+        ]
+      },
+      "mcp:MergeProjectLabels": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "MergeProjectLabels"
+        ]
+      },
+      "mcp:PinDocument": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "PinDocument"
+        ]
+      },
+      "mcp:PostComment": {
+        "class": "send",
+        "accounts": "optional",
+        "operations": [
+          "PostComment"
+        ]
+      },
+      "mcp:PrepareFileUpload": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "PrepareFileUpload"
+        ]
+      },
+      "mcp:QueryInitiativeActivity": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "QueryInitiativeActivity"
+        ]
+      },
+      "mcp:QueryIssueActivity": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "QueryIssueActivity"
+        ]
+      },
+      "mcp:QueryProjectActivity": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "QueryProjectActivity"
+        ]
+      },
+      "mcp:ReadFile": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ReadFile"
+        ]
+      },
+      "mcp:ReadSkillGuide": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ReadSkillGuide"
+        ]
+      },
+      "mcp:RemoveTeamMember": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RemoveTeamMember"
+        ]
+      },
+      "mcp:ReportMissingFeature": {
+        "class": "send",
+        "accounts": "optional",
+        "operations": [
+          "ReportMissingFeature"
+        ]
+      },
+      "mcp:RerunPullRequestReview": {
+        "class": "send",
+        "accounts": "optional",
+        "operations": [
+          "RerunPullRequestReview"
+        ]
+      },
+      "mcp:ResolveComment": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "ResolveComment"
+        ]
+      },
+      "mcp:RestoreDocument": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreDocument"
+        ]
+      },
+      "mcp:RestoreInitiative": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreInitiative"
+        ]
+      },
+      "mcp:RestoreInitiativeLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreInitiativeLabel"
+        ]
+      },
+      "mcp:RestoreIssue": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreIssue"
+        ]
+      },
+      "mcp:RestoreIssueLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreIssueLabel"
+        ]
+      },
+      "mcp:RestoreProject": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreProject"
+        ]
+      },
+      "mcp:RestoreProjectLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RestoreProjectLabel"
+        ]
+      },
+      "mcp:RetireInitiativeLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RetireInitiativeLabel"
+        ]
+      },
+      "mcp:RetireIssueLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RetireIssueLabel"
+        ]
+      },
+      "mcp:RetireProjectLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RetireProjectLabel"
+        ]
+      },
+      "mcp:RetrieveEntities": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "RetrieveEntities"
+        ]
+      },
+      "mcp:RunAutomation": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "RunAutomation"
+        ]
+      },
+      "mcp:SaveReviewCriterion": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "SaveReviewCriterion"
+        ]
+      },
+      "mcp:SearchDocumentation": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "SearchDocumentation"
+        ]
+      },
+      "mcp:SearchEntities": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "SearchEntities"
+        ]
+      },
+      "mcp:SetReminder": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "SetReminder"
+        ]
+      },
+      "mcp:ShareDocument": {
         "class": "share",
         "accounts": "optional",
         "operations": [
-          "share_issue"
+          "ShareDocument"
         ]
       },
-      "mcp:submit_diff_review": {
-        "class": "send",
-        "accounts": "optional",
-        "operations": [
-          "submit_diff_review"
-        ]
-      },
-      "mcp:unshare_issue": {
-        "class": "share",
-        "accounts": "optional",
-        "operations": [
-          "unshare_issue"
-        ]
-      },
-      "mcp:update_diff": {
-        "class": "write",
-        "accounts": "optional",
-        "operations": [
-          "update_diff"
-        ]
-      },
-      "mcp:whoami": {
+      "mcp:SuggestDocumentProperties": {
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "whoami"
+          "SuggestDocumentProperties"
+        ]
+      },
+      "mcp:SuggestIconProperties": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "SuggestIconProperties"
+        ]
+      },
+      "mcp:SuggestInitiativeProperties": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "SuggestInitiativeProperties"
+        ]
+      },
+      "mcp:SuggestIssueProperties": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "SuggestIssueProperties"
+        ]
+      },
+      "mcp:SuggestProjectProperties": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "SuggestProjectProperties"
+        ]
+      },
+      "mcp:UpdateAutomation": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateAutomation"
+        ]
+      },
+      "mcp:UpdateCycle": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateCycle"
+        ]
+      },
+      "mcp:UpdateDocument": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateDocument"
+        ]
+      },
+      "mcp:UpdateDocumentTemplate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateDocumentTemplate"
+        ]
+      },
+      "mcp:UpdateInboxNotification": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateInboxNotification"
+        ]
+      },
+      "mcp:UpdateInitiative": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateInitiative"
+        ]
+      },
+      "mcp:UpdateInitiativeLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateInitiativeLabel"
+        ]
+      },
+      "mcp:UpdateInitiativeUpdate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateInitiativeUpdate"
+        ]
+      },
+      "mcp:UpdateInitiativeView": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateInitiativeView"
+        ]
+      },
+      "mcp:UpdateIssue": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateIssue"
+        ]
+      },
+      "mcp:UpdateIssueLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateIssueLabel"
+        ]
+      },
+      "mcp:UpdateIssueTemplate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateIssueTemplate"
+        ]
+      },
+      "mcp:UpdateIssueView": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateIssueView"
+        ]
+      },
+      "mcp:UpdateProject": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateProject"
+        ]
+      },
+      "mcp:UpdateProjectLabel": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateProjectLabel"
+        ]
+      },
+      "mcp:UpdateProjectMilestone": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateProjectMilestone"
+        ]
+      },
+      "mcp:UpdateProjectTemplate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateProjectTemplate"
+        ]
+      },
+      "mcp:UpdateProjectUpdate": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateProjectUpdate"
+        ]
+      },
+      "mcp:UpdateProjectView": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateProjectView"
+        ]
+      },
+      "mcp:UpdatePullRequestReviewFinding": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdatePullRequestReviewFinding"
+        ]
+      },
+      "mcp:UpdateRiskAssessment": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateRiskAssessment"
+        ]
+      },
+      "mcp:UpdateTeam": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateTeam"
+        ]
+      },
+      "mcp:UpdateTeamMemberRole": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateTeamMemberRole"
+        ]
+      },
+      "mcp:UpdateTeamResource": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateTeamResource"
+        ]
+      },
+      "mcp:UpdateUserSkill": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateUserSkill"
+        ]
+      },
+      "mcp:UpdateWorkspaceResource": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpdateWorkspaceResource"
+        ]
+      },
+      "mcp:UpsertInitiativeUpdateDraft": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpsertInitiativeUpdateDraft"
+        ]
+      },
+      "mcp:UpsertProjectUpdateDraft": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "UpsertProjectUpdateDraft"
+        ]
+      },
+      "mcp:ViewImage": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ViewImage"
         ]
       }
     },
@@ -761,10 +1399,9 @@
           "label": "Activity"
         },
         "operations": [
-          "get_workspace",
-          "get_user",
-          "list_issues",
-          "get_notifications"
+          "GetCurrentUser",
+          "ListIssues",
+          "ListInboxNotifications"
         ],
         "cadence": {
           "suggestMinutes": 5
@@ -794,7 +1431,88 @@
           "label": "Issues"
         },
         "operations": [
-          "list_issues"
+          "ListIssues"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ]
+      },
+      {
+        "id": "linear.notifications",
+        "kind": "snapshot",
+        "output": "inbox",
+        "method": "notifications_read",
+        "input": {
+          "source": "notifications"
+        },
+        "service": {
+          "id": "linear.notifications",
+          "label": "Notifications"
+        },
+        "operations": [
+          "ListInboxNotifications"
+        ],
+        "signals": [
+          "bus"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ]
+      },
+      {
+        "id": "linear.projects",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "projects_read",
+        "input": {
+          "source": "projects"
+        },
+        "service": {
+          "id": "linear.projects",
+          "label": "Projects"
+        },
+        "operations": [
+          "ListProjects"
+        ],
+        "signals": [
+          "bus"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ]
+      },
+      {
+        "id": "linear.cycles",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "cycles_read",
+        "input": {
+          "source": "cycles"
+        },
+        "service": {
+          "id": "linear.cycles",
+          "label": "Cycles"
+        },
+        "operations": [
+          "ListCycles"
+        ],
+        "signals": [
+          "bus"
         ],
         "private": true,
         "cost": {
@@ -839,9 +1557,685 @@
           ],
           "additionalProperties": false
         }
+      },
+      {
+        "id": "linear.comment",
+        "title": "Comment on an issue",
+        "description": "Post a comment on one issue as the account's own Linear user, after showing the exact text and who it reaches.",
+        "appliesTo": {
+          "sources": [
+            "linear.activity",
+            "linear.issues"
+          ]
+        },
+        "effect": "notify",
+        "preview": "plan_comment",
+        "commit": "commit_comment",
+        "input": {
+          "type": "object",
+          "title": "Comment",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to comment on, such as ENG-123."
+            },
+            "body": {
+              "type": "string",
+              "title": "Comment",
+              "minLength": 1,
+              "maxLength": 16000,
+              "description": "The comment text in Markdown, exactly as it will be posted."
+            }
+          },
+          "required": [
+            "issue",
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Comment result",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier"
+            },
+            "body": {
+              "type": "string",
+              "title": "Comment"
+            },
+            "url": {
+              "type": "string",
+              "title": "Issue URL"
+            }
+          },
+          "required": [
+            "account",
+            "issue",
+            "body"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.issue-create",
+        "title": "Create an issue",
+        "description": "Create one issue in a team as the account's own Linear user, after showing its title and team.",
+        "effect": "notify",
+        "preview": "plan_issue_create",
+        "commit": "commit_issue_create",
+        "input": {
+          "type": "object",
+          "title": "New issue",
+          "properties": {
+            "title": {
+              "type": "string",
+              "title": "Title",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The title the issue lists and shows."
+            },
+            "description": {
+              "type": "string",
+              "title": "Description",
+              "maxLength": 16000,
+              "description": "The issue's description in Markdown."
+            },
+            "team": {
+              "type": "string",
+              "title": "Team",
+              "maxLength": 7,
+              "description": "The team's key, such as ENG; omit it for the default team."
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "Title",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "description": {
+                  "type": "string",
+                  "title": "Description",
+                  "maxLength": 16000
+                },
+                "team": {
+                  "type": "string",
+                  "title": "Team",
+                  "maxLength": 7
+                }
+              },
+              "required": [
+                "account",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Created issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Issue URL"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.issue-update",
+        "title": "Update an issue",
+        "description": "Change one issue's title, state or assignee as the account's own Linear user, after showing each change.",
+        "appliesTo": {
+          "sources": [
+            "linear.activity",
+            "linear.issues"
+          ]
+        },
+        "effect": "notify",
+        "preview": "plan_issue_update",
+        "commit": "commit_issue_update",
+        "input": {
+          "type": "object",
+          "title": "Issue change",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to change, such as ENG-123."
+            },
+            "title": {
+              "type": "string",
+              "title": "New title",
+              "maxLength": 512,
+              "description": "The issue's new title."
+            },
+            "state": {
+              "type": "string",
+              "title": "New state",
+              "enum": [
+                "triage",
+                "backlog",
+                "unstarted",
+                "started",
+                "completed",
+                "canceled",
+                "duplicate"
+              ],
+              "description": "The issue's new state type, as the live tool takes it: triage, backlog, unstarted, started, completed, canceled or duplicate."
+            },
+            "assignee": {
+              "type": "string",
+              "title": "New assignee",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+              "description": "The new assignee's user UUID, as ListUsers returns it."
+            }
+          },
+          "required": [
+            "issue"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned issue change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "New title",
+                  "maxLength": 512
+                },
+                "state": {
+                  "type": "string",
+                  "title": "New state",
+                  "enum": [
+                    "triage",
+                    "backlog",
+                    "unstarted",
+                    "started",
+                    "completed",
+                    "canceled",
+                    "duplicate"
+                  ]
+                },
+                "assignee": {
+                  "type": "string",
+                  "title": "New assignee",
+                  "minLength": 36,
+                  "maxLength": 36,
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Updated issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Issue URL"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.status-update",
+        "title": "Publish a project status update",
+        "description": "Publish a status update on one project as the account's own Linear user, after showing the text and health.",
+        "appliesTo": {
+          "sources": [
+            "linear.projects"
+          ]
+        },
+        "effect": "notify",
+        "preview": "plan_status_update",
+        "commit": "commit_status_update",
+        "input": {
+          "type": "object",
+          "title": "Project status update",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Project",
+              "description": "The project to update, by UUID or identifier."
+            },
+            "body": {
+              "type": "string",
+              "title": "Update",
+              "minLength": 1,
+              "maxLength": 16000,
+              "description": "The update in Markdown, exactly as it will be published."
+            },
+            "health": {
+              "type": "string",
+              "title": "Health",
+              "enum": [
+                "onTrack",
+                "atRisk",
+                "offTrack"
+              ],
+              "description": "The project's health: onTrack, atRisk or offTrack."
+            }
+          },
+          "required": [
+            "project",
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned project update",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "body": {
+                  "type": "string",
+                  "title": "Update"
+                },
+                "health": {
+                  "type": "string",
+                  "title": "Health",
+                  "enum": [
+                    "onTrack",
+                    "atRisk",
+                    "offTrack"
+                  ]
+                }
+              },
+              "required": [
+                "account",
+                "project",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Published update",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "health": {
+                  "type": "string",
+                  "title": "Health"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Update URL"
+                }
+              },
+              "required": [
+                "account",
+                "project"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.document-save",
+        "title": "Save a document",
+        "description": "Save a document in the workspace as the account's own Linear user, after showing its title and content.",
+        "effect": "local",
+        "preview": "plan_document_save",
+        "commit": "commit_document_save",
+        "input": {
+          "type": "object",
+          "title": "Document",
+          "properties": {
+            "title": {
+              "type": "string",
+              "title": "Title",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The document's title."
+            },
+            "content": {
+              "type": "string",
+              "title": "Content",
+              "minLength": 1,
+              "maxLength": 16000,
+              "description": "The document's content in Markdown."
+            },
+            "scope": {
+              "type": "string",
+              "title": "Scope",
+              "enum": [
+                "personal",
+                "workspace"
+              ],
+              "description": "Where the document is created: in the account's own My documents, or at the top level of the workspace. Defaults to personal."
+            }
+          },
+          "required": [
+            "title",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned document",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "Title",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "content": {
+                  "type": "string",
+                  "title": "Document",
+                  "minLength": 1,
+                  "maxLength": 16000
+                },
+                "scope": {
+                  "type": "string",
+                  "title": "Scope",
+                  "enum": [
+                    "personal",
+                    "workspace"
+                  ]
+                }
+              },
+              "required": [
+                "account",
+                "title",
+                "content",
+                "scope"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Saved document",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "document": {
+                  "type": "string",
+                  "title": "Document id"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Document URL"
+                }
+              },
+              "required": [
+                "account",
+                "document"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.notification-mark",
+        "title": "Mark a notification",
+        "description": "Mark one inbox notification as read or unread for the account's own Linear user, after showing which one.",
+        "reversible": true,
+        "appliesTo": {
+          "sources": [
+            "linear.notifications",
+            "linear.activity"
+          ]
+        },
+        "effect": "local",
+        "preview": "plan_notification_mark",
+        "commit": "commit_notification_mark",
+        "input": {
+          "type": "object",
+          "title": "Notification state",
+          "properties": {
+            "notification": {
+              "type": "string",
+              "title": "Notification",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The notification's id, from the inbox."
+            },
+            "read": {
+              "type": "boolean",
+              "title": "Read",
+              "description": "True to mark it read, false to mark it unread."
+            }
+          },
+          "required": [
+            "notification"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Notification marked",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "notification": {
+              "type": "string",
+              "title": "Notification"
+            },
+            "read": {
+              "type": "boolean",
+              "title": "Read"
+            }
+          },
+          "required": [
+            "account",
+            "notification",
+            "read"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.issue-share",
+        "title": "Share an issue",
+        "description": "Share one issue with the workspace as the account's own Linear user, after showing which issue and who can open it.",
+        "effect": "notify",
+        "preview": "plan_issue_share",
+        "commit": "commit_issue_share",
+        "input": {
+          "type": "object",
+          "title": "Issue share",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Issue identifier",
+              "description": "The issue to share, such as ENG-123."
+            },
+            "people": {
+              "type": "array",
+              "title": "People",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              },
+              "description": "The people to share the issue with, by user UUID, as ListUsers returns it."
+            }
+          },
+          "required": [
+            "issue",
+            "people"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned share",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "people": {
+                  "type": "array",
+                  "title": "People",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                  }
+                }
+              },
+              "required": [
+                "account",
+                "issue",
+                "people"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Shared issue",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "shared": {
+                  "type": "integer",
+                  "title": "People",
+                  "description": "How many people the issue is now shared with."
+                },
+                "url": {
+                  "type": "string",
+                  "title": "Issue URL"
+                }
+              },
+              "required": [
+                "account",
+                "issue",
+                "shared"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
       }
     ],
     "events": {
+      "changed": {},
       "status": {},
       "account": {}
     }

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **Three new sources.** `linear.notifications` answers the inbox as a `snapshot` in the contract's `inbox` shape;
+  `linear.projects` and `linear.cycles` answer active projects and cycles as `snapshot` tables. Each is a sample, is
+  private and free, is 64 KB, and nudges a consumer with `changed`.
+- **Eight actions: seven typed writes, each a preview and a commit, and `revoke`.** Each of the seven is a planning
+  read and a commit over a live Linear MCP tool: `linear.comment`, `linear.issue-create`, `linear.issue-update`,
+  `linear.status-update`, `linear.document-save`, `linear.notification-mark` (reversible) and `linear.issue-share`. A
+  preview writes nothing and answers the exact change with its cost and whom it reaches; a commit takes only the
+  `planId` the register minted, resolves an identifier to a UUID where the live tool needs one, runs the one live Linear
+  tool the plan described, and emits `changed` for each source its `appliesTo` declares. Each action's declared `output`
+  accepts both the preview's plan and the commit's answer, so `act()` checks both against one schema.
+- **`changed` is now a declared bus event,** emitted by every commit beside the existing `account` and `status`.
+- **`probe` names the source it was asked about,** so a collector that binds `linear.projects` or `linear.cycles` sees
+  its own source name.
+- `test/sources-actions.test.ts` proves the three snapshots and all seven typed actions through `register` and `act`,
+  and the fixture records each action's preview and commit and a valid grant with #40's four refusals.
+
 ## 0.0.10 (2026-12-20)
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.

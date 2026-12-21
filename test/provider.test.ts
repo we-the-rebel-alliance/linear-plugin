@@ -94,7 +94,7 @@ test("one feed failing lists the other, names the failed feed and holds its curs
     plugin: "linear",
     package: "@we-the-rebel-alliance/linear-plugin",
     read: async (account, tool, input, call) => {
-      if (tool === "list_issues" && failing) throw new SourceError({ code: "UNAVAILABLE", what: "Linear's list_issues failed", next: "Try again." })
+      if (tool === "ListIssues" && failing) throw new SourceError({ code: "UNAVAILABLE", what: "Linear's ListIssues failed", next: "Try again." })
       return fakeRead(account, tool, input, call)
     },
   })
@@ -120,43 +120,42 @@ test("both feeds failing refuses the call instead of answering an empty page", a
   assert.equal(await refusalCode(() => broken.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })), "UNAVAILABLE")
 })
 
-/** One issue at a given update time, for the cursor tests. */
+/** One live issue at a given update time, for the cursor tests. */
 function issueAt(identifier: string, updatedAt: string): Record<string, unknown> {
   return {
-    id: identifier,
-    uuid: `uuid-${identifier}`,
+    id: `00000000-0000-4000-8000-${identifier.toLowerCase().padStart(12, "0")}`,
+    identifier,
     title: `Issue ${identifier}`,
     description: "",
     url: `https://linear.app/acme/issue/${identifier}`,
     updatedAt,
     status: "Todo",
     statusType: "unstarted",
-    priority: { name: "No priority" },
+    priority: "No priority",
     labels: [],
     assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
-    assigneeId: "U-ACME-ADA",
-    createdBy: { id: "U-ACME-ADA", name: "Ada Lane" },
-    createdById: "U-ACME-ADA",
+    creator: { id: "U-ACME-ADA", name: "Ada Lane" },
   }
 }
+
+/** One live page: totalCount, page and the rows under the tool's key. */
+const liveList = (key: string, items: readonly Record<string, unknown>[]): Record<string, unknown> => ({ totalCount: items.length, page: { offset: 0, count: items.length, hasMore: false }, [key]: items })
 
 test("a cursor that ends on one of two events at the same timestamp lists the other, never skips it", async () => {
   const stamp = "2026-11-23T09:30:00.000Z"
   const issue = (identifier: string) => ({
-    id: identifier,
-    uuid: `uuid-${identifier}`,
+    id: `00000000-0000-4000-8000-${identifier.toLowerCase().padStart(12, "0")}`,
+    identifier,
     title: `Issue ${identifier}`,
     description: "",
     url: `https://linear.app/acme/issue/${identifier}/same-time`,
     updatedAt: stamp,
     status: "Todo",
     statusType: "unstarted",
-    priority: { name: "No priority" },
+    priority: "No priority",
     labels: [],
     assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
-    assigneeId: "U-ACME-ADA",
-    createdBy: { id: "U-ACME-ADA", name: "Ada Lane" },
-    createdById: "U-ACME-ADA",
+    creator: { id: "U-ACME-ADA", name: "Ada Lane" },
   })
   const items = [issue("SAME-1"), issue("SAME-2")]
   // Linear answers newest first; this fake pages one item at a time, so the pair also straddles a provider page.
@@ -164,12 +163,13 @@ test("a cursor that ends on one of two events at the same timestamp lists the ot
     plugin: "linear",
     package: "@we-the-rebel-alliance/linear-plugin",
     read: async (account, tool, input, call) => {
-      if (tool === "list_issues") {
-        const start = typeof input["cursor"] === "string" ? Number(input["cursor"]) : 0
+      if (tool === "ListIssues") {
+        // One item a page, so the pair straddles a provider page, exactly as a live `skip` page does.
+        const start = typeof input["skip"] === "number" ? input["skip"] : 0
         const next = start + 1
-        return { issues: items.slice(start, next), hasNextPage: next < items.length, ...(next < items.length ? { cursor: String(next) } : {}) }
+        return { totalCount: items.length, page: { offset: start, count: 1, hasMore: next < items.length }, issues: items.slice(start, next) }
       }
-      if (tool === "get_notifications") return { notifications: [], hasNextPage: false }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
       return fakeRead(account, tool, input, call)
     },
   })
@@ -211,8 +211,8 @@ test("the cursor keeps the since floor, so a late event before it is never liste
     plugin: "linear",
     package: "@we-the-rebel-alliance/linear-plugin",
     read: async (account, tool, input, call) => {
-      if (tool === "list_issues") return { issues: [later, earlier], hasNextPage: false }
-      if (tool === "get_notifications") return { notifications: [], hasNextPage: false }
+      if (tool === "ListIssues") return liveList("issues", [later, earlier])
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
       return fakeRead(account, tool, input, call)
     },
   })
@@ -254,4 +254,35 @@ test("the issues snapshot is accepted by the consumer check", async () => {
   const accepted = acceptAnswer(source, "work", await provider.issues({ account: "work", now: NOW, call: toolCall("work") }))
   if (!accepted.ok) throw new Error(accepted.failure.message)
   assert.equal(accepted.kind, "snapshot")
+})
+
+test("an issue page without page.hasMore is walked by totalCount", async () => {
+  // A live `ListIssues` states `totalCount` and the page's `offset` and `count`, and no `hasMore` at all. Two pages of
+  // one issue each must both be read, or the second issue never reaches the activity feed.
+  const stamp = "2026-11-24T09:00:00.000Z"
+  const items = [issueAt("TOT-1", stamp), issueAt("TOT-2", stamp)]
+  const skips: number[] = []
+  const pages = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListIssues") {
+        const start = typeof input["skip"] === "number" ? input["skip"] : 0
+        skips.push(start)
+        const rows = items.slice(start, start + 1)
+        // No `hasMore`: only `totalCount` says there is another page.
+        return { totalCount: items.length, page: { offset: start, count: rows.length }, issues: rows }
+      }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const page = await pages.page({ account: "work", request: request({ since: Date.parse("2026-11-01T00:00:00.000Z"), limit: 10 }), now: NOW, call: toolCall("work") })
+  assert.deepEqual(
+    page.events.map((event) => event.external_id),
+    ["TOT-1@2026-11-24T09:00:00.000Z", "TOT-2@2026-11-24T09:00:00.000Z"],
+  )
+  // The first page started at the top and the second advanced by the first page's count.
+  assert.deepEqual(skips, [0, 1])
+  assert.equal(page.more, false)
 })
