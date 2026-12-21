@@ -1,7 +1,7 @@
 # Writing changes
 
-Two ways reach a change. The plugin owns eight actions — seven typed writes, each a preview and a commit over a live
-Linear MCP tool, and `revoke` — and every other change is one of Linear's own tools, declared in the manifest with its
+Two ways reach a change. The plugin owns eight actions: seven typed writes, each a preview and a commit over a live
+Linear MCP tool, and `revoke`. Every other change is one of Linear's own tools, declared in the manifest with its
 class so access can decide it.
 
 ## The plugin's own writes

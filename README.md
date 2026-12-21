@@ -42,7 +42,7 @@ Linear workspaces at once: one account alias per workspace, each with its own si
 
 OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds five reads of its own on top of
 Linear's tools: the activity feed a collector follows, and the assigned-issues, inbox, projects and cycles snapshots a
-page renders. It also owns eight actions — seven typed writes that preview the exact change before they commit it, and
+page renders. It also owns eight actions: seven typed writes that preview the exact change before they commit it, and
 `revoke`.
 
 ## What it does
@@ -52,7 +52,7 @@ page renders. It also owns eight actions — seven typed writes that preview the
 - Read the issues assigned to you as a list snapshot, your inbox as an inbox snapshot, and your projects and cycles as
   tables, for a page or an automation.
 - Preview and commit seven common changes of the plugin's own: a comment, creating and updating an issue, a project
-  status update, a document, marking a notification and sharing an issue — with `revoke` beside them.
+  status update, a document, marking a notification and sharing an issue, with `revoke` beside them.
 - Change anything else through Linear's own tools, with one access ceiling over every read and change.
 - Keep several Linear workspaces apart, one alias per workspace, each with its own sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`.

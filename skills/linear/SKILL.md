@@ -67,11 +67,12 @@ workspace an alias reads, and `tools.linear.status` for each alias's sign-in sta
   answer needs. `identifier` is the identifier, such as `"ENG-123"`, and `id` is the UUID. Others: `title`, `url`,
   `status` (the state's name), `statusType`, `priority`, `team`, `project`, `assignee`, `labels`, `cycleId`,
   `createdAt`, `updatedAt`, `completedAt`, `dueDate`. A field outside the entity's own list fails the call.
-- `limit` is 25 by default and at most 50. A page answers `totalCount` and `page: { offset, count, hasMore }`: while
-  `hasMore` is true, call again with the same filters and `skip: offset + count`. If you stop early, say so.
+- `limit` is 25 by default and at most 50. A page answers `totalCount` and `page: { offset, count, hasMore? }`: while
+  `hasMore` is true (or, when `hasMore` is omitted, `offset + count < totalCount`), call again with the same filters
+  and `skip: offset + count`. If you stop early, say so.
 - For a count or a breakdown, decide the grouping first, and in the first Code Mode call compute every number you
   will state (each count, every group's total, the overall total) and pick the few rows you will name. Return only
-  those, never all the rows: even with `fields`, a hundred rows are tens of KB, and sums done by eye go wrong. If you
+  those, never all the rows: even with `select`, a hundred rows are tens of KB, and sums done by eye go wrong. If you
   name only some rows, say how many you left out.
 
 ```js
@@ -91,7 +92,9 @@ do {
     if (group.newest.length < 5) group.newest.push({ identifier, title, url })
   }
   total += page.issues.length
-  skip = page.page.hasMore ? page.page.offset + page.page.count : undefined
+  const next = page.page.offset + page.page.count
+  const more = page.page.hasMore ?? (typeof page.totalCount === "number" && next < page.totalCount)
+  skip = more ? next : undefined
 } while (skip)
 return { total, groups }
 ```

@@ -41,7 +41,7 @@ timer; the cursor still decides what is new, so a read that lists nothing advanc
 
 ## The `changed` nudge
 
-A commit is the one thing that emits `rpc.linear.changed`: the seven actions in `capabilities.actions` each nudge the
+A commit is the one thing that emits `rpc.linear.changed`: the typed writes in `capabilities.actions` each nudge the
 sources their `appliesTo` declares, once per source, with `{ capability, account, reason }` and no content. An app
 that holds a source listens for its capability and re-reads that source through the plugin's RPC methods.
 
