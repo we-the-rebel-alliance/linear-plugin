@@ -12,6 +12,25 @@ Every method, source, action and bus event the manifest declares.
 | `probe` | read | optional | `get_workspace`, `get_user` |
 | `events_list` | read | optional | `get_workspace`, `get_user`, `list_issues`, `get_notifications` |
 | `issues` | read | optional | `list_issues` |
+| `notifications_read` | read | optional | `get_notifications` |
+| `projects_read` | read | optional | `list_projects` |
+| `cycles_read` | read | optional | `list_cycles` |
+| `plan_comment` | read | optional | none |
+| `commit_comment` | send | optional | `save_comment` |
+| `plan_issue_create` | read | optional | none |
+| `commit_issue_create` | write | optional | `save_issue` |
+| `plan_issue_update` | read | optional | none |
+| `commit_issue_update` | write | optional | `save_issue` |
+| `plan_status_update` | read | optional | none |
+| `commit_status_update` | send | optional | `save_status_update` |
+| `plan_document_save` | read | optional | none |
+| `commit_document_save` | write | optional | `save_document` |
+| `plan_review_submit` | read | optional | none |
+| `commit_review_submit` | send | optional | `submit_diff_review` |
+| `plan_notification_mark` | read | optional | none |
+| `commit_notification_mark` | write | optional | `mark_notification` |
+| `plan_issue_share` | read | optional | none |
+| `commit_issue_share` | share | optional | `share_issue` |
 | `plan_revoke` | read | optional | none |
 | `revoke` | write | optional | none |
 | `mcp:*` | write | optional | none |
@@ -100,16 +119,27 @@ Every method, source, action and bus event the manifest declares.
 |---|---|---|---|---|
 | `linear.activity` | events | `issue` | `events_list` | free |
 | `linear.issues` | snapshot | `list` | `issues` | free |
+| `linear.notifications` | snapshot | `inbox` | `notifications_read` | free |
+| `linear.projects` | snapshot | `table` | `projects_read` | free |
+| `linear.cycles` | snapshot | `table` | `cycles_read` | free |
 
 ### Actions
 
 | Action | Effect | Preview | Commit |
 |---|---|---|---|
 | `linear.revoke` | local | `plan_revoke` | `revoke` |
+| `linear.comment` | notify | `plan_comment` | `commit_comment` |
+| `linear.issue-create` | notify | `plan_issue_create` | `commit_issue_create` |
+| `linear.issue-update` | notify | `plan_issue_update` | `commit_issue_update` |
+| `linear.status-update` | notify | `plan_status_update` | `commit_status_update` |
+| `linear.document-save` | local | `plan_document_save` | `commit_document_save` |
+| `linear.review-submit` | notify | `plan_review_submit` | `commit_review_submit` |
+| `linear.notification-mark` | local | `plan_notification_mark` | `commit_notification_mark` |
+| `linear.issue-share` | notify | `plan_issue_share` | `commit_issue_share` |
 
 ### Bus events
 
-`rpc.linear.status`, `rpc.linear.account`
+`rpc.linear.changed`, `rpc.linear.status`, `rpc.linear.account`
 <!-- /generated:capabilities -->
 
 ## Notes
@@ -125,14 +155,30 @@ Every method, source, action and bus event the manifest declares.
 - **`issues`** answers the `linear.issues` snapshot: up to fifty assigned issues as the contract's `list` output,
   most recently updated first, in every state. It is a sample, not a count. It reads only `list_issues`; the identity
   reads (`get_workspace`, `get_user`) belong to `probe`, and to the activity page's own identity check.
+- **`notifications_read`** answers the `linear.notifications` snapshot: up to thirty inbox notifications, newest first,
+  as the contract's `inbox` output, with the actor, a short preview and the issue's link. An unread assignment or
+  mention is marked important. It is a sample, not a count of unread items; `unread` is `null`, because one page
+  cannot prove a total.
+- **`projects_read`** and **`cycles_read`** answer the `linear.projects` and `linear.cycles` snapshots: up to fifty
+  active projects (newest update) or cycles (latest start) as the contract's `table` output. A progress cell is Linear's
+  fraction as a whole percent. A row whose name or title holds a credential is dropped, never shown.
+- **`probe`** names the source it was asked about, so a collector that binds `linear.projects` or `linear.cycles`
+  sees its own source name.
 - **The `mcp:` methods** are Linear's own MCP tools, declared one by one so each has its class: 42 reads, 26 writes,
   four sends, four deletes and two shares. `mcp:*` is one more write rule, emitted before them, so a tool Linear
   renames or adds is denied at `read-only` and asked at `ask-changes` instead of falling through to OpenCode's base
   allow-all. The server owns them; the manifest states their risk.
 - **The activity source** is private, free, and 900 KB per page. Its event URLs are on `linear.app`. The issues
   snapshot is private, free, and 64 KB.
-- **No actions:** the plugin has no write of its own and nothing to preview or commit. Every write is Linear's own MCP
-  tool, a pass-through that the contract keeps out of `actions`, because `register` has no handler for an `mcp:` method
-  and the tool names no preview and commit. A plugin-owned write would add its action, its planning read and its commit.
+- **Eight actions, each a preview and a commit.** `linear.comment`, `linear.issue-create`, `linear.issue-update`,
+  `linear.status-update`, `linear.document-save`, `linear.review-submit`, `linear.notification-mark` and
+  `linear.issue-share` are the plugin's own writes. The planning read writes nothing and answers the exact change with
+  its cost and whom it reaches; the commit takes only the `planId` the register minted, runs the one Linear tool the plan
+  described, and answers Linear's identifier and link. The eight are honest about their effect: a comment, an issue, a
+  status update, a review and a share reach people as `notify`; a document and a notification mark are `local`; a mark
+  is also reversible.
+- **Linear's own MCP tools** stay pass-through writes with no action, because `register` has no handler for an `mcp:`
+  method and the tool names no preview and commit. Use them directly for the changes that need no preview.
 - **Bus events:** `account` when status finds an alias that needs a sign-in or failed; `status` once when the plugin
-  finishes setup. A read emits nothing, and the plugin owns no write to announce.
+  finishes setup; `changed` after a commit, once per source the action's `appliesTo` declares, so a collector re-reads
+  that source. A read emits nothing.

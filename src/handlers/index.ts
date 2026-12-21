@@ -7,10 +7,13 @@
 import type { AccountProfile } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/register"
+import { actionHandlers } from "./actions.ts"
 import { accountsListHandler } from "./accounts-list.ts"
 import { eventsListHandler } from "./events-list.ts"
 import { issuesHandler } from "./issues.ts"
+import { notificationsHandler } from "./notifications.ts"
 import { probeHandler } from "./probe.ts"
+import { cyclesHandler, projectsHandler } from "./projects.ts"
 import { planRevokeHandler, revokeHandler } from "./revoke.ts"
 import { statusHandler } from "./status.ts"
 import type { Provider } from "../provider/client.ts"
@@ -59,7 +62,11 @@ export function handlersFor(runtime: HandlerRuntime): HandlerTable {
     probe: probeHandler(runtime),
     events_list: eventsListHandler(runtime),
     issues: issuesHandler(runtime),
+    notifications_read: notificationsHandler(runtime),
+    projects_read: projectsHandler(runtime),
+    cycles_read: cyclesHandler(runtime),
     plan_revoke: planRevokeHandler(),
     revoke: revokeHandler(runtime),
+    ...actionHandlers(runtime),
   }
 }

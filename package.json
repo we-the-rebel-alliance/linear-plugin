@@ -185,6 +185,131 @@
           "list_issues"
         ]
       },
+      "notifications_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "get_notifications"
+        ]
+      },
+      "projects_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "list_projects"
+        ]
+      },
+      "cycles_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "list_cycles"
+        ]
+      },
+      "plan_comment": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_comment": {
+        "class": "send",
+        "accounts": "optional",
+        "commits": "plan_comment",
+        "operations": [
+          "save_comment"
+        ]
+      },
+      "plan_issue_create": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_issue_create": {
+        "class": "write",
+        "accounts": "optional",
+        "commits": "plan_issue_create",
+        "operations": [
+          "save_issue"
+        ]
+      },
+      "plan_issue_update": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_issue_update": {
+        "class": "write",
+        "accounts": "optional",
+        "commits": "plan_issue_update",
+        "operations": [
+          "save_issue"
+        ]
+      },
+      "plan_status_update": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_status_update": {
+        "class": "send",
+        "accounts": "optional",
+        "commits": "plan_status_update",
+        "operations": [
+          "save_status_update"
+        ]
+      },
+      "plan_document_save": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_document_save": {
+        "class": "write",
+        "accounts": "optional",
+        "commits": "plan_document_save",
+        "operations": [
+          "save_document"
+        ]
+      },
+      "plan_review_submit": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_review_submit": {
+        "class": "send",
+        "accounts": "optional",
+        "commits": "plan_review_submit",
+        "operations": [
+          "submit_diff_review"
+        ]
+      },
+      "plan_notification_mark": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_notification_mark": {
+        "class": "write",
+        "accounts": "optional",
+        "commits": "plan_notification_mark",
+        "operations": [
+          "mark_notification"
+        ]
+      },
+      "plan_issue_share": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true
+      },
+      "commit_issue_share": {
+        "class": "share",
+        "accounts": "optional",
+        "commits": "plan_issue_share",
+        "operations": [
+          "share_issue"
+        ]
+      },
       "plan_revoke": {
         "class": "read",
         "accounts": "optional",
@@ -804,6 +929,87 @@
         "urlHosts": [
           "linear.app"
         ]
+      },
+      {
+        "id": "linear.notifications",
+        "kind": "snapshot",
+        "output": "inbox",
+        "method": "notifications_read",
+        "input": {
+          "source": "notifications"
+        },
+        "service": {
+          "id": "linear.notifications",
+          "label": "Notifications"
+        },
+        "operations": [
+          "get_notifications"
+        ],
+        "signals": [
+          "bus"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ]
+      },
+      {
+        "id": "linear.projects",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "projects_read",
+        "input": {
+          "source": "projects"
+        },
+        "service": {
+          "id": "linear.projects",
+          "label": "Projects"
+        },
+        "operations": [
+          "list_projects"
+        ],
+        "signals": [
+          "bus"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ]
+      },
+      {
+        "id": "linear.cycles",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "cycles_read",
+        "input": {
+          "source": "cycles"
+        },
+        "service": {
+          "id": "linear.cycles",
+          "label": "Cycles"
+        },
+        "operations": [
+          "list_cycles"
+        ],
+        "signals": [
+          "bus"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ]
       }
     ],
     "actions": [
@@ -839,9 +1045,515 @@
           ],
           "additionalProperties": false
         }
+      },
+      {
+        "id": "linear.comment",
+        "title": "Comment on an issue",
+        "description": "Post a comment on one issue as the account's own Linear user, after showing the exact text and who it reaches.",
+        "appliesTo": {
+          "sources": [
+            "linear.activity",
+            "linear.issues"
+          ]
+        },
+        "effect": "notify",
+        "preview": "plan_comment",
+        "commit": "commit_comment",
+        "input": {
+          "type": "object",
+          "title": "Comment",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to comment on, such as ENG-123."
+            },
+            "body": {
+              "type": "string",
+              "title": "Comment",
+              "minLength": 1,
+              "maxLength": 16000,
+              "description": "The comment text in Markdown, exactly as it will be posted."
+            }
+          },
+          "required": [
+            "issue",
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Comment result",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier"
+            },
+            "body": {
+              "type": "string",
+              "title": "Comment"
+            },
+            "url": {
+              "type": "string",
+              "title": "Issue URL"
+            }
+          },
+          "required": [
+            "account",
+            "issue",
+            "body"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.issue-create",
+        "title": "Create an issue",
+        "description": "Create one issue in a team as the account's own Linear user, after showing its title and team.",
+        "effect": "notify",
+        "preview": "plan_issue_create",
+        "commit": "commit_issue_create",
+        "input": {
+          "type": "object",
+          "title": "New issue",
+          "properties": {
+            "title": {
+              "type": "string",
+              "title": "Title",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The title the issue lists and shows."
+            },
+            "description": {
+              "type": "string",
+              "title": "Description",
+              "maxLength": 16000,
+              "description": "The issue's description in Markdown."
+            },
+            "team": {
+              "type": "string",
+              "title": "Team",
+              "maxLength": 7,
+              "description": "The team's key, such as ENG; omit it for the default team."
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Created issue",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier"
+            },
+            "url": {
+              "type": "string",
+              "title": "Issue URL"
+            }
+          },
+          "required": [
+            "account",
+            "issue"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.issue-update",
+        "title": "Update an issue",
+        "description": "Change one issue's title, state or assignee as the account's own Linear user, after showing each change.",
+        "appliesTo": {
+          "sources": [
+            "linear.activity",
+            "linear.issues"
+          ]
+        },
+        "effect": "notify",
+        "preview": "plan_issue_update",
+        "commit": "commit_issue_update",
+        "input": {
+          "type": "object",
+          "title": "Issue change",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to change, such as ENG-123."
+            },
+            "title": {
+              "type": "string",
+              "title": "New title",
+              "maxLength": 512,
+              "description": "The issue's new title."
+            },
+            "state": {
+              "type": "string",
+              "title": "New state",
+              "maxLength": 128,
+              "description": "The issue's new state name, from the team's own states."
+            },
+            "assignee": {
+              "type": "string",
+              "title": "New assignee",
+              "maxLength": 128,
+              "description": "The assignee's name, email or user id."
+            }
+          },
+          "required": [
+            "issue"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Updated issue",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier"
+            },
+            "url": {
+              "type": "string",
+              "title": "Issue URL"
+            }
+          },
+          "required": [
+            "account",
+            "issue"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.status-update",
+        "title": "Publish a project status update",
+        "description": "Publish a status update on one project as the account's own Linear user, after showing the text and health.",
+        "appliesTo": {
+          "sources": [
+            "linear.projects"
+          ]
+        },
+        "effect": "notify",
+        "preview": "plan_status_update",
+        "commit": "commit_status_update",
+        "input": {
+          "type": "object",
+          "title": "Project status update",
+          "properties": {
+            "project": {
+              "type": "string",
+              "title": "Project",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The project to update, by name or id."
+            },
+            "body": {
+              "type": "string",
+              "title": "Update",
+              "minLength": 1,
+              "maxLength": 16000,
+              "description": "The update in Markdown, exactly as it will be published."
+            },
+            "health": {
+              "type": "string",
+              "title": "Health",
+              "enum": [
+                "onTrack",
+                "atRisk",
+                "offTrack"
+              ],
+              "description": "The project's health: onTrack, atRisk or offTrack."
+            }
+          },
+          "required": [
+            "project",
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Published update",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "project": {
+              "type": "string",
+              "title": "Project"
+            },
+            "health": {
+              "type": "string",
+              "title": "Health"
+            },
+            "url": {
+              "type": "string",
+              "title": "Update URL"
+            }
+          },
+          "required": [
+            "account",
+            "project"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.document-save",
+        "title": "Save a document",
+        "description": "Save a document in the workspace as the account's own Linear user, after showing its title and content.",
+        "effect": "local",
+        "preview": "plan_document_save",
+        "commit": "commit_document_save",
+        "input": {
+          "type": "object",
+          "title": "Document",
+          "properties": {
+            "title": {
+              "type": "string",
+              "title": "Title",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The document's title."
+            },
+            "content": {
+              "type": "string",
+              "title": "Content",
+              "minLength": 1,
+              "maxLength": 16000,
+              "description": "The document's content in Markdown."
+            }
+          },
+          "required": [
+            "title",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Saved document",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "document": {
+              "type": "string",
+              "title": "Document id"
+            },
+            "url": {
+              "type": "string",
+              "title": "Document URL"
+            }
+          },
+          "required": [
+            "account",
+            "document"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.review-submit",
+        "title": "Submit a code review",
+        "description": "Submit a review on one pull request as the account's own Linear user, after showing the verdict and the text.",
+        "effect": "notify",
+        "preview": "plan_review_submit",
+        "commit": "commit_review_submit",
+        "input": {
+          "type": "object",
+          "title": "Code review",
+          "properties": {
+            "diff": {
+              "type": "string",
+              "title": "Pull request",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The pull request to review, by id."
+            },
+            "verdict": {
+              "type": "string",
+              "title": "Verdict",
+              "enum": [
+                "approve",
+                "comment",
+                "request-changes"
+              ],
+              "description": "The review's verdict: approve, comment or request-changes."
+            },
+            "body": {
+              "type": "string",
+              "title": "Review text",
+              "maxLength": 16000,
+              "description": "The review's text in Markdown."
+            }
+          },
+          "required": [
+            "diff",
+            "verdict"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Submitted review",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "diff": {
+              "type": "string",
+              "title": "Pull request"
+            },
+            "verdict": {
+              "type": "string",
+              "title": "Verdict"
+            }
+          },
+          "required": [
+            "account",
+            "diff",
+            "verdict"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.notification-mark",
+        "title": "Mark a notification",
+        "description": "Mark one inbox notification as read or unread for the account's own Linear user, after showing which one.",
+        "reversible": true,
+        "appliesTo": {
+          "sources": [
+            "linear.notifications",
+            "linear.activity"
+          ]
+        },
+        "effect": "local",
+        "preview": "plan_notification_mark",
+        "commit": "commit_notification_mark",
+        "input": {
+          "type": "object",
+          "title": "Notification state",
+          "properties": {
+            "notification": {
+              "type": "string",
+              "title": "Notification",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The notification's id, from the inbox."
+            },
+            "read": {
+              "type": "boolean",
+              "title": "Read",
+              "description": "True to mark it read, false to mark it unread."
+            }
+          },
+          "required": [
+            "notification"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Notification marked",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "notification": {
+              "type": "string",
+              "title": "Notification"
+            },
+            "read": {
+              "type": "boolean",
+              "title": "Read"
+            }
+          },
+          "required": [
+            "account",
+            "notification",
+            "read"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.issue-share",
+        "title": "Share an issue",
+        "description": "Share one issue with the workspace as the account's own Linear user, after showing which issue and who can open it.",
+        "effect": "notify",
+        "preview": "plan_issue_share",
+        "commit": "commit_issue_share",
+        "input": {
+          "type": "object",
+          "title": "Issue share",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to share, such as ENG-123."
+            }
+          },
+          "required": [
+            "issue"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Shared issue",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier"
+            },
+            "url": {
+              "type": "string",
+              "title": "Issue URL"
+            }
+          },
+          "required": [
+            "account",
+            "issue"
+          ],
+          "additionalProperties": false
+        }
       }
     ],
     "events": {
+      "changed": {},
       "status": {},
       "account": {}
     }

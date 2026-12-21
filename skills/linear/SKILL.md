@@ -9,8 +9,12 @@ If Linear's tools are absent, sign in to the account's MCP server: `/connect`, o
 
 Two kinds of tools reach Linear:
 
-- **This plugin's methods**: `tools.linear.status`, `tools.linear.probe`, `tools.linear.issues` and
-  `tools.linear.events_list`. The reads take `account` when several workspaces are configured; `status` takes none.
+- **This plugin's methods**: `tools.linear.status`, `tools.linear.probe`, `tools.linear.events_list`, and the
+  snapshots `tools.linear.issues`, `tools.linear.notifications_read`, `tools.linear.projects_read` and
+  `tools.linear.cycles_read`. The reads take `account` when several workspaces are configured; `status` takes none.
+  Eight writes preview then commit: `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`,
+  `plan_status_update`, `plan_document_save`, `plan_review_submit`, `plan_notification_mark` and `plan_issue_share`,
+  each committed by its `commit_` method with the `planId` the preview answered.
 - **Linear's own MCP tools**, named for the account's server: `linear_<tool>` for `default`, or `linear-work_<tool>`
   and `linear-personal_<tool>` for the other aliases. In Code Mode they are `tools.linear.<tool>` or
   `tools["linear-work"].<tool>`. `search` with the new namespace shows each signature.
@@ -28,6 +32,10 @@ workspace an alias reads, and `tools.linear.status` for each alias's sign-in sta
 - **A quick look at the user's issues** ("show my issues"): `tools.linear.issues`. It is a sample, not the list: every
   state, done and cancelled included, the most recently updated first, up to fifty rows. Say the rows are the most
   recently updated, never give their number as a total, and never call a done row open.
+- **The inbox, projects or cycles as a card**: `tools.linear.notifications_read` (an `inbox` snapshot),
+  `tools.linear.projects_read` or `tools.linear.cycles_read` (both a `table` snapshot). Each is a sample: thirty
+  notifications, or fifty active projects or cycles. For a count or a filter, use `list_inbox_notifications`,
+  `list_projects` or `list_cycles` directly.
 - **Anything filtered, counted or complete** ("in progress", "done this week", "how many", one project or team): the
   alias's `list_issues` with filters, paged to the end.
 - **An identifier or a linear.app link**: straight to `get_issue` with `id` (for example `"ENG-123"`); no list call

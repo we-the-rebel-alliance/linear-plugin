@@ -28,8 +28,9 @@ npm run check
 | `test/brand.test.ts` | the brand guard catches a compound token, an underscored name, a plural, a path and an extensionless file, and the tree is clean |
 | `test/provider.test.ts` | the pages, cursors, refusals, probe and snapshot mapping |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |
+| `test/sources-actions.test.ts` | the inbox, projects and cycles snapshots, the eight own-write actions' previews and commits, their nudges and their refusals |
 | `test/fixture.test.ts` | every recorded conformance answer replays through the handlers without drift |
-| `test/manifest.test.ts` | the package name, the 83-method table, the sources, the aliases and the handler table |
+| `test/manifest.test.ts` | the package name, the 105-method table, the five sources, the nine actions, the aliases and the handler table |
 | `test/permissions.test.ts` | the generated rules fail closed, including the `mcp:*` wildcard before the 78 specifics |
 | `test/tool-read.test.ts` | the host tool executor's mapping, its JSON content and its sign-in refusal |
 | `test/host/tool-read.test.ts` | a tool's answer through the real OpenCode 2.6.4 host and a loopback MCP server |

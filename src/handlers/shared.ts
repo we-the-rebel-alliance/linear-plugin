@@ -14,3 +14,8 @@ export function refuseInput(problems: readonly string[]): never {
 export function refuseSource(plugin: string, source: string): never {
   throw new SourceError({ code: "SOURCE_UNKNOWN", what: `${source} is not a source of ${plugin}`, next: "Read the activity source, or omit source." })
 }
+
+/** Refuse a source name that is not the one this snapshot declares in its `input`. */
+export function refuseSnapshotSource(plugin: string, declared: string, source: string): never {
+  throw new SourceError({ code: "SOURCE_UNKNOWN", what: `${source} is not the source ${declared} of ${plugin}`, next: `Read ${declared}, or omit source.` })
+}

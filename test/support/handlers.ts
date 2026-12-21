@@ -7,6 +7,7 @@
 import { accountName, accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
+import type { ActionItem } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
 import { manifest, packageName, version } from "../../src/manifest.ts"
 import { handlersFor, type HandlerRuntime, type PluginServer } from "../../src/handlers/index.ts"
@@ -24,6 +25,8 @@ interface FakeAccount {
   readonly user: Record<string, unknown>
   readonly issues: readonly Record<string, unknown>[]
   readonly notifications: readonly Record<string, unknown>[]
+  readonly projects: readonly Record<string, unknown>[]
+  readonly cycles: readonly Record<string, unknown>[]
 }
 
 /** An invented credential for the screening test, built from parts so no committed line is itself a credential. */
@@ -116,6 +119,47 @@ const WORK: FakeAccount = {
       subtitle: "Kai assigned you",
     },
   ],
+  projects: [
+    {
+      id: "proj-apollo",
+      name: "Apollo",
+      status: { name: "In Progress" },
+      progress: 0.62,
+      lead: { id: "U-ACME-ADA", name: "Ada Lane" },
+      targetDate: "2027-01-15",
+      updatedAt: "2026-11-24T12:00:00.000Z",
+      url: "https://linear.app/acme/project/apollo",
+    },
+    {
+      id: "proj-borealis",
+      name: "Borealis",
+      status: { name: "Planned" },
+      progress: 0,
+      lead: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      updatedAt: "2026-11-20T09:00:00.000Z",
+      url: "https://linear.app/acme/project/borealis",
+    },
+  ],
+  cycles: [
+    {
+      id: "cycle-4",
+      name: "Cycle 4",
+      number: 4,
+      team: { id: "team-eng", name: "Engineering" },
+      startsAt: "2026-11-17T00:00:00.000Z",
+      endsAt: "2026-12-01T00:00:00.000Z",
+      progress: 0.4,
+    },
+    {
+      id: "cycle-3",
+      name: "Cycle 3",
+      number: 3,
+      team: { id: "team-eng", name: "Engineering" },
+      startsAt: "2026-11-03T00:00:00.000Z",
+      endsAt: "2026-11-17T00:00:00.000Z",
+      progress: 1,
+    },
+  ],
 }
 
 const PERSONAL: FakeAccount = {
@@ -149,9 +193,23 @@ const PERSONAL: FakeAccount = {
       subtitle: "Rowan commented",
     },
   ],
+  projects: [
+    {
+      id: "proj-studio",
+      name: "Studio warm-up",
+      status: { name: "In Progress" },
+      progress: 0.25,
+      lead: { id: "U-HOME-ADA", name: "Ada Lane" },
+      updatedAt: "2026-11-22T10:00:00.000Z",
+      url: "https://linear.app/studio/project/studio-warm-up",
+    },
+  ],
+  cycles: [],
 }
 
 const ACCOUNTS: Readonly<Record<string, FakeAccount>> = { work: WORK, personal: PERSONAL }
+
+const textField = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined)
 
 /** One page of a newest-first list, by offset cursor, as Linear answers it. */
 function pageSlice(items: readonly Record<string, unknown>[], input: Readonly<Record<string, unknown>>, max: number): { readonly items: readonly Record<string, unknown>[]; readonly hasNextPage: boolean; readonly cursor?: string } {
@@ -181,6 +239,40 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
     const notifications = [...held.notifications].sort((left, right) => Date.parse(String(right["createdAt"])) - Date.parse(String(left["createdAt"])))
     const page = pageSlice(notifications, input, 100)
     return { notifications: page.items, hasNextPage: page.hasNextPage, ...(page.cursor === undefined ? {} : { cursor: page.cursor }) }
+  }
+  if (tool === "list_projects") {
+    const projects = [...held.projects].sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
+    const page = pageSlice(projects, input, 50)
+    return { projects: page.items, hasNextPage: page.hasNextPage, ...(page.cursor === undefined ? {} : { cursor: page.cursor }) }
+  }
+  if (tool === "list_cycles") {
+    const cycles = [...held.cycles].sort((left, right) => Date.parse(String(right["startsAt"])) - Date.parse(String(left["startsAt"])))
+    const page = pageSlice(cycles, input, 50)
+    return { cycles: page.items, hasNextPage: page.hasNextPage, ...(page.cursor === undefined ? {} : { cursor: page.cursor }) }
+  }
+  if (tool === "save_comment") {
+    const issue = textField(input["issueId"]) ?? "ENG-101"
+    return { id: "comment-1", issueId: issue, url: `https://linear.app/acme/issue/${issue}/comment/comment-1` }
+  }
+  if (tool === "save_issue") {
+    const identifier = textField(input["id"]) ?? "ENG-110"
+    return { identifier, id: identifier, url: `https://linear.app/acme/issue/${identifier}` }
+  }
+  if (tool === "save_status_update") {
+    return { id: "status-update-1", url: "https://linear.app/acme/project/apollo/update/status-update-1" }
+  }
+  if (tool === "save_document") {
+    return { id: "document-1", url: "https://linear.app/acme/document/handover-notes" }
+  }
+  if (tool === "submit_diff_review") {
+    return { id: "review-1" }
+  }
+  if (tool === "mark_notification") {
+    return { id: textField(input["id"]) ?? "n-work-1" }
+  }
+  if (tool === "share_issue") {
+    const identifier = textField(input["id"]) ?? "ENG-101"
+    return { identifier, id: identifier, url: `https://linear.app/acme/issue/${identifier}` }
   }
   throw new SourceError({ code: "UNAVAILABLE", what: `the fake has no ${tool} tool`, next: "Use one of the tools the provider reads." })
 }
@@ -242,10 +334,13 @@ export function callFor(account: string, options: { readonly bus?: Bus; readonly
   }
 }
 
+/** Every handler the table holds, by name, so a test or the recorder names one without a hand-kept union. */
+export type MethodName = keyof ReturnType<typeof handlersFor>
+
 /** Run one handler with an account and the input `register` would pass. */
 export async function run(
   runtime: HandlerRuntime,
-  method: "status" | "accounts_list" | "probe" | "events_list" | "issues" | "plan_revoke" | "revoke",
+  method: MethodName,
   input: Readonly<Record<string, unknown>>,
   account = "work",
   call = callFor(account),
@@ -253,6 +348,36 @@ export async function run(
   const handler = handlersFor(runtime)[method]
   if (handler === undefined) throw new Error(`the handler table has no ${method}`)
   return handler.run(input, call)
+}
+
+/** One action's recorded preview and commit, in the fixture's shape. */
+export interface ActionRecording {
+  readonly id: string
+  readonly preview: { readonly answer: unknown }
+  readonly commit: { readonly answer: unknown }
+}
+
+/** Plan and commit one action as a person would, so the fixture records both answers. */
+export async function recordAction(runtime: HandlerRuntime, action: ActionItem, input: Readonly<Record<string, unknown>>, account = "work"): Promise<ActionRecording> {
+  const handlers = handlersFor(runtime)
+  const previewHandler = handlers[action.preview]
+  const commitHandler = handlers[action.commit]
+  if (previewHandler === undefined || commitHandler === undefined) throw new Error(`no plan or commit handler for ${action.id}`)
+  const preview = (await previewHandler.run(input, callFor(account))) as Record<string, unknown>
+  const commit = await commitHandler.run({}, { ...callFor(account), plan: preview })
+  return {
+    id: action.id,
+    preview: {
+      answer: {
+        output: preview["output"],
+        ...(preview["reaches"] === undefined ? {} : { reaches: preview["reaches"] }),
+        ...(preview["changes"] === undefined ? {} : { changes: preview["changes"] }),
+        ...(preview["cost"] === undefined ? {} : { cost: preview["cost"] }),
+        trust: preview["trust"],
+      },
+    },
+    commit: { answer: commit },
+  }
 }
 
 /** The `ToolCall` a provider receives, from a handler's call. */

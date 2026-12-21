@@ -40,15 +40,19 @@ plugin connects OpenCode to Linear through Linear's official MCP server, so an a
 and change it within the access you allow. It is for a person who works in Linear and OpenCode, and it serves several
 Linear workspaces at once: one account alias per workspace, each with its own sign-in.
 
-OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds two reads of its own on top of
-Linear's tools: the activity feed a collector follows and the assigned-issues snapshot a page renders.
+OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds five reads of its own on top of
+Linear's tools: the activity feed a collector follows, and the assigned-issues, inbox, projects and cycles snapshots a
+page renders. It also owns eight writes that preview the exact change before they commit it.
 
 ## What it does
 
 - Find and read issues, projects, cycles, initiatives, documents and comments through Linear's 78 MCP tools.
 - Follow changes to your assigned issues and your notifications as a cursor-based activity feed.
-- Read the issues assigned to you as a list snapshot for a page or an automation.
-- Change Linear through its own tools, with one access ceiling over every read and change.
+- Read the issues assigned to you as a list snapshot, your inbox as an inbox snapshot, and your projects and cycles as
+  tables, for a page or an automation.
+- Preview and commit eight common changes of the plugin's own: a comment, creating and updating an issue, a project
+  status update, a document, a code review, marking a notification and sharing an issue.
+- Change anything else through Linear's own tools, with one access ceiling over every read and change.
 - Keep several Linear workspaces apart, one alias per workspace, each with its own sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`.
 
@@ -88,6 +92,10 @@ Show only the scopes the current connection requests, then the scopes the provid
   four delete and two share.
 - **A cursor-based activity feed.** A cursor is bound to the plugin, source and account, and a gap or a failed feed is
   named rather than guessed.
+- **Four snapshots for a page.** Your assigned issues as a list, your inbox as an inbox, and your projects and cycles as
+  tables, each a sample rather than a count.
+- **Eight preview-then-commit writes.** Each planning read shows the exact change, its cost and whom it reaches, and the
+  commit runs only the plan it stored, then nudges the sources it changed.
 - **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in with
   `/connect`.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
@@ -130,6 +138,25 @@ opencode
 | `probe` | read | optional | `get_workspace`, `get_user` |
 | `events_list` | read | optional | `get_workspace`, `get_user`, `list_issues`, `get_notifications` |
 | `issues` | read | optional | `list_issues` |
+| `notifications_read` | read | optional | `get_notifications` |
+| `projects_read` | read | optional | `list_projects` |
+| `cycles_read` | read | optional | `list_cycles` |
+| `plan_comment` | read | optional | none |
+| `commit_comment` | send | optional | `save_comment` |
+| `plan_issue_create` | read | optional | none |
+| `commit_issue_create` | write | optional | `save_issue` |
+| `plan_issue_update` | read | optional | none |
+| `commit_issue_update` | write | optional | `save_issue` |
+| `plan_status_update` | read | optional | none |
+| `commit_status_update` | send | optional | `save_status_update` |
+| `plan_document_save` | read | optional | none |
+| `commit_document_save` | write | optional | `save_document` |
+| `plan_review_submit` | read | optional | none |
+| `commit_review_submit` | send | optional | `submit_diff_review` |
+| `plan_notification_mark` | read | optional | none |
+| `commit_notification_mark` | write | optional | `mark_notification` |
+| `plan_issue_share` | read | optional | none |
+| `commit_issue_share` | share | optional | `share_issue` |
 | `plan_revoke` | read | optional | none |
 | `revoke` | write | optional | none |
 | `mcp:*` | write | optional | none |
@@ -218,16 +245,27 @@ opencode
 |---|---|---|---|---|
 | `linear.activity` | events | `issue` | `events_list` | free |
 | `linear.issues` | snapshot | `list` | `issues` | free |
+| `linear.notifications` | snapshot | `inbox` | `notifications_read` | free |
+| `linear.projects` | snapshot | `table` | `projects_read` | free |
+| `linear.cycles` | snapshot | `table` | `cycles_read` | free |
 
 ### Actions
 
 | Action | Effect | Preview | Commit |
 |---|---|---|---|
 | `linear.revoke` | local | `plan_revoke` | `revoke` |
+| `linear.comment` | notify | `plan_comment` | `commit_comment` |
+| `linear.issue-create` | notify | `plan_issue_create` | `commit_issue_create` |
+| `linear.issue-update` | notify | `plan_issue_update` | `commit_issue_update` |
+| `linear.status-update` | notify | `plan_status_update` | `commit_status_update` |
+| `linear.document-save` | local | `plan_document_save` | `commit_document_save` |
+| `linear.review-submit` | notify | `plan_review_submit` | `commit_review_submit` |
+| `linear.notification-mark` | local | `plan_notification_mark` | `commit_notification_mark` |
+| `linear.issue-share` | notify | `plan_issue_share` | `commit_issue_share` |
 
 ### Bus events
 
-`rpc.linear.status`, `rpc.linear.account`
+`rpc.linear.changed`, `rpc.linear.status`, `rpc.linear.account`
 <!-- /generated:capabilities -->
 
 ## Errors

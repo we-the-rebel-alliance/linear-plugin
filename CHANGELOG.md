@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- **Three new sources.** `linear.notifications` answers the inbox as a `snapshot` in the contract's `inbox` shape;
+  `linear.projects` and `linear.cycles` answer active projects and cycles as `snapshot` tables. Each is a sample, is
+  private and free, is 64 KB, and nudges a consumer with `changed`.
+- **Eight preview-then-commit actions,** each a planning read and a commit over Linear's own tools: `linear.comment`,
+  `linear.issue-create`, `linear.issue-update`, `linear.status-update`, `linear.document-save`,
+  `linear.review-submit`, `linear.notification-mark` (reversible) and `linear.issue-share`. A preview writes nothing and
+  answers the exact change with its cost and whom it reaches; a commit takes only the `planId` the register minted,
+  runs the one Linear tool the plan described, and emits `changed` for each source its `appliesTo` declares.
+- **`changed` is now a declared bus event,** emitted by every commit beside the existing `account` and `status`.
+- **`probe` names the source it was asked about,** so a collector that binds `linear.projects` or `linear.cycles` sees
+  its own source name.
+- `test/sources-actions.test.ts` proves the three snapshots and all eight actions, and the fixture records each
+  action's preview and commit and a valid grant with #40's four refusals.
+
 ## 0.0.10 (2026-12-20)
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.

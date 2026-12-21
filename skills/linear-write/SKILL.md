@@ -12,10 +12,18 @@ sentence is the notice the user gets. At `ask-changes` each change asks first, a
 Find and read items as the `linear` skill says, through the account's own server (`linear_<tool>` or
 `linear-work_<tool>`).
 
-Most changes save one kind of item: `save_issue`, `save_comment`, `save_project`, `save_document`, `save_milestone`,
-`save_initiative` and `save_status_update` create an item or update an existing one; the input schema says which.
-Labels have their own tools, such as `save_issue_label`. Deleting uses tools such as `delete_comment` and
-`delete_attachment`.
+Two ways reach a change:
+
+- **The plugin's own eight writes**, each a preview and a commit. Plan with `tools.linear.plan_comment`,
+  `plan_issue_create`, `plan_issue_update`, `plan_status_update`, `plan_document_save`, `plan_review_submit`,
+  `plan_notification_mark` or `plan_issue_share`; the preview writes nothing and answers the exact change with its cost
+  and whom it reaches. Show that to the user, and commit with the `planId` it answered through the matching
+  `commit_` method. The commit runs only the plan it stored, so a changed mind means a new plan, never an edited one.
+  Prefer these for the change they cover: a person sees exactly what will happen before it does.
+- **Linear's own tools**, for everything else. Most save one kind of item: `save_issue`, `save_comment`, `save_project`,
+  `save_document`, `save_milestone`, `save_initiative` and `save_status_update` create an item or update an existing
+  one; the input schema says which. Labels have their own tools, such as `save_issue_label`. Deleting uses tools such as
+  `delete_comment` and `delete_attachment`.
 
 ## Before a change
 
