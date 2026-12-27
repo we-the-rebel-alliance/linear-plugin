@@ -14,12 +14,16 @@ The full table of codes is generated from the contract into the
   step lists the aliases. `ACCOUNT_UNKNOWN` means the alias is not one `options.accounts` declares.
 - **`ACCOUNT_MISMATCH`**: the item belongs to another account. Read it with the account that owns it.
 - **`CURSOR_INVALID`**: a cursor belongs to the plugin, source and account that issued it. Pass it with the same
-  `account`, or start again without it.
+  `account`, or start again without it. A source with no declared scope keys refuses a scope it does not have, and a
+  snapshot refuses an undeclared param.
+- **`PLAN_USED`**: the plan is in flight or its write started and did not complete; an uncertain outcome stays reported
+  and the same plan is not dispatched again.
 - **`CURSOR_EXPIRED`**: Linear no longer keeps the history the cursor names. Read again without the cursor and accept
   the window that is gone.
 - **`RATE_LIMITED`**: Linear asked the plugin to slow down. Wait, then retry; do not retry in a tight loop.
-- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.5.1 <2.7.0`). Install a supported release,
-  or set `allowUntestedHost` knowingly for a test host.
+- **`HOST_UNTESTED`**: contract error code for an untested host. This plugin does not refuse other OpenCode versions: it
+  starts and `status` reports them as untested. Only a missing required host function refuses, with `UNAVAILABLE` naming
+  it; `allowUntestedHost` has no effect.
 - **`UNAVAILABLE`**: Linear could not be reached, or its answer was not the shape the plugin expects. Try again, then
   check the plugin's status.
 - **`SCHEMA_VIOLATION` from setup**: a bundled `skills/<id>/SKILL.md` has invalid YAML, a missing name or description,

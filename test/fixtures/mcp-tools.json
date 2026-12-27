@@ -6,7 +6,7 @@
   "tools": [
     {
       "name": "AddTeamMember",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "AggregateInitiatives",
@@ -18,7 +18,7 @@
     },
     {
       "name": "BulkAddTeamMember",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "BulkUpdateIssue",
@@ -34,7 +34,7 @@
     },
     {
       "name": "CreateAutomation",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "CreateDocument",
@@ -94,7 +94,7 @@
     },
     {
       "name": "CreateProjectSlackChannel",
-      "class": "write"
+      "class": "send"
     },
     {
       "name": "CreateProjectTemplate",
@@ -110,7 +110,7 @@
     },
     {
       "name": "CreateTeam",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "CreateTeamResource",
@@ -222,7 +222,7 @@
     },
     {
       "name": "EditAutomation",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "EditComment",
@@ -354,15 +354,15 @@
     },
     {
       "name": "MergeInitiativeLabels",
-      "class": "write"
+      "class": "delete"
     },
     {
       "name": "MergeIssueLabels",
-      "class": "write"
+      "class": "delete"
     },
     {
       "name": "MergeProjectLabels",
-      "class": "write"
+      "class": "delete"
     },
     {
       "name": "PinDocument",
@@ -398,7 +398,7 @@
     },
     {
       "name": "RemoveTeamMember",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "ReportMissingFeature",
@@ -458,11 +458,11 @@
     },
     {
       "name": "RunAutomation",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "SaveReviewCriterion",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "SearchDocumentation",
@@ -502,7 +502,7 @@
     },
     {
       "name": "UpdateAutomation",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "UpdateCycle",
@@ -582,15 +582,15 @@
     },
     {
       "name": "UpdateRiskAssessment",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "UpdateTeam",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "UpdateTeamMemberRole",
-      "class": "write"
+      "class": "admin"
     },
     {
       "name": "UpdateTeamResource",

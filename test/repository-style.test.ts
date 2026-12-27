@@ -48,7 +48,7 @@ function prose(text: string): string {
 
 /**
  * A page without its fenced code blocks, keeping every line and the inline code a reader sees. A version number in a
- * code span is still documentation: `tested on `2.6.4`` is a claim about this tree, and a fenced block is an example.
+ * code span is still documentation: `tested on `2.6.7`` is a claim about this tree, and a fenced block is an example.
  */
 function withoutCodeBlocks(text: string): string {
   return text
@@ -150,7 +150,7 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.ok(description.length > 0 && description.length <= 120, `the description is ${description.length} characters`)
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   const contract = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
-  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta", "the package pins the contract at v0.0.0-beta")
+  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1", "the package pins the contract at v0.0.0-beta.1")
   assert.match(contract, /^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "the contract pin is a release tag, with an optional prerelease")
   for (const page of ["README.md", "docs/reference/contract.md", "docs/development/testing.md", "CONTRIBUTING.md"]) {
     assert.ok(read(page).includes(contract), `${page} names the contract pin`)
@@ -172,11 +172,12 @@ test("the package is private, its description fits, and the contract resolves ov
   }
 })
 
-test("the manifest tests OpenCode 2.6.4 over a 2.4.5 floor", () => {
+test("the manifest supports the exact beta host 2.6.7 with tested empty pending binary proof", () => {
   const manifest = JSON.parse(read("package.json")) as {
-    readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } }
+    readonly capabilities: { readonly version: number; readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } }
   }
-  assert.deepEqual(manifest.capabilities.plugin.host, { opencode: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+  assert.equal(manifest.capabilities.version, 2)
+  assert.deepEqual(manifest.capabilities.plugin.host, { opencode: "2.6.7", tested: [] })
 })
 
 test("the organisation's defaults are not copied here", () => {
@@ -302,7 +303,7 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
     "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master",
     "the plugin job does not call the reviewed reusable plugin CI",
   )
-  assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true, "opencode-version": "2.6.4" })
+  assert.deepEqual(plugin?.with, { runner: "boxd-public", install: true, "opencode-version": "2.6.7" })
   assert.equal(plugin?.["runs-on"], undefined, "the reusable call names its own runner")
 
   const pack = workflow.jobs?.["pack"]
@@ -378,7 +379,7 @@ test("the docs workflow calls the reusable publisher, on a push to master only",
   assert.equal(pages?.permissions?.["id-token"], "write")
 })
 
-test("the release workflow calls the reusable plugin release with contents: write", () => {
+test("the release workflow keeps the historic v* reusable plugin release path", () => {
   const workflow = parseYaml(read(".github/workflows/release.yml")) as {
     readonly on?: { readonly push?: { readonly tags?: readonly string[] } }
     readonly jobs?: Record<
@@ -391,10 +392,11 @@ test("the release workflow calls the reusable plugin release with contents: writ
   assert.equal(
     release?.uses,
     "we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9",
-    "the release job does not call the reviewed reusable release",
+    "the release job does not call the reviewed reusable plugin release",
   )
   assert.deepEqual(release?.with, { runner: "boxd-public" })
   assert.equal(release?.permissions?.["contents"], "write")
+  assert.equal(release?.permissions?.["checks"], undefined)
 })
 
 test("no legacy word appears in the README, the docs or the metadata files", () => {
@@ -420,38 +422,36 @@ test("the README names no issue, decision or pull request number", () => {
   assert.deepEqual(hits, [])
 })
 
-test("every page names a host release the plugin tests, never another", () => {
-  const host = (JSON.parse(read("package.json")) as { readonly capabilities: { readonly plugin: { readonly host: { readonly tested: readonly string[] } } } })
+test("every page names only the exact supported beta host, never another release", () => {
+  const host = (JSON.parse(read("package.json")) as { readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } } })
     .capabilities.plugin.host
-  const tested = new Set(host.tested)
-  assert.notDeepEqual([...tested], [], "the manifest names no tested host")
+  assert.deepEqual(host.tested, [], "the manifest must not claim tested hosts before stock binary proof")
+  const allowed = new Set([host.opencode])
   const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", ...markdownFiles("docs")]
-  /** A bare release, not the floor or ceiling of the `>=… <…` range the same pages state. */
   const RELEASE = /(?<![<>=~^])\b2\.\d+\.\d+\b/g
   const hits: string[] = []
   for (const path of pages) {
     for (const [index, line] of withoutCodeBlocks(read(path)).split(/\r?\n/).entries()) {
       for (const match of line.matchAll(RELEASE)) {
-        if (!tested.has(match[0])) hits.push(`${path}:${index + 1}: ${match[0]}`)
+        if (!allowed.has(match[0])) hits.push(`${path}:${index + 1}: ${match[0]}`)
       }
     }
   }
-  assert.deepEqual(hits, [], "a page names a host release the plugin does not test")
+  assert.deepEqual(hits, [], "a page names an OpenCode release other than the supported beta host")
 })
 
-test("every real-host test activates the plugin on a tested release", () => {
-  const tested = new Set(
-    (JSON.parse(read("package.json")) as { readonly capabilities: { readonly plugin: { readonly host: { readonly tested: readonly string[] } } } })
-      .capabilities.plugin.host.tested,
-  )
+test("every embedded host test runs the supported beta host, and never claims stock binary proof", () => {
+  const host = (JSON.parse(read("package.json")) as { readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } } })
+    .capabilities.plugin.host
   const hits: string[] = []
   for (const path of filesWithExtensions("test/host", [".ts"])) {
     for (const match of read(path).matchAll(/version: "(\d+\.\d+\.\d+)"/g)) {
       const release = match[1] ?? ""
-      if (!tested.has(release)) hits.push(`${path}: ${release}`)
+      if (release !== host.opencode) hits.push(`${path}: ${release}`)
     }
   }
-  assert.deepEqual(hits, [], "a host test runs on a release the manifest does not test")
+  assert.deepEqual(hits, [], "an embedded host test runs a release other than the supported beta host")
+  assert.deepEqual(host.tested, [], "embedded SDK tests do not establish stock binary proof")
 })
 
 test("every OpenCode package in devDependencies is imported, and no page names one that is not", () => {
@@ -489,21 +489,20 @@ test("AGENTS.md names every suite the testing page names", () => {
   )
 })
 
-test("every install snippet pins the release this tree is, and a page that calls one latest names this tree", () => {
+test("every install snippet pins the beta tag this tree is, and no page calls an old tag latest", () => {
   const version = (JSON.parse(read("package.json")) as { readonly version: string }).version
+  assert.equal(version, "0.0.0-beta")
+  const expectedTag = "v0.0.0-beta"
   const pages = ["README.md", ...markdownFiles("docs")]
   const hits: string[] = []
   let snippets = 0
   for (const path of pages) {
-    for (const match of read(path).matchAll(/linear-plugin#v(\d+\.\d+\.\d+)/g)) {
+    for (const match of read(path).matchAll(/linear-plugin#(beta-v[0-9.]+|v[0-9.]+(?:-beta(?:\.[0-9]+)?)?)/g)) {
       snippets++
-      if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""}`)
+      if (match[1] !== expectedTag) hits.push(`${path}: ${match[1] ?? ""}`)
     }
-    // A code span a reader sees: "`v0.0.8` is the latest release" is a claim about this tree, not an example.
-    for (const match of withoutCodeBlocks(read(path)).matchAll(/`v(\d+\.\d+\.\d+)` is the latest release/g)) {
-      if (match[1] !== version) hits.push(`${path}: v${match[1] ?? ""} is called the latest release`)
-    }
+    if (/`v\d+\.\d+\.\d+` is the latest release/.test(withoutCodeBlocks(read(path)))) hits.push(`${path}: names an old latest release`)
   }
   assert.notEqual(snippets, 0, "no page shows how to install the plugin")
-  assert.deepEqual(hits, [], `an install snippet pins a release other than v${version}`)
+  assert.deepEqual(hits, [], `an install snippet pins something other than ${expectedTag}`)
 })

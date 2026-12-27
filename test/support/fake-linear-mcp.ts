@@ -32,6 +32,7 @@ const USER = {
 const ISSUE = {
   id: "00000000-0000-4000-8000-000000000001",
   identifier: "ENG-1",
+  team: { id: "team-eng", key: "ENG", name: "Engineering" },
   title: "Queue migration",
   description: "The queue migration is on for Thursday.",
   url: "https://linear.app/example/issue/ENG-1/queue-migration",
@@ -54,7 +55,7 @@ const NOTIFICATION = {
   isPriority: false,
   url: "https://linear.app/example/issue/ENG-1/queue-migration",
   inboxUrl: "https://linear.app/example/issue/ENG-1/notification/n-1",
-  subject: { id: "00000000-0000-4000-8000-000000000001", type: "Issue", identifier: "ENG-1", title: "Queue migration" },
+  subject: { id: "00000000-0000-4000-8000-000000000001", type: "Issue", identifier: "ENG-1", title: "Queue migration", team: { id: "team-eng", key: "ENG", name: "Engineering" } },
 }
 
 const ANSWERS: Readonly<Record<string, unknown>> = {

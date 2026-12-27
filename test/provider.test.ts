@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
-import { SourceError, type EventsListRequest } from "@we-the-rebel-alliance/plugin-contract/events"
-import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { createHash } from "node:crypto"
+import { describe, test } from "node:test"
+import { probeResultProblems, SourceError, type EventsListRequest } from "@we-the-rebel-alliance/plugin-contract/events"
+import { decodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
+import { consentHash, findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { manifest } from "../src/manifest.ts"
 import { createProvider, SOURCE } from "../src/provider/client.ts"
@@ -23,7 +25,7 @@ test("a work page lists issue changes and notifications oldest first, marked unt
   const page = await provider.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
   assert.equal(page.source, SOURCE)
   assert.equal(page.account, "work")
-  assert.equal(page.owner.id, "mailto:ada@example.test")
+  assert.equal(page.owner.id, "linear:U-ACME-ADA")
   assert.equal(page.trust, "untrusted")
   assert.deepEqual(
     page.events.map((event) => event.external_id),
@@ -31,6 +33,40 @@ test("a work page lists issue changes and notifications oldest first, marked unt
   )
   const times = page.events.map((event) => Date.parse(event.occurred_at))
   assert.deepEqual(times, [...times].sort((left, right) => left - right))
+})
+
+test("actors are labelled with the Linear namespace, a person kind and their role, and notifications invent none", async () => {
+  const page = await provider.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+  const issue = page.events.find((event) => event.external_id === "ENG-101@2026-11-24T10:00:00.000Z")
+  assert.ok(issue !== undefined)
+  assert.deepEqual(
+    issue.actors.map((actor) => [actor.role, actor.id, actor.kind, actor.name]),
+    [
+      ["assignee", "linear:U-ACME-ADA", "person", "Ada Lane"],
+      ["creator", "linear:U-ACME-KAI", "person", "Kai Mensah"],
+    ],
+  )
+  // The source declares its actor namespace, and each actor id keeps the subject after the first colon.
+  const source = findSource(manifest, "linear.activity")
+  assert.equal(source?.identityService, "linear")
+  for (const actor of issue.actors) assert.equal(actor.id.split(":").slice(1).join(":"), actor.id.slice("linear:".length))
+  // Labels hold the state and issue label as data, not prose from a provider answer.
+  assert.deepEqual(issue.labels, ["assigned", "started", "infra"])
+  const notification = page.events.find((event) => event.external_id === "notification:n-work-1")
+  assert.ok(notification !== undefined)
+  assert.deepEqual(notification.actors, [], "a notification subtitle is prose, not an actor identity")
+  assert.deepEqual(notification.labels, ["notification", "issueMention"])
+})
+
+test("each alias resolves its own workspace and person, and an unknown alias is refused", async () => {
+  const work = await provider.probe("work", toolCall("work"))
+  const personal = await provider.probe("personal", toolCall("personal"))
+  assert.equal(work.account, "work")
+  assert.equal(personal.account, "personal")
+  assert.notEqual(work.owner.id, personal.owner.id)
+  assert.match(work.owner.label ?? "", /acme/)
+  assert.match(personal.owner.label ?? "", /studio/)
+  assert.equal(await refusalCode(() => provider.probe("nobody", toolCall("nobody"))), "ACCOUNT_UNKNOWN")
 })
 
 test("an issue holding a secret is refused for good and never listed", async () => {
@@ -43,7 +79,7 @@ test("the personal account reads only its own issues and notifications", async (
   const page = await provider.page({ account: "personal", request: request({ since }), now: NOW, call: toolCall("personal") })
   assert.deepEqual(page.events.map((event) => event.external_id), ["STUDIO-1@2026-11-23T18:00:00.000Z", "notification:n-studio-1"])
   assert.ok(page.events.every((event) => event.account === "personal"))
-  assert.equal(page.owner.id, "mailto:ada@personal.example")
+  assert.equal(page.owner.id, "linear:U-HOME-ADA")
 })
 
 test("a cursor lists what follows and then an empty page with a cursor", async () => {
@@ -231,7 +267,11 @@ test("probe reads the owner and workspace and no content", async () => {
   assert.deepEqual(await provider.probe("personal", toolCall("personal")), {
     source: SOURCE,
     account: "personal",
-    owner: { id: "mailto:ada@personal.example", label: "Ada Lane (studio)" },
+    owner: {
+      id: "linear:U-HOME-ADA",
+      label: "Ada Lane (studio)",
+      orgs: [{ id: "linear-workspace:ws-studio", label: "Studio" }],
+    },
     trust: "untrusted",
   })
 })
@@ -246,6 +286,8 @@ test("the issues snapshot is a list of the assigned issues, done rows marked", a
     { id: "ENG-103", text: "Handover", note: "Backlog" },
     { id: "ENG-104", text: "A pasted key", note: "Todo" },
   ])
+  assert.equal(snapshot.data.truncated, false)
+  assert.equal(snapshot.data.notice, undefined)
 })
 
 test("the issues snapshot is accepted by the consumer check", async () => {
@@ -285,4 +327,452 @@ test("an issue page without page.hasMore is walked by totalCount", async () => {
   // The first page started at the top and the second advanced by the first page's count.
   assert.deepEqual(skips, [0, 1])
   assert.equal(page.more, false)
+})
+
+/** A page of rows for a snapshot test, honouring the tool's limit and skip. */
+function snapshotPage(key: string, items: readonly Record<string, unknown>[], input: Readonly<Record<string, unknown>>, max = 50): Record<string, unknown> {
+  const limit = Math.min(typeof input["limit"] === "number" ? input["limit"] : 25, max)
+  const start = typeof input["skip"] === "number" ? input["skip"] : 0
+  const rows = items.slice(start, start + limit)
+  return {
+    totalCount: items.length,
+    page: { offset: start, count: rows.length, hasMore: start + rows.length < items.length },
+    [key]: rows,
+  }
+}
+
+test("the owner id is the exact GetCurrentUser.id namespace subject, and email is not identity", async () => {
+  const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    if (tool === "GetCurrentUser") {
+      return {
+        user: {
+          id: "U-Acme:CASE",
+          name: "Ada Lane",
+          email: "Ada.Lane@Example.Test",
+          organization: { id: "ws-Case", name: "Acme", slug: "acme" },
+        },
+      }
+    }
+    return fakeRead(account, tool, input, call)
+  }
+  const exact = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+  const probe = await exact.probe("work", toolCall("work"))
+  assert.equal(probe.owner.id, "linear:U-Acme:CASE", "the exact id, case and colon must survive")
+  assert.equal(probe.owner.id.startsWith("mailto:"), false)
+  assert.deepEqual(probe.owner.orgs, [{ id: "linear-workspace:ws-Case", label: "Acme" }])
+  const info = await exact.accountInfo?.("work", toolCall("work"))
+  assert.equal(info?.userId, "U-Acme:CASE")
+  assert.equal(info?.email, "Ada.Lane@Example.Test", "the provider email is preserved, not lowercased")
+  assert.equal(info?.workspace, "Acme")
+})
+
+test("an account without email or organization still probes by its exact Linear id without invented workspace authority", async () => {
+  const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    if (tool === "GetCurrentUser") return { user: { id: "U-ONLY-ID", name: "Ada Lane" } }
+    return fakeRead(account, tool, input, call)
+  }
+  const sparse = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+  const probe = await sparse.probe("work", toolCall("work"))
+  assert.deepEqual(probe.owner, { id: "linear:U-ONLY-ID", label: "Ada Lane" })
+  const page = await sparse.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+  assert.equal(page.owner.id, "linear:U-ONLY-ID")
+})
+
+test("provider labels strip control characters, collapse whitespace and drop secret-bearing names", async () => {
+  const secret = ["sk", "live", "abcdefghijklmnopqrstuvwx"].join("_")
+  const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    if (tool !== "GetCurrentUser") return fakeRead(account, tool, input, call)
+    return {
+      user: {
+        id: "U-LABEL",
+        name: " Ada\u0000  Lane\nAdmin ",
+        displayName: "ada",
+        organization: { id: "ws-label", name: "Acme\u0007\n  Corp", slug: "acme\u001b" },
+      },
+    }
+  }
+  const dirty = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+  const probe = await dirty.probe("work", toolCall("work"))
+  assert.deepEqual(probe.owner, {
+    id: "linear:U-LABEL",
+    label: "Ada Lane Admin (acme)",
+    orgs: [{ id: "linear-workspace:ws-label", label: "Acme Corp" }],
+  })
+  assert.deepEqual(probeResultProblems(probe), [], "a sanitized label must satisfy the contract")
+  const info = await dirty.accountInfo?.("work", toolCall("work"))
+  assert.equal(info?.workspace, "Acme Corp")
+  assert.equal(info?.name, "Ada Lane Admin")
+
+  const secretRead = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    if (tool !== "GetCurrentUser") return fakeRead(account, tool, input, call)
+    return {
+      user: {
+        id: "U-SECRET",
+        name: `Ada ${secret}`,
+        displayName: "ada",
+        organization: { id: "ws-secret", name: `Acme ${secret}`, slug: "acme" },
+      },
+    }
+  }
+  const hidden = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read: secretRead })
+  const redacted = await hidden.probe("work", toolCall("work"))
+  assert.equal(JSON.stringify(redacted).includes(secret), false)
+  assert.equal(redacted.owner.label, "ada (acme)")
+  assert.deepEqual(redacted.owner.orgs, [{ id: "linear-workspace:ws-secret", label: "acme" }])
+  assert.deepEqual(probeResultProblems(redacted), [])
+  const withoutLabels = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    if (tool !== "GetCurrentUser") return fakeRead(account, tool, input, call)
+    return {
+      user: {
+        id: "U-NO-LABEL",
+        name: `Ada ${secret}`,
+        organization: { id: "ws-hidden", name: `Acme ${secret}`, slug: `acme-${secret}` },
+      },
+    }
+  }
+  const bare = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read: withoutLabels })
+  const bareProbe = await bare.probe("work", toolCall("work"))
+  assert.deepEqual(bareProbe.owner, { id: "linear:U-NO-LABEL", label: "U-NO-LABEL" })
+  assert.equal(JSON.stringify(bareProbe).includes(secret), false)
+  assert.deepEqual(probeResultProblems(bareProbe), [])
+})
+
+test("a cursor is bound to the owner/workspace observation and refuses a changed workspace", async () => {
+  let changed = false
+  const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    const value = await fakeRead(account, tool, input, call)
+    if (tool === "GetCurrentUser" && changed) {
+      const answer = value as { readonly user: Record<string, unknown> }
+      return { user: { ...answer.user, organization: { ...(answer.user["organization"] as Record<string, unknown>), id: "ws-other" } } }
+    }
+    return value
+  }
+  const bound = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+  const first = await bound.page({ account: "work", request: request({ since, limit: 1 }), now: NOW, call: toolCall("work") })
+  changed = true
+  assert.equal(await refusalCode(() => bound.page({ account: "work", request: request({ cursor: first.cursor }), now: NOW, call: toolCall("work") })), "CURSOR_INVALID")
+})
+
+test("a cursor is bound to the host-asserted grant context and refuses a changed grant revision", async () => {
+  const principal = (grantId: string, grantRev: number) => ({
+    ...toolCall("work"),
+    principal: { actor: { kind: "person" as const, id: "acc_person_1" }, owner: { kind: "account" as const, id: "acc_owner_1" }, grantId, grantRev },
+  })
+  const first = await provider.page({ account: "work", request: request({ since, limit: 1 }), now: NOW, call: principal("grant_1", 1) })
+  assert.equal(await refusalCode(() =>
+    provider.page({ account: "work", request: request({ cursor: first.cursor }), now: NOW, call: principal("grant_2", 1) }),
+  ), "CURSOR_INVALID")
+  const same = await provider.page({ account: "work", request: request({ cursor: first.cursor, limit: 2 }), now: NOW, call: principal("grant_1", 1) })
+  assert.ok(Array.isArray(same.events))
+})
+
+test("a cursor binds actor, agent, onBehalfOf, project, projectRole, claimsVersion and the consent projection", async () => {
+  const base = {
+    actor: { kind: "agent" as const, id: "agt_work" },
+    agent: { kind: "agent" as const, id: "agt_work" },
+    onBehalfOf: { kind: "person" as const, id: "acc_ada" },
+    owner: { kind: "account" as const, id: "acc_owner" },
+    org: "org_1",
+    project: "prj_1",
+    projectRole: "edit" as const,
+    grants: [{ grantId: "grant_1", grantRev: 1 }],
+    claimsVersion: 2,
+  }
+  const withPrincipal = (principal: Record<string, unknown>) => ({ ...toolCall("work"), principal: principal as never })
+  const first = await provider.page({ account: "work", request: request({ since, limit: 1 }), now: NOW, call: withPrincipal(base) })
+  const decoded = decodeBoundCursor({ plugin: "linear", source: SOURCE, account: "work" }, first.cursor)
+  assert.equal(decoded.ok, true)
+  if (!decoded.ok) return
+  const principal = {
+    actor: { kind: "agent", id: "agt_work" },
+    agent: { kind: "agent", id: "agt_work" },
+    onBehalfOf: { kind: "person", id: "acc_ada" },
+    owner: { kind: "account", id: "acc_owner" },
+    org: "org_1",
+    project: "prj_1",
+    projectRole: "edit",
+    grants: [["grant_1", 1]],
+    claimsVersion: 2,
+  }
+  const binding = (consent: string | undefined) =>
+    createHash("sha256")
+      .update(
+        JSON.stringify({
+          plugin: "linear",
+          source: SOURCE,
+          ...(consent === undefined ? { manifest: manifestHash(manifest) } : { consent }),
+          owner: "linear:U-ACME-ADA",
+          workspace: "ws-acme",
+          principal,
+        }),
+      )
+      .digest("base64url")
+      .slice(0, 22)
+  assert.equal(decoded.state["o"], binding(consentHash(manifest)), "the cursor does not bind the consent projection and full principal")
+  assert.notEqual(decoded.state["o"], binding(undefined), "the cursor still binds the full manifest hash")
+  for (const change of [
+    { actor: { kind: "agent", id: "agt_other" } },
+    { agent: { kind: "agent", id: "agt_other" } },
+    { agent: null },
+    { onBehalfOf: { kind: "person", id: "acc_other" } },
+    { onBehalfOf: null },
+    { project: "prj_2" },
+    { projectRole: "view" },
+    { claimsVersion: 3 },
+    { claimsVersion: null },
+    { grants: [{ grantId: "grant_1", grantRev: 2 }] },
+    { owner: { kind: "account", id: "acc_other_owner" } },
+    { org: "org_2" },
+  ]) {
+    const changed = await refusalCode(() =>
+      provider.page({ account: "work", request: request({ cursor: first.cursor }), now: NOW, call: withPrincipal({ ...base, ...change }) }),
+    )
+    assert.equal(changed, "CURSOR_INVALID", JSON.stringify(change))
+  }
+  // Absent and explicit null fields bind the same, and one grant pair equals its list form.
+  const minimal = {
+    actor: { kind: "person" as const, id: "acc_person_1" },
+    owner: { kind: "account" as const, id: "acc_owner_1" },
+    grantId: "grant_1",
+    grantRev: 1,
+  }
+  const second = await provider.page({ account: "work", request: request({ since, limit: 1 }), now: NOW, call: withPrincipal(minimal) })
+  const third = await provider.page({
+    account: "work",
+    request: request({ cursor: second.cursor, limit: 2 }),
+    now: NOW,
+    call: withPrincipal({ ...minimal, agent: null, onBehalfOf: null, project: null, projectRole: null, grants: null, claimsVersion: null, org: null }),
+  })
+  assert.ok(Array.isArray(third.events))
+})
+
+test("a failing feed keeps its previous seen hashes in the returned cursor", async () => {
+  let failIssues = false
+  const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+    if (tool === "ListIssues" && failIssues) throw new SourceError({ code: "UNAVAILABLE", what: "Linear's ListIssues failed", next: "Try again." })
+    return fakeRead(account, tool, input, call)
+  }
+  const guarded = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+  const binding = { plugin: "linear", source: SOURCE, account: "work" }
+  const first = await guarded.page({ account: "work", request: request({ since, limit: 1 }), now: NOW, call: toolCall("work") })
+  const before = decodeBoundCursor(binding, first.cursor)
+  assert.equal(before.ok, true)
+  if (!before.ok) return
+  assert.equal(typeof before.state["si"], "string")
+  assert.notEqual(before.state["si"], "")
+  failIssues = true
+  const second = await guarded.page({ account: "work", request: request({ cursor: first.cursor, limit: 2 }), now: NOW, call: toolCall("work") })
+  assert.deepEqual(second.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+  const after = decodeBoundCursor(binding, second.cursor)
+  assert.equal(after.ok, true)
+  if (!after.ok) return
+  assert.equal(after.state["si"], before.state["si"], "the failed feed lost its seen hashes")
+  assert.equal((after.state["i"] as readonly unknown[] | undefined)?.[0], (before.state["i"] as readonly unknown[] | undefined)?.[0])
+  assert.equal(after.state["o"], before.state["o"])
+})
+
+test("the issues snapshot walks all pages within its cap and marks an over-cap snapshot truncated", async () => {
+  const makeIssues = (count: number) =>
+    Array.from({ length: count }, (_value, index) => ({
+      id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      identifier: `BIG-${index + 1}`,
+      title: `Issue ${index + 1}`,
+      status: "Todo",
+      statusType: "unstarted",
+      priority: "No priority",
+      url: `https://linear.app/acme/issue/BIG-${index + 1}`,
+      updatedAt: "2026-11-24T10:00:00.000Z",
+    }))
+  // Two pages that fit completely are walked and reported complete.
+  const small = makeIssues(3)
+  const skips: number[] = []
+  const complete = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListIssues") {
+        skips.push(typeof input["skip"] === "number" ? input["skip"] : 0)
+        return snapshotPage("issues", small, { ...input, limit: 2 })
+      }
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const smallSnapshot = await complete.issues({ account: "work", now: NOW, call: toolCall("work") })
+  assert.deepEqual(smallSnapshot.data.items.map((item) => item.id), ["BIG-1", "BIG-2", "BIG-3"])
+  assert.equal(smallSnapshot.data.truncated, false)
+  assert.deepEqual(skips, [0, 2])
+
+  // More than fifty issues cannot fit the list shape: fifty are returned and truncation is explicit.
+  const many = makeIssues(55)
+  const capped = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListIssues") return snapshotPage("issues", many, input)
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const big = await capped.issues({ account: "work", now: NOW, call: toolCall("work") })
+  assert.equal(big.data.items.length, 50)
+  assert.equal(big.data.truncated, true)
+  assert.match(big.data.notice ?? "", /Incomplete snapshot/)
+})
+
+test("the inbox snapshot walks all pages within its cap and marks an over-cap snapshot truncated", async () => {
+  const notifications = (count: number) =>
+    Array.from({ length: count }, (_value, index) => ({
+      id: `n-${index + 1}`,
+      type: "issueMention",
+      createdAt: "2026-11-24T11:00:00.000Z",
+      title: `ENG-${index + 1}: Notice`,
+      subject: { identifier: `ENG-${index + 1}`, title: "Notice", url: `https://linear.app/acme/issue/ENG-${index + 1}` },
+    }))
+  const many = notifications(35)
+  const capped = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListInboxNotifications") return snapshotPage("notifications", many, input)
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const big = await capped.notifications({ account: "work", now: NOW, call: toolCall("work") })
+  assert.equal(big.data.items.length, 30)
+  assert.equal(big.data.truncated, true)
+  assert.match(big.data.notice ?? "", /Incomplete snapshot/)
+  const source = findSource(manifest, "linear.notifications")
+  assert.ok(source !== undefined)
+  const accepted = acceptAnswer(source, "work", big)
+  if (!accepted.ok) throw new Error(accepted.failure.message)
+})
+
+test("progress and cycles tables walk pages and mark a capped table truncated", async () => {
+  const projects = Array.from({ length: 505 }, (_value, index) => ({
+    id: `p-${index + 1}`,
+    name: `Project ${index + 1}`,
+    status: { name: "In Progress" },
+    progressRatio: 0.5,
+    updatedAt: "2026-11-24T12:00:00.000Z",
+    url: `https://linear.app/acme/project/${index + 1}`,
+  }))
+  const capped = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListProjects") return snapshotPage("projects", projects, input)
+      if (tool === "ListCycles") return snapshotPage("cycles", [], input)
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const table = await capped.projects({ account: "work", now: NOW, call: toolCall("work") })
+  assert.ok(table.data.rows.length > 0 && table.data.rows.length <= 500)
+  assert.equal(table.data.truncated, true)
+  assert.match(table.data.notice ?? "", /Incomplete snapshot/)
+  const cycles = await capped.cycles({ account: "work", now: NOW, call: toolCall("work") })
+  assert.equal(cycles.data.truncated, false)
+  assert.equal(cycles.data.notice, undefined)
+})
+
+test("a list page that declares more data with count 0 marks snapshots incomplete rather than complete", async () => {
+  const stuck = (tool: string, key: string, page: Readonly<Record<string, unknown>>) =>
+    createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, name, input, call) => {
+        if (name === tool) return { totalCount: 2, page, [key]: [] }
+        return fakeRead(account, name, input, call)
+      },
+    })
+  const cases: readonly (readonly [string, string, Readonly<Record<string, unknown>>])[] = [
+    ["ListIssues", "issues", { offset: 0, count: 0, hasMore: true }],
+    ["ListIssues", "issues", { offset: 0, count: 0 }],
+    ["ListInboxNotifications", "notifications", { offset: 0, count: 0, hasMore: true }],
+    ["ListProjects", "projects", { offset: 0, count: 0, hasMore: true }],
+    ["ListCycles", "cycles", { offset: 0, count: 0, hasMore: true }],
+  ]
+  for (const [tool, key, page] of cases) {
+    const p = stuck(tool, key, page)
+    const snapshot =
+      key === "issues"
+        ? await p.issues({ account: "work", now: NOW, call: toolCall("work") })
+        : key === "notifications"
+          ? await p.notifications({ account: "work", now: NOW, call: toolCall("work") })
+          : key === "projects"
+            ? await p.projects({ account: "work", now: NOW, call: toolCall("work") })
+            : await p.cycles({ account: "work", now: NOW, call: toolCall("work") })
+    const data = snapshot.data as { readonly truncated?: boolean; readonly notice?: string }
+    assert.equal(data.truncated, true, `${tool} with count 0 claimed complete`)
+    assert.match(data.notice ?? "", /Incomplete snapshot/, tool)
+  }
+  const empty = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, name, input, call) => {
+      if (name === "ListIssues") return { totalCount: 0, page: { offset: 0, count: 0, hasMore: false }, issues: [] }
+      return fakeRead(account, name, input, call)
+    },
+  })
+  const complete = await empty.issues({ account: "work", now: NOW, call: toolCall("work") })
+  assert.equal(complete.data.truncated, false)
+})
+
+test("a feed page that claims more with count 0 is named failed rather than read complete", async () => {
+  const stuck = createProvider({
+    plugin: "linear",
+    package: "@we-the-rebel-alliance/linear-plugin",
+    read: async (account, tool, input, call) => {
+      if (tool === "ListIssues") return { totalCount: 2, page: { offset: 0, count: 0, hasMore: true }, issues: [] }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    },
+  })
+  const page = await stuck.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+  assert.deepEqual(page.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+})
+
+describe("Event ids and manifest bindings", () => {
+  test("issue and notification events carry kind issue with issueId, teamId and notificationId ids", async () => {
+    const page = await provider.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    const issue = page.events.find((event) => event.external_id === "ENG-101@2026-11-24T10:00:00.000Z") as (typeof page.events[number] & { ids?: Record<string, unknown> }) | undefined
+    const notification = page.events.find((event) => event.external_id === "notification:n-work-1") as (typeof page.events[number] & { ids?: Record<string, unknown> }) | undefined
+    assert.ok(issue !== undefined && notification !== undefined)
+    assert.equal(issue.kind, "issue")
+    assert.deepEqual(issue.ids, { issueId: "ENG-101", issueUuid: "00000000-0000-4000-8000-000000000101", teamId: "team-eng" })
+    assert.equal(notification.kind, "issue")
+    assert.deepEqual(notification.ids, {
+      notificationId: "n-work-1",
+      issueId: "ENG-101",
+      issueUuid: "00000000-0000-4000-8000-000000000101",
+      teamId: "team-eng",
+    })
+    for (const event of page.events as (typeof page.events[number] & { ids?: Record<string, unknown> })[]) {
+      assert.equal(event.kind, "issue")
+      assert.ok(event.ids !== undefined && Object.keys(event.ids).length > 0, event.external_id)
+    }
+  })
+
+  test("every appliesTo.events mapping maps declared input properties to ids emitted on an issue event", async () => {
+    const page = await provider.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    const emitted = page.events as (typeof page.events[number] & { ids?: Record<string, unknown> })[]
+    let mapped = 0
+    for (const action of manifest.actions) {
+      const declared = new Set(Object.keys(action.input?.properties ?? {}))
+      for (const binding of action.appliesTo?.events ?? []) {
+        mapped += 1
+        for (const [field, source] of Object.entries(binding.input)) {
+          assert.ok(declared.has(field), `${action.id} maps declared field ${field}`)
+          if (source.startsWith("ids.")) {
+            const key = source.slice("ids.".length)
+            assert.ok(emitted.some((event) => event.ids !== undefined && Object.hasOwn(event.ids, key)), `${action.id}: an issue event carries ids.${key}`)
+          }
+        }
+        if (binding.promptField !== undefined) assert.equal(Object.hasOwn(binding.input, binding.promptField), false)
+      }
+    }
+    assert.ok(mapped >= 4)
+    const comment = manifest.actions.find((action) => action.id === "linear.comment")
+    assert.deepEqual(comment?.appliesTo?.events, [{ kind: "issue", input: { issue: "ids.issueId" }, promptField: "body" }])
+    const mark = manifest.actions.find((action) => action.id === "linear.notification-mark")
+    assert.deepEqual(mark?.appliesTo?.events, [{ kind: "issue", input: { notification: "ids.notificationId" } }])
+  })
 })

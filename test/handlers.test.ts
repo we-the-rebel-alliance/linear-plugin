@@ -1,16 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
-import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
+import { act } from "@we-the-rebel-alliance/plugin-contract/act"
 import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
-import { register, type RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
-import { handlersFor } from "../src/handlers/index.ts"
 import { announceStatus } from "../src/handlers/status.ts"
+import { revokeMcpAccount } from "../src/accounts.ts"
 import { manifest, packageName, version } from "../src/manifest.ts"
 import { NOW, callFor, recordingBus, run, runtimeFor } from "./support/handlers.ts"
+import { registeredRuntime } from "./support/registered-door.ts"
 
 const runtime = runtimeFor()
 
@@ -24,10 +23,15 @@ function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
 test("status names the plugin, its host, both accounts and the access rules' agents", async () => {
   const answer = (await run(runtime, "status", {})) as Record<string, unknown>
   assert.equal(answer["name"], "linear")
-  assert.equal(answer["version"], "0.0.11")
+  assert.equal(answer["version"], "0.0.0-beta")
   assert.equal(answer["state"], "ready")
   assert.equal(answer["nextStep"], null)
-  assert.deepEqual(answer["host"], { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+  assert.deepEqual(answer["host"], {
+    version: "2.6.7",
+    range: "2.6.7",
+    tested: [],
+    note: "OpenCode 2.6.7 is the supported target for linear, and has not been recorded as tested yet.",
+  })
   assert.deepEqual((answer["accounts"] as Record<string, unknown>[]).map((account) => [account["alias"], account["state"]]), [["work", "ready"], ["personal", "ready"]])
   assert.deepEqual(answer["unguardedAgents"], [])
   assert.deepEqual(Object.keys(answer).sort(), Object.keys(STATUS_SCHEMA.properties ?? {}).sort())
@@ -97,7 +101,11 @@ test("probe answers the account's owner and no content", async () => {
   assert.deepEqual(await run(runtime, "probe", {}, "personal"), {
     source: "linear",
     account: "personal",
-    owner: { id: "mailto:ada@personal.example", label: "Ada Lane (studio)" },
+    owner: {
+      id: "linear:U-HOME-ADA",
+      label: "Ada Lane (studio)",
+      orgs: [{ id: "linear-workspace:ws-studio", label: "Studio" }],
+    },
     trust: "untrusted",
   })
 })
@@ -176,18 +184,75 @@ test("accounts_list returns connected aliases with identity and active state, om
   })
 })
 
-test("plan_revoke and revoke only clear the targeted alias", async () => {
+test("plan_revoke and revoke only clear the targeted alias and report the cleared result", async () => {
   const revoked: string[] = []
   const withRevoke = runtimeFor(undefined, {
     revokeAccount: async (alias) => {
       revoked.push(alias)
+      return true
     },
   })
   const preview = await run(withRevoke, "plan_revoke", {}, "work")
+  assert.deepEqual((preview as { output: Record<string, unknown> }).output, { account: "work", revoked: false })
   const committed = await run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview }))
   assert.deepEqual(committed, { output: { account: "work", revoked: true }, trust: "untrusted" })
   assert.deepEqual(revoked, ["work"])
   await assert.rejects(() => run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "personal", callFor("personal", { plan: preview })), /PLAN_INVALID:/)
+})
+
+test("revoke never claims success when no connection was cleared or clearing failed", async () => {
+  const preview = await run(runtime, "plan_revoke", {}, "work")
+  // No hook, or a hook that reports no active connection cleared, returns revoked: false.
+  assert.deepEqual(await run(runtime, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview })), {
+    output: { account: "work", revoked: false },
+    trust: "untrusted",
+  })
+  const absent = runtimeFor(undefined, { revokeAccount: async () => false })
+  assert.deepEqual(await run(absent, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview })), {
+    output: { account: "work", revoked: false },
+    trust: "untrusted",
+  })
+  // A clearing error propagates instead of returning revoked: true.
+  const failing = runtimeFor(undefined, {
+    revokeAccount: async () => {
+      throw new SourceError({ code: "UNAVAILABLE", what: "the status update failed", next: "Try again." })
+    },
+  })
+  await assert.rejects(
+    () => run(failing, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview })),
+    (error: unknown) => error instanceof SourceError && error.code === "UNAVAILABLE",
+  )
+})
+
+test("revokeMcpAccount clears only an active connection and never swallows a failed update", async () => {
+  const connection = { id: "conn-1" }
+  const updates: Record<string, unknown>[] = []
+  const context = (serverStatus: string, active: unknown, status: () => Promise<void>) =>
+    ({
+      mcp: {
+        list: async () => ({
+          data: [{ name: "linear-work", integrationID: "integration-work", status: { status: serverStatus } }],
+        }),
+      },
+      integration: {
+        connection: {
+          active: async () => active,
+          status: async (input: Record<string, unknown>) => {
+            updates.push(input)
+            return status()
+          },
+        },
+      },
+    }) as unknown as Parameters<typeof revokeMcpAccount>[0]
+  assert.equal(await revokeMcpAccount(context("connected", connection, async () => undefined), "linear-work"), true)
+  assert.equal(updates.length, 1)
+  assert.equal((updates[0]?.["status"] as Record<string, unknown> | undefined)?.["status"], "needs_auth")
+  // Already needs_auth, missing server or no active connection clears nothing.
+  assert.equal(await revokeMcpAccount(context("needs_auth", connection, async () => undefined), "linear-work"), false)
+  assert.equal(await revokeMcpAccount(context("connected", undefined, async () => undefined), "linear-work"), false)
+  assert.equal(await revokeMcpAccount(context("connected", connection, async () => undefined), "linear-other"), false)
+  // A rejected status update propagates rather than claiming success.
+  await assert.rejects(() => revokeMcpAccount(context("connected", connection, async () => Promise.reject(new Error("update failed"))), "linear-work"), /update failed/)
 })
 
 test("linear.revoke previews and commits end-to-end through register and act", async () => {
@@ -195,80 +260,67 @@ test("linear.revoke previews and commits end-to-end through register and act", a
   const withRevoke = runtimeFor(undefined, {
     revokeAccount: async (alias) => {
       revoked.push(alias)
+      return true
     },
   })
-  const agents: AgentLike[] = [{ id: "build", permissions: [] as PermissionRule[] }]
-  let rpcHandlers: Record<string, (input: unknown, ctx: unknown) => Promise<unknown>> = {}
-  const regCtx: RegisterContext = {
-    options: { access: "all", accounts: { work: {}, personal: {} } },
-    agent: {
-      list: async () => ({ data: agents }),
-      get: async () => ({ data: { permissions: agents[0]!.permissions } }),
-      transform: async (cb) => {
-        cb({ list: () => agents, update: (_id, fn) => fn(agents[0] as never) })
-        return { dispose: async () => undefined }
-      },
-    },
-    session: { get: async () => ({ agent: "build", permissions: agents[0]!.permissions }) },
-    permission: {
-      assert: async () => undefined,
-      hook: async () => ({ dispose: async () => undefined }),
-    },
-    tool: {
-      transform: async (cb) => {
-        cb({ namespace: () => undefined, add: () => undefined })
-        return { dispose: async () => undefined }
-      },
-    },
-    rpc: {
-      register: async (_def, registered) => {
-        rpcHandlers = registered as unknown as typeof rpcHandlers
-        return { events: { emit: async () => undefined }, dispose: async () => undefined }
-      },
-    },
-  }
-  const registration = await register(regCtx, manifest, handlersFor(withRevoke), { telemetry: { version } })
+  const door = await registeredRuntime(withRevoke)
   try {
-    const installed = {
-      package: packageName,
-      version,
-      directory: process.cwd(),
-      manifest,
-      hash: manifestHash(manifest),
-    }
-    let sessions = 0
-    const host: ActHost = {
-      openSession: async () => ({ sessionID: `ses_${sessions++}`, close: async () => undefined }),
-      status: async () => ({ accounts: [{ alias: "work" }, { alias: "personal" }] }),
-      call: async (req) =>
-        rpcHandlers[req.method]!(
-          { sessionID: req.sessionID, input: req.input },
-          {
-            signal: new AbortController().signal,
-            error: (_t: string, msg: string, data: unknown) => Object.assign(new Error(msg), { data }),
-          },
-        ),
-    }
+    const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
     const grant = { consumer: "consumer:test", action: "linear.revoke", account: "work", manifestHash: installed.hash }
-    const preview = await act(host, { installed, action: "linear.revoke", grant, consumer: "consumer:test", phase: "preview", input: {} })
+    const preview = await act(door.host, { installed, action: "linear.revoke", grant, consumer: "consumer:test", phase: "preview", input: {} })
     assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
     if (!preview.ok || preview.phase !== "preview") return
-    const grantField = ["grant", "Token"].join("")
-    const commit = await act(host, {
+    const signed = door.grantFor("linear.revoke", "revoke", preview.preview.planId)
+    const commit = await act(door.host, {
       installed,
       action: "linear.revoke",
       grant,
       consumer: "consumer:test",
       phase: "commit",
       planId: preview.preview.planId,
-      [grantField]: "host-signed",
-    } as never)
+      grantToken: signed.token,
+    })
     assert.equal(commit.ok, true, commit.ok ? "" : commit.failure.message)
     if (commit.ok && commit.phase === "commit") {
       assert.deepEqual(commit.result, { output: { account: "work", revoked: true }, trust: "untrusted" })
     }
     assert.deepEqual(revoked, ["work"])
   } finally {
-    await registration.dispose()
+    await door.dispose()
+  }
+})
+
+test("unhosted status, events and probe claim no verified issuer, person, project or grant", async () => {
+  const forbidden = new Set(["issuer", "issuer_verified", "principal", "person", "project", "project_id", "grant", "grants", "verified"])
+  const page = await run(runtime, "events_list", { source: "linear", since: "2026-11-01T00:00:00.000Z" }, "work")
+  const status = await run(runtime, "status", {}, "work")
+  const probe = await run(runtime, "probe", {}, "work")
+  const walk = (held: unknown, path: string): void => {
+    if (Array.isArray(held)) {
+      for (const [index, item] of held.entries()) walk(item, `${path}[${index}]`)
+      return
+    }
+    if (typeof held !== "object" || held === null) return
+    for (const [key, value] of Object.entries(held as Record<string, unknown>)) {
+      assert.equal(forbidden.has(key), false, `${path}.${key} claims verified authority`)
+      walk(value, `${path}.${key}`)
+    }
+  }
+  walk({ page, status, probe }, "")
+})
+
+test("revoke action refuses a commit without a verified grant when the host declines the ask", async () => {
+  const withRevoke = runtimeFor(undefined, { revokeAccount: async () => true })
+  const door = await registeredRuntime(withRevoke, { declineCommits: true })
+  try {
+    const preview = await door.call("plan_revoke", { account: "work" })
+    const planId = preview["planId"]
+    assert.equal(typeof planId, "string")
+    await assert.rejects(
+      () => door.call("revoke", { planId }),
+      (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "PERMISSION_DENIED",
+    )
+  } finally {
+    await door.dispose()
   }
 })

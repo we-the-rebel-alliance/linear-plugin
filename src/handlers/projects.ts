@@ -19,9 +19,7 @@ export const CYCLES_SOURCE = "cycles"
 export function projectsHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description:
-      "Read one account's active Linear projects as a table, most recently updated first: name, status, progress as a whole " +
-      "percent, lead, target date, update time and URL, up to fifty rows. A sample, not a count; use Linear's ListProjects " +
-      "for filters and totals. It answers the `table` snapshot a collector binds to.",
+      "Read one Linear account's active projects as a `table` snapshot, newest update first, up to 500 rows or 64 KB with status, progress %, lead, target, updated, URL; sets `truncated` and `notice`. Inputs: optional account, source (projects). Use ListProjects for filters/totals; not Jira/GitHub/Notion.",
     input: SNAPSHOT_INPUT,
     output: snapshotEnvelope(TABLE_OUTPUT),
     async run(input, call) {
@@ -32,13 +30,11 @@ export function projectsHandler(runtime: HandlerRuntime): MethodHandler {
   }
 }
 
-/** `cycles_read`: up to fifty active cycles as a table, the latest start first. */
+/** `cycles_read`: up to fifty active cycles (sprints) as a table, the latest start first. */
 export function cyclesHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description:
-      "Read one account's active Linear cycles as a table, the latest start first: name, number, team, start and end time, " +
-      "and progress as a whole percent, up to fifty rows. A sample, not a count; use Linear's ListCycles to name a current " +
-      "cycle. It answers the `table` snapshot a collector binds to.",
+      "Read one Linear account's active cycles (sprints) as a `table` snapshot, latest start first, capped at 500 rows or 64 KB with number, team, start, end and progress %; sets `truncated` and `notice`. Inputs: optional account, source (cycles). Use ListCycles for current cycle; not Jira/GitHub/Notion.",
     input: SNAPSHOT_INPUT,
     output: snapshotEnvelope(TABLE_OUTPUT),
     async run(input, call) {

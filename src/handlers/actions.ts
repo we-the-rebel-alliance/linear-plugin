@@ -14,27 +14,27 @@
 import type { ActionItem, JsonSchema } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { COMMIT_INPUT, PLAN_OUTPUT, refusal, RegisterError, type HandlerTable, type MethodCall, type MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { TRUST } from "@we-the-rebel-alliance/plugin-contract/events"
-import type { ProviderWrites } from "../provider/client.ts"
+import type { Provider, ProviderWrites } from "../provider/client.ts"
 import { refuseInput } from "./shared.ts"
 import type { HandlerRuntime } from "./index.ts"
 
 /** The most characters one planned text may take: under the register's 64 KB plan limit. */
-export const TEXT_LIMIT = 16_000
+const TEXT_LIMIT = 16_000
 
 /** The most characters a Linear title may take, the live tool's own `maxLength`. */
-export const TITLE_LIMIT = 512
+const TITLE_LIMIT = 512
 
 /** The most characters one `changes` sentence may take, the contract's limit for a preview field. */
-export const CHANGE_LIMIT = 500
+const CHANGE_LIMIT = 500
 
 /** The state types the live `UpdateIssue` takes as `{ type }`, and the only state a plan may name. */
-export const STATE_TYPES = ["triage", "backlog", "unstarted", "started", "completed", "canceled", "duplicate"] as const
+const STATE_TYPES = ["triage", "backlog", "unstarted", "started", "completed", "canceled", "duplicate"] as const
 
 /** The health values the live `CreateProjectUpdate` takes, and the only health a plan may name. */
-export const HEALTH_VALUES = ["onTrack", "atRisk", "offTrack"] as const
+const HEALTH_VALUES = ["onTrack", "atRisk", "offTrack"] as const
 
 /** The document scopes the live `CreateDocument` takes. */
-export const DOCUMENT_SCOPES = ["personal", "workspace"] as const
+const DOCUMENT_SCOPES = ["personal", "workspace"] as const
 
 /** A UUID, the one form the live tools accept for a person or an entity id. */
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/
@@ -329,17 +329,43 @@ function storedPlan(action: ActionItem, call: MethodCall): Readonly<Record<strin
   return output
 }
 
-/** One action's planning read: it writes nothing and answers the plan the register stores. */
-function planHandler(action: ActionItem, behaviour: Behaviour): MethodHandler {
+/** The fields one action's input schema accepts, with required and optional fields named for the tool description. */
+function inputFields(schema: JsonSchema): string {
+  const properties = (schema["properties"] ?? {}) as Readonly<Record<string, unknown>>
+  const names = Object.keys(properties)
+  if (names.length === 0) return "no input"
+  const required = new Set(Array.isArray(schema["required"]) ? (schema["required"] as readonly string[]) : [])
+  const needed = names.filter((name) => required.has(name))
+  const optional = names.filter((name) => !required.has(name))
+  if (needed.length === 0) return `optional ${optional.join(", ")}`
+  if (optional.length === 0) return `required ${needed.join(", ")}`
+  return `required ${needed.join(", ")}; optional ${optional.join(", ")}`
+}
+
+/** Read the signed-in Linear user id for an account, failing closed when the provider cannot answer it. */
+async function requireCurrentUserId(provider: Provider, account: string, call: MethodCall): Promise<string> {
+  if (provider.accountInfo === undefined) {
+    throw new RegisterError(refusal("UNAVAILABLE", "this provider cannot read the signed-in Linear user", "Check the plugin's status, then try again."))
+  }
+  const info = await provider.accountInfo(account, call)
+  if (typeof info.userId !== "string" || info.userId.trim() === "") {
+    throw new RegisterError(refusal("UNAVAILABLE", "Linear returned no signed-in user id", "Sign in again, then try again."))
+  }
+  return info.userId.trim()
+}
+
+/** One action's planning read: it reads the signed-in user id, writes nothing, and answers the plan the register stores. */
+function planHandler(action: ActionItem, behaviour: Behaviour, provider: Provider): MethodHandler {
   return {
-    description: `Preview ${action.title ?? action.id}: check the input and answer a planId that ${action.commit} runs. It writes nothing.`,
+    description: `Preview ${action.title ?? action.id}: ${inputFields(action.input)}; returns a planId that ${action.commit} commits. Writes nothing. Linear only (not Jira/GitHub/Notion).`,
     input: action.input,
     output: PLAN_OUTPUT,
     async run(input, call) {
       const preview = behaviour.plan(input, call.account)
+      const userId = await requireCurrentUserId(provider, call.account, call)
       return {
         method: action.commit,
-        output: preview.output,
+        output: { ...preview.output, userId },
         changes: [...preview.changes],
         cost: preview.cost,
         ...(preview.reaches === undefined ? {} : { reaches: [...preview.reaches] }),
@@ -349,15 +375,35 @@ function planHandler(action: ActionItem, behaviour: Behaviour): MethodHandler {
   }
 }
 
-/** One action's commit: it re-checks the plan, runs the write, and nudges the sources it reaches. */
-function commitHandler(action: ActionItem, behaviour: Behaviour, writes: ProviderWrites): MethodHandler {
+/** One action's commit: it re-checks the plan and signed-in user, asks for workspace documents, runs the write, and nudges the sources it reaches. */
+function commitHandler(
+  action: ActionItem,
+  behaviour: Behaviour,
+  provider: Provider,
+  confirmWorkspaceDocument?: HandlerRuntime["confirmWorkspaceDocument"],
+): MethodHandler {
   return {
-    description: `Commit ${action.title ?? action.id} with the planId ${action.preview} answered. It writes nothing else and takes only the planId.`,
+    description: `Commit ${action.title ?? action.id} using only the planId from ${action.preview}; runs the stored plan once and writes nothing else. Linear only (not Jira/GitHub/Notion).`,
     input: COMMIT_INPUT,
     output: commitOutput(action.output),
     async run(_input, call) {
-      const planned = behaviour.commit(call.account, storedPlan(action, call))
-      const answer = await commit(action.id, writes, call.account, planned, call)
+      const stored = storedPlan(action, call)
+      const planned = behaviour.commit(call.account, stored)
+      const expectedUserId = plannedString(stored, "userId", 300)
+      if (action.id === "linear.document-save" && planned["scope"] === "workspace" && confirmWorkspaceDocument !== undefined) {
+        await confirmWorkspaceDocument(call, { account: call.account, title: planned["title"] as string })
+      }
+      const currentUserId = await requireCurrentUserId(provider, call.account, call)
+      if (currentUserId !== expectedUserId) {
+        throw new RegisterError(
+          refusal(
+            "PLAN_INVALID",
+            `the signed-in Linear user for account "${call.account}" changed between preview and commit`,
+            "Plan the change again as the intended user, then commit the new planId.",
+          ),
+        )
+      }
+      const answer = await commit(action.id, provider.write, call.account, planned, call)
       // The sources the manifest says this action applies to are the ones a nudge names: never a hand-kept second list.
       for (const source of action.appliesTo?.sources ?? []) await call.bus.emit("changed", { capability: source, account: call.account, reason: behaviour.reason })
       return { output: answer, trust: TRUST }
@@ -448,8 +494,8 @@ export function actionHandlers(runtime: HandlerRuntime): HandlerTable {
   for (const action of runtime.manifest.actions) {
     const behaviour = BEHAVIOURS[action.id]
     if (behaviour === undefined) continue
-    table[action.preview] = planHandler(action, behaviour)
-    table[action.commit] = commitHandler(action, behaviour, runtime.provider.write)
+    table[action.preview] = planHandler(action, behaviour, runtime.provider)
+    table[action.commit] = commitHandler(action, behaviour, runtime.provider, runtime.confirmWorkspaceDocument)
   }
   return table
 }

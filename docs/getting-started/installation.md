@@ -1,16 +1,20 @@
 # Installation
 
-You need OpenCode `>=2.5.1 <2.7.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
-the built entry is committed, so the install needs no build step. Node 24 is needed only for the development checks.
+This plugin is made for OpenCode `2.6.7`. `tested` is empty until a release build passes verification; another release
+is not refused, starts, and `status` reports it as untested. Only a missing required host function refuses, with
+`UNAVAILABLE` naming it. Nothing else is needed: the plugin
+has no runtime dependency and the built entry is committed, so the install needs no build step. Node 24 is needed only
+for the development checks.
 
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.11
+# install a published beta release
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta
 opencode reload
 ```
 
-The tag is the release you install. `v0.0.11` is the latest release.
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
 
 ## Sign in
 
@@ -34,7 +38,7 @@ One alias per Linear workspace, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.11",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta",
       "options": {
         "accounts": {
           "work": {},
@@ -58,7 +62,10 @@ await tools.linear.status()
 ```
 
 Every account's state is one line: `ready`, `needs_sign_in` or `error`. An account that needs a new sign-in names the
-server to choose in `/connect`.
+server to choose in `/connect`. `probe` answers the signed-in person and workspace for an alias and reads no issue, so a
+wrong account is visible before a read. The host owns the sign-in screen and brand; the sidecar's provider copy names
+the read and write scopes requested, and a fresh probe distinguishes the scopes actually granted from a limited
+connection.
 
 ## Next
 
