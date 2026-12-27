@@ -1,7 +1,7 @@
 # Release
 
 An annotated tag `v<version>` on a green commit of `master` starts `.github/workflows/release.yml`, which calls the
-organisation's reusable plugin release workflow at `df619fa03ec7fcd69cf0c415170edc204c6418b9`.
+organisation's reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`.
 
 ## What the tag does
 
@@ -16,10 +16,10 @@ Releases are unsigned by default (decision 0034); the sums are the check.
 
 ## Install a release
 
-`v0.0.0-beta.2` is a beta release for OpenCode 2.6.7. Install it with:
+`v0.0.0-beta.3` is a beta release for OpenCode 2.6.7. Install it with:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.2
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.3
 ```
 
 While the plugin is `0.x`, a minor release may break. Only the latest release is supported.

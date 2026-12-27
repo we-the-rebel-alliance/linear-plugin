@@ -28,7 +28,7 @@ repository standard locally with `repo-check --local`.
 ## The other workflows
 
 - `release` runs on a `v*` tag and calls the organisation's reusable plugin release at
-  `df619fa03ec7fcd69cf0c415170edc204c6418b9`. It checks that the tag is on `master` and names `package.json`'s
+  `676c58ee37ae4d3661ffca68150f37bfe84adabc`. It checks that the tag is on `master` and names `package.json`'s
   version, runs plugin-kit's conformance check against the committed `dist/`, packs the tarball with the conformance
   report and `SHA256SUMS`, and creates a non-draft GitHub Release. See [Release](release.md).
 - `docs` runs on a push to `master`. It calls the organisation's reusable docs publisher at the reviewed commit, which

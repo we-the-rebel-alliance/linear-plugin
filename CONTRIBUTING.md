@@ -37,7 +37,7 @@ the sources produce.
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.2`, and moves the pin with the contract's
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.3`, and moves the pin with the contract's
 release. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH
@@ -66,5 +66,5 @@ The plugin has no test Linear workspace. Once one exists, record from two real a
 
 Releases are tags, not npm packages. An annotated tag `v<version>` on a green commit of `master` starts
 `.github/workflows/release.yml`, which calls the reusable plugin release workflow at
-`df619fa03ec7fcd69cf0c415170edc204c6418b9`. A release is prepared in one pull request with the version in
+`676c58ee37ae4d3661ffca68150f37bfe84adabc`. A release is prepared in one pull request with the version in
 `package.json` and `package-lock.json`, the `CHANGELOG.md` section and `npx plugin-kit docs` if the manifest changed.

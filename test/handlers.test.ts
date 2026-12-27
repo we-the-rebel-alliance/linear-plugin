@@ -23,7 +23,7 @@ function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
 test("status names the plugin, its host, both accounts and the access rules' agents", async () => {
   const answer = (await run(runtime, "status", {})) as Record<string, unknown>
   assert.equal(answer["name"], "linear")
-  assert.equal(answer["version"], "0.0.0-beta.2")
+  assert.equal(answer["version"], "0.0.0-beta.3")
   assert.equal(answer["state"], "ready")
   assert.equal(answer["nextStep"], null)
   assert.deepEqual(answer["host"], {
@@ -48,7 +48,7 @@ test("status maps a server that needs a sign-in, nudges the account, and names t
   const answer = (await run(servers, "status", {}, "work", callFor("work", { bus }))) as Record<string, unknown>
   assert.equal(answer["state"], "needs_sign_in")
   assert.deepEqual((answer["accounts"] as Record<string, unknown>[]).map((account) => [account["alias"], account["state"]]), [["work", "ready"], ["personal", "needs_sign_in"]])
-  assert.equal(answer["nextStep"], "Sign in to the account that needs it, then read status again.")
+  assert.equal(answer["nextStep"], "Open /mcps, choose linear-personal and sign in, or run: opencode mcp auth linear-personal")
   assert.deepEqual(bus.emitted, [{ event: "account", data: { account: "personal", state: "needs_sign_in" } }])
 })
 
