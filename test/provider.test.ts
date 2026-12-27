@@ -303,14 +303,17 @@ test("an issue page without page.hasMore is walked by totalCount", async () => {
   // one issue each must both be read, or the second issue never reaches the activity feed.
   const stamp = "2026-11-24T09:00:00.000Z"
   const items = [issueAt("TOT-1", stamp), issueAt("TOT-2", stamp)]
-  const skips: number[] = []
+  const assigneeSkips: number[] = []
+  const creatorSkips: number[] = []
   const pages = createProvider({
     plugin: "linear",
     package: "@we-the-rebel-alliance/linear-plugin",
     read: async (account, tool, input, call) => {
       if (tool === "ListIssues") {
         const start = typeof input["skip"] === "number" ? input["skip"] : 0
-        skips.push(start)
+        const filter = (input["filter"] ?? {}) as Record<string, unknown>
+        if ("creator" in filter) creatorSkips.push(start)
+        else assigneeSkips.push(start)
         const rows = items.slice(start, start + 1)
         // No `hasMore`: only `totalCount` says there is another page.
         return { totalCount: items.length, page: { offset: start, count: rows.length }, issues: rows }
@@ -325,7 +328,8 @@ test("an issue page without page.hasMore is walked by totalCount", async () => {
     ["TOT-1@2026-11-24T09:00:00.000Z", "TOT-2@2026-11-24T09:00:00.000Z"],
   )
   // The first page started at the top and the second advanced by the first page's count.
-  assert.deepEqual(skips, [0, 1])
+  assert.deepEqual(assigneeSkips, [0, 1])
+  assert.deepEqual(creatorSkips, [0, 1])
   assert.equal(page.more, false)
 })
 
@@ -774,5 +778,534 @@ describe("Event ids and manifest bindings", () => {
     assert.deepEqual(comment?.appliesTo?.events, [{ kind: "issue", input: { issue: "ids.issueId" }, promptField: "body" }])
     const mark = manifest.actions.find((action) => action.id === "linear.notification-mark")
     assert.deepEqual(mark?.appliesTo?.events, [{ kind: "issue", input: { notification: "ids.notificationId" } }])
+  })
+})
+
+describe("Backfill, bursts, author filter and rate limits", () => {
+  const MAX_CURSOR = 1024
+
+  test("90-day backfill over 1,250 issues completes with no truncation, no duplicates and O(N) calls", async () => {
+    const start = Date.parse("2026-08-27T00:00:00.000Z")
+    const totalIssues = 1250
+    const allIssues = Array.from({ length: totalIssues }, (_value, index) => {
+      // Spread across 90 days (roughly 14 issues per day, oldest first).
+      const updated = start + index * 100 * 60_000
+      return issueAt(`BF-${String(index + 1).padStart(4, "0")}`, new Date(updated).toISOString())
+    })
+    let listIssueCalls = 0
+    const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+      if (tool === "ListIssues") {
+        listIssueCalls++
+        const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+        if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+        const afterValue = filter["updatedAt"]?.["$after"] as string | undefined
+        const floor = afterValue === undefined ? 0 : Date.parse(afterValue.length === 10 ? `${afterValue}T00:00:00.000Z` : afterValue)
+        const asc = input["orderDirection"] === "ASC"
+        const matched = allIssues
+          .filter((item) => Date.parse(String(item["updatedAt"])) > floor)
+          .sort((left, right) => {
+            const diff = Date.parse(String(left["updatedAt"])) - Date.parse(String(right["updatedAt"]))
+            return asc ? diff : -diff
+          })
+        return snapshotPage("issues", matched, input)
+      }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    }
+    const p = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+    const collected: string[] = []
+    let cursor: string | undefined
+    let pages = 0
+    for (;;) {
+      pages++
+      assert.ok(pages <= 20, "backfill did not finish within expected pages")
+      const page = await p.page({
+        account: "work",
+        request: request({ limit: 100, ...(cursor === undefined ? { since: start } : { cursor }) }),
+        now: NOW,
+        call: toolCall("work"),
+      })
+      assert.equal(page.gap, undefined, "backfill must not emit a truncation gap")
+      assert.ok(page.cursor.length <= MAX_CURSOR, `cursor length ${page.cursor.length} exceeded ${MAX_CURSOR}`)
+      collected.push(...page.events.map((event) => event.external_id))
+      if (!page.more) break
+      cursor = page.cursor
+    }
+    assert.equal(collected.length, totalIssues)
+    assert.equal(new Set(collected).size, totalIssues, "duplicate events emitted across 90-day backfill")
+    assert.equal(collected[0]?.startsWith("BF-0001@"), true)
+    assert.equal(collected[collected.length - 1]?.startsWith("BF-1250@"), true)
+    // 1,250 issues at 50/page across 13 pages: O(N) ASC needs ~52 assignee calls (+ 13 empty creator calls),
+    // far below the O(N²) DESC cost (~180+ calls).
+    assert.ok(listIssueCalls <= 90, `expected O(N) ListIssues calls (<= 90), got ${listIssueCalls}`)
+  })
+
+  test("DESC-only server with >1,000 issues reads the full 90-day window without truncating at 1,000", async () => {
+    const start = Date.parse("2026-08-27T00:00:00.000Z")
+    const totalIssues = 1100
+    const descIssues = Array.from({ length: totalIssues }, (_value, index) => {
+      const updated = start + index * 100 * 60_000
+      return issueAt(`DSC-${String(index + 1).padStart(4, "0")}`, new Date(updated).toISOString())
+    }).reverse()
+    const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+      if (tool === "ListIssues") {
+        const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+        if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+        // Intentionally ignore orderDirection and always return newest-first.
+        return snapshotPage("issues", descIssues, input)
+      }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    }
+    const p = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+    const page = await p.page({ account: "work", request: request({ since: start, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.equal(page.gap, undefined, "DESC fallback must not truncate at 1,000 issues")
+    assert.equal(page.events.length, 100)
+    assert.equal(page.events[0]?.external_id.startsWith("DSC-0001@"), true)
+    assert.equal(page.more, true)
+  })
+
+  test("same-day burst of 600 issues scales O(N) using verified skip bookmarks", async () => {
+    const dayStart = Date.parse("2026-11-20T08:00:00.000Z")
+    const totalIssues = 600
+    const allIssues = Array.from({ length: totalIssues }, (_value, index) =>
+      issueAt(`DAY-${String(index + 1).padStart(4, "0")}`, new Date(dayStart + index * 1000).toISOString()),
+    )
+    let assigneeCalls = 0
+    const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+      if (tool === "ListIssues") {
+        const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+        if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+        assigneeCalls++
+        return snapshotPage("issues", allIssues, input)
+      }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    }
+    const p = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+    const collected: string[] = []
+    let cursor: string | undefined
+    for (let i = 0; i < 10; i++) {
+      const page = await p.page({
+        account: "work",
+        request: request({ limit: 100, ...(cursor === undefined ? { since: dayStart } : { cursor }) }),
+        now: NOW,
+        call: toolCall("work"),
+      })
+      assert.ok(page.cursor.length <= MAX_CURSOR)
+      collected.push(...page.events.map((event) => event.external_id))
+      if (!page.more) break
+      cursor = page.cursor
+    }
+    assert.equal(collected.length, totalIssues)
+    assert.equal(new Set(collected).size, totalIssues)
+    // With same-day skip bookmarks, 600 issues at 100/page (with 2-min lookback = 120 items) stays O(N).
+    assert.ok(assigneeCalls <= 40, `expected O(N) same-day calls (<= 40), got ${assigneeCalls}`)
+  })
+
+  test("burst of >24 updates (and >80 overflow burst) at the same timestamp produces zero duplicates", async () => {
+    const stamp = "2026-11-24T12:00:00.000Z"
+    const count = 110
+    let items = Array.from({ length: count }, (_value, index) => issueAt(`BURST-${String(index + 1).padStart(3, "0")}`, stamp))
+    const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+      if (tool === "ListIssues") {
+        const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+        if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+        return snapshotPage("issues", items, input)
+      }
+      if (tool === "ListInboxNotifications") return liveList("notifications", [])
+      return fakeRead(account, tool, input, call)
+    }
+    const p = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+    const first = await p.page({ account: "work", request: request({ since: Date.parse("2026-11-24T00:00:00.000Z"), limit: 150 }), now: NOW, call: toolCall("work") })
+    assert.equal(first.events.length, count)
+    assert.ok(first.cursor.length <= MAX_CURSOR, `cursor length ${first.cursor.length} exceeded ${MAX_CURSOR}`)
+
+    // Next poll with no changes must return zero duplicates.
+    const second = await p.page({ account: "work", request: request({ cursor: first.cursor, limit: 150 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(second.events, [])
+
+    // A late arrival inside the newest covered tail plus one new item are both delivered once.
+    items = [
+      ...items,
+      issueAt("BURST-095B", stamp),
+      issueAt("BURST-999", "2026-11-24T12:00:01.000Z"),
+    ].sort((left, right) => {
+      const diff = Date.parse(String(left["updatedAt"])) - Date.parse(String(right["updatedAt"]))
+      if (diff !== 0) return diff
+      return String(left["identifier"]).localeCompare(String(right["identifier"]))
+    })
+    const third = await p.page({ account: "work", request: request({ cursor: second.cursor, limit: 150 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(
+      third.events.map((event) => event.external_id),
+      [`BURST-095B@${stamp}`, "BURST-999@2026-11-24T12:00:01.000Z"],
+    )
+    const fourth = await p.page({ account: "work", request: request({ cursor: third.cursor, limit: 150 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(fourth.events, [])
+  })
+
+  test("plain errors and 429 rate limits isolate per feed with retryAfterSec, and restart resumes cleanly", async () => {
+    const start = Date.parse("2026-11-01T00:00:00.000Z")
+    const items = Array.from({ length: 6 }, (_value, index) =>
+      issueAt(`RES-${index + 1}`, new Date(Date.parse("2026-11-20T10:00:00.000Z") + index * 3_600_000).toISOString()),
+    )
+    let mode: "ok" | "plain" | "ratelimit" = "ok"
+    const makeRead = () => async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+      if (tool === "ListIssues") {
+        if (mode === "plain") throw new Error("socket hang up")
+        if (mode === "ratelimit") {
+          const err = Object.assign(new Error("Too many requests"), { status: 429, headers: { "retry-after": "30" } })
+          throw err
+        }
+        const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+        if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+        return snapshotPage("issues", items, input)
+      }
+      return fakeRead(account, tool, input, call)
+    }
+
+    const p1 = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read: makeRead() })
+    const first = await p1.page({ account: "work", request: request({ since: start, limit: 2 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(first.events.map((event) => event.external_id.split("@")[0]), ["RES-1", "RES-2"])
+    assert.equal(first.more, true)
+
+    // Plain non-SourceError does not abort notifications feed.
+    mode = "plain"
+    const plainFail = await p1.page({ account: "work", request: request({ cursor: first.cursor, limit: 2 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(plainFail.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+    assert.ok(plainFail.events.every((event) => event.external_id.startsWith("notification:")))
+
+    // 429 rate-limit surfaces RATE_LIMITED with retryAfterSec without dropping cursor progress.
+    mode = "ratelimit"
+    const rateLimited = await p1.page({ account: "work", request: request({ cursor: plainFail.cursor, limit: 2 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(rateLimited.failed, [{ external_id: "feed:issues", code: "RATE_LIMITED", retryAfterSec: 30 }])
+
+    // Fresh provider instance (simulating restart) resumes cleanly from the saved cursor with zero loss or duplicates.
+    mode = "ok"
+    const p2 = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read: makeRead() })
+    const resumed = await p2.page({ account: "work", request: request({ cursor: rateLimited.cursor, limit: 10 }), now: NOW, call: toolCall("work") })
+    assert.equal(resumed.failed, undefined)
+    assert.deepEqual(
+      resumed.events.map((event) => event.external_id.split("@")[0]),
+      ["RES-3", "RES-4", "RES-5", "RES-6"],
+    )
+    assert.equal(resumed.more, false)
+  })
+
+  test("includes non-assignee issues created by the current user alongside assigned issues and notifications", async () => {
+    const authoredOnly = {
+      ...issueAt("AUTH-1", "2026-11-24T10:30:00.000Z"),
+      assignee: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      creator: { id: "U-ACME-ADA", name: "Ada Lane" },
+    }
+    const read = async (account: string, tool: string, input: Readonly<Record<string, unknown>>, call: Parameters<typeof fakeRead>[3]) => {
+      if (tool === "ListIssues") {
+        const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+        if (filter["creator"]?.["$is"] === "current") return liveList("issues", [authoredOnly])
+        return fakeRead(account, tool, input, call)
+      }
+      return fakeRead(account, tool, input, call)
+    }
+    const p = createProvider({ plugin: "linear", package: "@we-the-rebel-alliance/linear-plugin", read })
+    const page = await p.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    const authored = page.events.find((event) => event.external_id === "AUTH-1@2026-11-24T10:30:00.000Z")
+    assert.ok(authored !== undefined, "expected authored-only issue to be included")
+    assert.deepEqual(authored.labels, ["created", "unstarted"])
+    assert.ok(page.events.some((event) => event.external_id.startsWith("ENG-101@")), "expected assigned issue")
+    assert.ok(page.events.some((event) => event.external_id === "notification:n-work-1"), "expected mention notification")
+
+    // If only the creator sub-feed fails, assigned issues and notifications still succeed.
+    const creatorBroken = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues" && ((input["filter"] ?? {}) as Record<string, Record<string, unknown>>)["creator"]?.["$is"] === "current") {
+          throw new Error("creator filter unsupported")
+        }
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const partial = await creatorBroken.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(partial.failed, [{ external_id: "feed:created", code: "UNAVAILABLE" }])
+    assert.ok(partial.events.some((event) => event.external_id.startsWith("ENG-101@")))
+    assert.ok(partial.events.some((event) => event.external_id === "notification:n-work-1"))
+  })
+
+  test("all feeds failing prefers NEEDS_SIGN_IN over RATE_LIMITED", async () => {
+    const p = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") throw new SourceError({ code: "RATE_LIMITED", what: "rate limited", next: "Wait.", retryAfterSec: 60 })
+        if (tool === "ListInboxNotifications") throw new SourceError({ code: "NEEDS_SIGN_IN", what: "sign in expired", next: "Sign in." })
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    assert.equal(await refusalCode(() => p.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })), "NEEDS_SIGN_IN")
+  })
+
+  test("encodeCursorWithBudget stays <= 1024 chars with a frozen 80-hash bucket and with oversized external_ids", async () => {
+    const stamp = "2026-11-24T12:00:00.000Z"
+    const burst = Array.from({ length: 85 }, (_value, index) => issueAt(`FRZ-${String(index + 1).padStart(3, "0")}`, stamp))
+    const authored = issueAt("CRT-1", stamp)
+    let failAssignee = false
+    const p = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") return liveList("issues", failAssignee ? [authored] : [])
+          if (failAssignee) throw new SourceError({ code: "UNAVAILABLE", what: "down", next: "Retry." })
+          return snapshotPage("issues", burst, input)
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const first = await p.page({ account: "work", request: request({ since: Date.parse("2026-11-24T00:00:00.000Z"), limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.ok(first.cursor.length <= MAX_CURSOR)
+    failAssignee = true
+    const second = await p.page({ account: "work", request: request({ cursor: first.cursor, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.ok(second.cursor.length <= MAX_CURSOR, `frozen cursor ${second.cursor.length} exceeded ${MAX_CURSOR}`)
+    assert.deepEqual(second.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+
+    // Pathological oversized external_ids (near EVENT_LIMITS.externalId) never throw from encodeBoundCursor.
+    const longId = `LONG-${"x".repeat(480)}`
+    const huge = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") return liveList("issues", [{ ...issueAt(longId, stamp), id: "00000000-0000-4000-8000-000000000999" }])
+        if (tool === "ListInboxNotifications") {
+          return liveList("notifications", [{ id: `n-${"y".repeat(480)}`, type: "issueMention", createdAt: stamp, title: "Long notification" }])
+        }
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const hugePage = await huge.page({ account: "work", request: request({ since: Date.parse("2026-11-24T00:00:00.000Z"), limit: 10 }), now: NOW, call: toolCall("work") })
+    assert.ok(hugePage.cursor.length <= MAX_CURSOR, `huge-id cursor ${hugePage.cursor.length} exceeded ${MAX_CURSOR}`)
+  })
+
+  test("stateOf rejects malformed optional cursor fields with CURSOR_INVALID", async () => {
+    const first = await provider.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    const decoded = decodeBoundCursor({ plugin: "linear", source: SOURCE, account: "work" }, first.cursor)
+    assert.equal(decoded.ok, true)
+    if (!decoded.ok) return
+    const payload = JSON.parse(Buffer.from(first.cursor, "base64url").toString("utf8")) as Record<string, unknown>
+    for (const [key, badValue] of [
+      ["oi", ["bad"]],
+      ["oc", "not-a-pos"],
+      ["on", [123, 456]],
+      ["is", [1, -1]],
+      ["cs", ["day", 0]],
+    ] as const) {
+      const tampered = Buffer.from(JSON.stringify({ ...payload, [key]: badValue }), "utf8").toString("base64url")
+      assert.equal(
+        await refusalCode(() => provider.page({ account: "work", request: request({ cursor: tampered }), now: NOW, call: toolCall("work") })),
+        "CURSOR_INVALID",
+        `expected CURSOR_INVALID for malformed ${key}`,
+      )
+    }
+  })
+
+  test("backtracking handles exact-since ties and reports a gap instead of silent completion when maxPages is exhausted", async () => {
+    const dayStart = Date.parse("2026-11-20T08:00:00.000Z")
+    // Two items strictly before nextLine (so skip > 0), then 60 items shifting across exact since.
+    const items = Array.from({ length: 120 }, (_value, index) => {
+      const stamp = index < 2 ? dayStart : dayStart + 180_000 + index * 1000
+      return issueAt(`BT-${String(index + 1).padStart(3, "0")}`, new Date(stamp).toISOString())
+    })
+    let calls = 0
+    const p1 = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+          calls++
+          return snapshotPage("issues", items, input)
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const first = await p1.page({ account: "work", request: request({ since: dayStart, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.equal(first.events.length, 100)
+    assert.equal(first.more, true)
+    assert.equal(calls, 3)
+
+    // Craft a huge same-day skip bookmark (> 10,000) where every backtrack sees items strictly after `since`,
+    // exhausting maxPages/maxBacktracks instead of silently returning { changes: [], hasMore: false }.
+    const payload = JSON.parse(Buffer.from(first.cursor, "base64url").toString("utf8")) as Record<string, unknown>
+    const hugeSkipCursor = Buffer.from(JSON.stringify({ ...payload, is: [Math.floor((dayStart - 1) / 86_400_000), 15_000] }), "utf8").toString("base64url")
+    const afterSinceItem = issueAt("LATE-1", new Date(dayStart + 600_000).toISOString())
+    const shiftedBacktrack = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+          const offset = typeof input["skip"] === "number" ? input["skip"] : 0
+          return { totalCount: 20_000, page: { offset, count: 1, hasMore: true }, issues: [afterSinceItem] }
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const exhausted = await shiftedBacktrack.page({ account: "work", request: request({ cursor: hugeSkipCursor, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.equal(exhausted.more, true)
+    assert.equal(exhausted.events.length, 1, "jumping to skip 0 on final page recovers the item at offset 0")
+
+    // When skip=0 also yields no fresh items at maxPages (e.g., already-consumed items), it emits a gap rather than silent completion.
+    const alreadySeenItem = issueAt("BT-003", new Date(dayStart + 182_000).toISOString())
+    const staleBacktrack = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+          const offset = typeof input["skip"] === "number" ? input["skip"] : 0
+          return { totalCount: 20_000, page: { offset, count: 1, hasMore: true }, issues: [alreadySeenItem] }
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const stale = await staleBacktrack.page({ account: "work", request: request({ cursor: hugeSkipCursor, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.equal(stale.more, true)
+    assert.ok(stale.gap !== undefined, "exhausted backtrack with zero fresh items must emit a gap instead of silent completion")
+
+    // Exact-since ms tie: when skip lands on an item at exact `since`, backtrack steps back so shifted items at `since` are not skipped.
+    const exactStamp = new Date(dayStart + 39_000).toISOString()
+    const exactItems = Array.from({ length: 60 }, (_value, index) => issueAt(`EX-${String(index + 1).padStart(2, "0")}`, index === 0 ? new Date(dayStart).toISOString() : exactStamp))
+    const { oi: _oi, ...basePayload } = payload
+    const exactCursor = Buffer.from(JSON.stringify({ ...basePayload, f: dayStart, i: [dayStart + 159_000, "EX-00"], si: "", is: [Math.floor((dayStart - 1) / 86_400_000), 50] }), "utf8").toString("base64url")
+    const seenSkips: number[] = []
+    const tieProvider = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") return liveList("issues", [])
+          const offset = typeof input["skip"] === "number" ? input["skip"] : 0
+          seenSkips.push(offset)
+          return snapshotPage("issues", exactItems, input)
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const tied = await tieProvider.page({ account: "work", request: request({ cursor: exactCursor, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(seenSkips, [50, 0, 50], "must backtrack from 50 to 0 when first item shares exact since ms")
+    assert.equal(tied.events.some((event) => event.external_id.startsWith("EX-02@")), true)
+  })
+
+  test("recovery after transient feed:created failure does not duplicate issues already delivered by feed:issues", async () => {
+    const shared = {
+      ...issueAt("BOTH-1", "2026-11-24T10:00:00.000Z"),
+      assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
+      creator: { id: "U-ACME-ADA", name: "Ada Lane" },
+    }
+    const authoredOnly = {
+      ...issueAt("ONLY-C", "2026-11-24T10:05:00.000Z"),
+      assignee: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      creator: { id: "U-ACME-ADA", name: "Ada Lane" },
+    }
+    let failCreated = true
+    const p = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") {
+            if (failCreated) throw new SourceError({ code: "UNAVAILABLE", what: "transient", next: "Retry." })
+            return liveList("issues", [shared, authoredOnly])
+          }
+          return liveList("issues", [shared])
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+    const first = await p.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(first.events.map((event) => event.external_id), ["BOTH-1@2026-11-24T10:00:00.000Z"])
+    assert.deepEqual(first.failed, [{ external_id: "feed:created", code: "UNAVAILABLE" }])
+
+    failCreated = false
+    const second = await p.page({ account: "work", request: request({ cursor: first.cursor }), now: NOW, call: toolCall("work") })
+    assert.equal(second.failed, undefined)
+    assert.deepEqual(second.events.map((event) => event.external_id), ["ONLY-C@2026-11-24T10:05:00.000Z"])
+  })
+
+  test("recovery after transient feed:created failure advances createdAt across suppressed shared items (hasMore true and false)", async () => {
+    const start = Date.parse("2026-11-20T08:00:00.000Z")
+    const sharedItems = Array.from({ length: 10 }, (_value, index) => ({
+      ...issueAt(`SHR-${String(index + 1).padStart(2, "0")}`, new Date(start + index * 60_000).toISOString()),
+      assignee: { id: "U-ACME-ADA", name: "Ada Lane" },
+      creator: { id: "U-ACME-ADA", name: "Ada Lane" },
+    }))
+    let failCreated = true
+    let dropFromIssues = false
+    let pageCalls = 0
+    const p = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current") {
+            if (failCreated) throw new SourceError({ code: "UNAVAILABLE", what: "transient", next: "Retry." })
+            const limit = Math.min(typeof input["limit"] === "number" ? input["limit"] : 25, 6)
+            return snapshotPage("issues", sharedItems, { ...input, limit }, 6)
+          }
+          return snapshotPage("issues", dropFromIssues ? [] : sharedItems, input)
+        }
+        if (tool === "ListInboxNotifications") return liveList("notifications", [])
+        return fakeRead(account, tool, input, call)
+      },
+    })
+
+    // Page 1: issues delivers all 10 shared items while created fails.
+    const first = await p.page({ account: "work", request: request({ since: start, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.equal(first.events.length, 10)
+    assert.deepEqual(first.failed, [{ external_id: "feed:created", code: "UNAVAILABLE" }])
+
+    // Recovery with limit: 5 where created returns >= limit + 1 shared items (hasMore: true):
+    // createdAt must advance past suppressed items so pagination terminates with no empty-page loop.
+    failCreated = false
+    let cursor = first.cursor
+    for (;;) {
+      pageCalls++
+      assert.ok(pageCalls <= 5, `recovery looped indefinitely after ${pageCalls} pages`)
+      const next = await p.page({ account: "work", request: request({ cursor, limit: 5 }), now: NOW, call: toolCall("work") })
+      assert.deepEqual(next.events, [])
+      assert.equal(next.failed, undefined)
+      cursor = next.cursor
+      if (!next.more) break
+    }
+
+    // Even after shared items leave issuesKnownIds (e.g. past LOOKBACK_MS), created must not re-emit them.
+    dropFromIssues = true
+    const later = await p.page({ account: "work", request: request({ cursor, limit: 10 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(later.events, [])
+    assert.equal(later.more, false)
+
+    // Also verify hasMore: false recovery advances createdAt immediately.
+    failCreated = true
+    dropFromIssues = false
+    const firstSingle = await p.page({ account: "work", request: request({ since: start, limit: 100 }), now: NOW, call: toolCall("work") })
+    failCreated = false
+    const recoveredSingle = await p.page({ account: "work", request: request({ cursor: firstSingle.cursor, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(recoveredSingle.events, [])
+    assert.equal(recoveredSingle.more, false)
+    dropFromIssues = true
+    const afterSingle = await p.page({ account: "work", request: request({ cursor: recoveredSingle.cursor, limit: 100 }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(afterSingle.events, [])
   })
 })

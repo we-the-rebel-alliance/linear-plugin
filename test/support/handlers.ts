@@ -270,13 +270,29 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
   if (held === undefined) throw new SourceError({ code: "ACCOUNT_UNKNOWN", what: `${account} is not an account of linear`, next: "Use one of the aliases in the plugin's accounts option." })
   if (tool === "GetCurrentUser") return { user: held.user }
   if (tool === "ListIssues") {
-    const filter = typeof input["filter"] === "object" && input["filter"] !== null ? (input["filter"] as Record<string, Record<string, unknown>>)["updatedAt"] : undefined
-    const afterValue = filter === undefined ? undefined : (filter["$after"] as string | undefined)
+    const rawFilter = typeof input["filter"] === "object" && input["filter"] !== null ? (input["filter"] as Record<string, Record<string, unknown>>) : {}
+    const updatedFilter = rawFilter["updatedAt"]
+    const afterValue = updatedFilter === undefined ? undefined : (updatedFilter["$after"] as string | undefined)
     // A live `DateBlockFilter` takes a calendar date or a signed duration; the fake reads the calendar date.
     const floor = afterValue === undefined ? 0 : Date.parse(afterValue.length === 10 ? `${afterValue}T00:00:00.000Z` : afterValue)
+    const userId = textField(held.user["id"])
+    const assigneeIs = rawFilter["assignee"]?.["$is"]
+    const creatorIs = rawFilter["creator"]?.["$is"]
+    const asc = input["orderDirection"] === "ASC"
     const issues = [...held.issues]
-      .filter((issue) => Date.parse(String(issue["updatedAt"])) > floor)
-      .sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
+      .filter((issue) => {
+        if (Date.parse(String(issue["updatedAt"])) <= floor) return false
+        if (assigneeIs === "current" && (issue["assignee"] as Record<string, unknown> | undefined)?.["id"] !== userId) return false
+        if (creatorIs === "current" && (issue["creator"] as Record<string, unknown> | undefined)?.["id"] !== userId) return false
+        return true
+      })
+      .sort((left, right) => {
+        const diff = Date.parse(String(left["updatedAt"])) - Date.parse(String(right["updatedAt"]))
+        if (diff !== 0) return asc ? diff : -diff
+        const lk = String(left["identifier"] ?? "")
+        const rk = String(right["identifier"] ?? "")
+        return asc ? (lk < rk ? -1 : lk > rk ? 1 : 0) : lk > rk ? -1 : lk < rk ? 1 : 0
+      })
     return listed("issues", issues, input, 50)
   }
   if (tool === "ListInboxNotifications") {

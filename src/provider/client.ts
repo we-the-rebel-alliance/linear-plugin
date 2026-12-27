@@ -11,7 +11,7 @@
  */
 import { createHash, randomUUID } from "node:crypto"
 import { accountName } from "@we-the-rebel-alliance/plugin-contract/accounts"
-import { decodeBoundCursor, encodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
+import { decodeBoundCursor, encodeBoundCursor, MAX_CURSOR_LENGTH } from "@we-the-rebel-alliance/plugin-contract/cursor"
 import {
   eventsListResult,
   FIRST_RUN_HOURS,
@@ -58,14 +58,22 @@ const SNAPSHOT_TRUNCATED_NOTICE = "Incomplete snapshot: more Linear data exists 
 /** How far before a cursor this plugin reads again, so a write Linear shows late is still listed once. */
 const LOOKBACK_MS = 120_000
 
-/** Items per page, Linear's live maximum for each list tool, and the pages one read walks. */
+/** Items per page, Linear's live maximum for each list tool, and the safety page caps for DESC walks and snapshots. */
 const ISSUE_PAGE = 50
 const ISSUE_PAGES = 20
+const ISSUE_FEED_MAX_PAGES = 200
 const NOTIFICATION_PAGE = 50
 const NOTIFICATION_PAGES = 10
+const NOTIFICATION_FEED_MAX_PAGES = 200
 
-/** The most external ids a cursor keeps hashes for, each six base64url characters. */
-const SEEN_MAX = 24
+/** Milliseconds in one UTC calendar day, used to key same-day ASC skip bookmarks in cursors. */
+const DAY_MS = 86_400_000
+
+/** The most external ids a cursor keeps hashes for per feed when cursor byte budget allows, each six base64url characters. */
+const SEEN_MAX = 80
+
+/** Maximum Retry-After value we forward, in seconds (24 hours). */
+const MAX_RETRY_AFTER_SEC = 86_400
 
 /** The tool names this plugin calls, each as Linear's MCP server lists it. One place for a rename. */
 const TOOLS = {
@@ -116,6 +124,7 @@ export interface ToolEntry {
   execute(input: unknown, context: unknown): Promise<{
     readonly output?: unknown
     readonly content?: string | readonly { readonly type: string; readonly text?: string }[]
+    readonly isError?: boolean
   }>
 }
 
@@ -171,6 +180,285 @@ const unreadable = (tool: string, method: string) =>
     next: `Call Linear's ${tool} directly to see its answer, then read status.`,
   })
 
+const LINEAR_SECRET = /lin_(?:api|oauth)_[A-Za-z0-9_-]+/i
+
+/** A short, safe text fragment from an upstream error, with control characters removed and secrets dropped. */
+function safeErrorHint(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined
+  // Scan a bounded prefix wide enough to catch tokens that would intersect the returned 160-character hint.
+  const sample = printable(value.slice(0, 1024)).replace(/\s+/g, " ").trim()
+  if (sample === "" || LINEAR_SECRET.test(sample) || secretKinds(sample).length > 0) return undefined
+  return clamp(sample, 160)
+}
+
+/** Read a header value case-insensitively from a Headers-like object or plain record. */
+function readHeader(headers: unknown, name: string): unknown {
+  if (typeof headers !== "object" || headers === null) return undefined
+  let get: unknown
+  try {
+    get = (headers as { readonly get?: unknown }).get
+  } catch {
+    return undefined
+  }
+  if (typeof get === "function") {
+    try {
+      return (get as (key: string) => unknown).call(headers, name)
+    } catch {
+      return undefined
+    }
+  }
+  const target = name.toLowerCase()
+  try {
+    for (const [key, value] of Object.entries(headers as Record<string, unknown>)) {
+      if (key.toLowerCase() === target) return value
+    }
+  } catch {
+    return undefined
+  }
+  return undefined
+}
+
+const MONTHS: Readonly<Record<string, number>> = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
+}
+
+const IMF_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$/
+const RFC850_DATE = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\d{2})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(\d{2}) (\d{2}):(\d{2}):(\d{2}) GMT$/
+const ASCTIME_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([ \d]\d) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/
+const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|([+-])(\d{2}):?(\d{2}))$/
+
+/** Strict UTC epoch-ms constructor that rejects rolled calendar dates and out-of-range clock fields. */
+function strictUtcMs(year: number, monthIndex: number, day: number, hour: number, minute: number, second: number, ms = 0): number | undefined {
+  if (monthIndex < 0 || monthIndex > 11 || day < 1 || day > 31) return undefined
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return undefined
+  const epoch = Date.UTC(year, monthIndex, day, hour, minute, second, ms)
+  if (!Number.isFinite(epoch)) return undefined
+  const check = new Date(epoch)
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== monthIndex ||
+    check.getUTCDate() !== day ||
+    check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute ||
+    check.getUTCSeconds() !== second
+  ) {
+    return undefined
+  }
+  return epoch
+}
+
+/** Parse an HTTP-date (IMF-fixdate, RFC 850, or asctime in GMT per RFC 9110 §5.6.7) or ISO-8601 timestamp with timezone. */
+function parseHttpOrIsoUtc(trimmed: string): number | undefined {
+  const imf = IMF_DATE.exec(trimmed)
+  if (imf !== null) {
+    const month = MONTHS[imf[2] ?? ""]
+    if (month === undefined) return undefined
+    return strictUtcMs(Number(imf[3]), month, Number(imf[1]), Number(imf[4]), Number(imf[5]), Number(imf[6]))
+  }
+  const rfc850 = RFC850_DATE.exec(trimmed)
+  if (rfc850 !== null) {
+    const month = MONTHS[rfc850[2] ?? ""]
+    if (month === undefined) return undefined
+    const shortYear = Number(rfc850[3])
+    const year = shortYear < 50 ? 2000 + shortYear : 1900 + shortYear
+    return strictUtcMs(year, month, Number(rfc850[1]), Number(rfc850[4]), Number(rfc850[5]), Number(rfc850[6]))
+  }
+  const asctime = ASCTIME_DATE.exec(trimmed)
+  if (asctime !== null) {
+    const month = MONTHS[asctime[1] ?? ""]
+    if (month === undefined) return undefined
+    return strictUtcMs(Number(asctime[6]), month, Number((asctime[2] ?? "").trim()), Number(asctime[3]), Number(asctime[4]), Number(asctime[5]))
+  }
+  const iso = ISO_DATE_TIME.exec(trimmed)
+  if (iso !== null) {
+    const ms = iso[7] === undefined ? 0 : Number(iso[7].slice(0, 3).padEnd(3, "0"))
+    const base = strictUtcMs(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6]), ms)
+    if (base === undefined) return undefined
+    if (iso[8] === "Z") return base
+    const offsetHour = Number(iso[10])
+    const offsetMinute = Number(iso[11])
+    if (offsetHour > 23 || offsetMinute > 59) return undefined
+    const sign = iso[9] === "-" ? -1 : 1
+    return base - sign * (offsetHour * 60 + offsetMinute) * 60_000
+  }
+  return undefined
+}
+
+/** Parse a Retry-After or reset value (seconds, epoch ms/s, HTTP-date, or ISO-8601) into a bounded non-negative integer. */
+export function parseRetryAfter(value: unknown, now = Date.now(), options: { readonly isResetHeader?: boolean } = {}): number | undefined {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || value < 0) return undefined
+    let seconds: number
+    if (value >= 1_000_000_000_000) {
+      // Epoch milliseconds (Linear X-RateLimit-*-Reset headers).
+      seconds = (value - now) / 1000
+    } else if (options.isResetHeader === true && value >= 1_000_000_000) {
+      // Epoch seconds from reset headers.
+      seconds = value - now / 1000
+    } else {
+      seconds = value
+    }
+    return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil(seconds)))
+  }
+  if (typeof value !== "string") return undefined
+  const trimmed = value.trim()
+  if (trimmed === "" || trimmed.startsWith("-")) return undefined
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) return parseRetryAfter(Number(trimmed), now, options)
+  const parsedDate = parseHttpOrIsoUtc(trimmed)
+  if (parsedDate === undefined) return undefined
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil((parsedDate - now) / 1000)))
+}
+
+const RETRY_UNIT = "(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\\b"
+const RETRY_EXPLICIT = new RegExp(`retry[- _]?after[:= \\t]+(\\d+(?:\\.\\d+)?)[ \\t]*(?:${RETRY_UNIT}|(?=$|[.,;!?)]))`, "i")
+const RETRY_PHRASE = new RegExp(`(?:try again|resets?)[ \\t]+in[ \\t]+(\\d+(?:\\.\\d+)?)[ \\t]*(?:${RETRY_UNIT}|(?=$|[.,;!?)]))`, "i")
+
+/** Parse a retry delay from prose such as "Retry after 30s", "500 milliseconds", or "try again in 2 hours". */
+export function retryAfterFromMessage(message: string): number | undefined {
+  const sample = message.slice(0, 4096)
+  const match = RETRY_EXPLICIT.exec(sample) ?? RETRY_PHRASE.exec(sample)
+  if (match?.[1] === undefined) return undefined
+  if (message.length > sample.length && match.index + match[0].length + 1 >= sample.length) return undefined
+  const amount = Number(match[1])
+  if (!Number.isFinite(amount) || amount < 0) return undefined
+  const unit = (match[2] ?? "s").toLowerCase()
+  let seconds: number
+  if (unit === "ms" || unit.startsWith("msec") || unit.startsWith("millisecond")) seconds = amount / 1000
+  else if (unit === "d" || unit.startsWith("day")) seconds = amount * 86_400
+  else if (unit === "h" || unit.startsWith("hr") || unit.startsWith("hour")) seconds = amount * 3600
+  else if (unit === "m" || unit.startsWith("min")) seconds = amount * 60
+  else seconds = amount
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil(seconds)))
+}
+
+/** Extract an HTTP or GraphQL numeric status code from an error object or its response/cause. */
+function statusOf(error: Record<string, unknown>, response: Record<string, unknown>, cause: Record<string, unknown>): number | undefined {
+  for (const candidate of [error["status"], error["statusCode"], response["status"], response["statusCode"], cause["status"], cause["statusCode"], error["code"]]) {
+    if (typeof candidate === "number" && Number.isFinite(candidate)) return candidate
+    if (typeof candidate === "string" && /^\d{3}$/.test(candidate)) return Number(candidate)
+  }
+  return undefined
+}
+
+/** Pull a readable message out of a thrown error or MCP error payload. */
+function messageOf(error: unknown): string {
+  if (typeof error === "string") return error
+  if (error instanceof Error) return error.message
+  const data = record(error)
+  const direct = text(data["message"]) ?? text(record(data["error"])["message"])
+  if (direct !== undefined) return direct
+  const nested = record(data["data"])
+  const errors = Array.isArray(data["errors"]) ? data["errors"] : Array.isArray(nested["errors"]) ? nested["errors"] : undefined
+  if (errors !== undefined && errors.length > 0) {
+    const first = record(errors[0])
+    return text(first["message"]) ?? ""
+  }
+  return ""
+}
+
+/** Find a Retry-After duration in structured error fields, HTTP headers, GraphQL extensions or prose. */
+function retryAfterOf(error: unknown, message: string, now = Date.now()): number | undefined {
+  const data = record(error)
+  const response = record(data["response"])
+  const cause = record(data["cause"])
+  const nestedError = record(data["error"])
+  const extensions = record(data["extensions"])
+  const firstError = Array.isArray(data["errors"]) ? record(data["errors"][0]) : {}
+  const firstExt = record(firstError["extensions"])
+  const relativeCandidates: unknown[] = [
+    data["retryAfterSec"],
+    data["retryAfter"],
+    nestedError["retryAfterSec"],
+    nestedError["retryAfter"],
+    extensions["retryAfterSec"],
+    extensions["retryAfter"],
+    extensions["retry-after"],
+    firstExt["retryAfterSec"],
+    firstExt["retryAfter"],
+    firstExt["retry-after"],
+    readHeader(data["headers"], "retry-after"),
+    readHeader(response["headers"], "retry-after"),
+    readHeader(cause["headers"], "retry-after"),
+  ]
+  for (const candidate of relativeCandidates) {
+    const parsed = parseRetryAfter(candidate, now)
+    if (parsed !== undefined) return parsed
+  }
+  const resetCandidates: unknown[] = [
+    readHeader(data["headers"], "x-ratelimit-requests-reset"),
+    readHeader(response["headers"], "x-ratelimit-requests-reset"),
+    readHeader(data["headers"], "x-ratelimit-complexity-reset"),
+    readHeader(response["headers"], "x-ratelimit-complexity-reset"),
+    extensions["reset"],
+    firstExt["reset"],
+  ]
+  for (const candidate of resetCandidates) {
+    const parsed = parseRetryAfter(candidate, now, { isResetHeader: true })
+    if (parsed !== undefined) return parsed
+  }
+  return retryAfterFromMessage(message)
+}
+
+const AUTH_TEXT =
+  /(?:http|status|code|error)[:\s]+401\b|\b401\s+unauthoriz|\bunauthoriz(?:ed|ation)\b|\bunauthenticated\b|\bauthentication required\b|\binvalid[_ -]?token\b|\btoken expired\b|\bneeds[_ -]?auth\b/i
+const AUTH_CODE = /^(?:401|UNAUTHENTICATED|UNAUTHORIZED|INVALID_TOKEN|TOKEN_EXPIRED|NEEDS_AUTH)$/i
+const RATE_LIMIT_TEXT =
+  /(?:http|status|code|error)[:\s]+429\b|\b429\s+too many|\btoo many requests\b|\brate[ _-]?limit|\brequests? limit|\bcomplexity[ _-]?limit|\bquery (?:is )?too complex|\bquery complexity\b|\bquota exceeded\b/i
+const RATE_LIMIT_CODE = /^(?:429|RATE_LIMITED|RATELIMITED|TOO_MANY_REQUESTS|COMPLEXITY_LIMIT|QUERY_COMPLEXITY_LIMIT)$/i
+
+/** Convert an upstream MCP or HTTP failure into a `SourceError` (preserving `retryAfterSec` for rate limits). */
+export function classifyToolError(tool: string, server: string, error: unknown, now = Date.now()): SourceError {
+  if (error instanceof SourceError) return error
+  const data = record(error)
+  const response = record(data["response"])
+  const cause = record(data["cause"])
+  const nestedError = record(data["error"])
+  const extensions = record(data["extensions"])
+  const firstError = Array.isArray(data["errors"]) ? record(data["errors"][0]) : {}
+  const firstExt = record(firstError["extensions"])
+  const message = messageOf(error)
+  const status = statusOf(data, response, cause)
+  const codeText = [data["code"], nestedError["code"], extensions["code"], firstExt["code"]].find((value): value is string => typeof value === "string")
+  // Check auth before rate limits so a 401 mentioning quota or rate words is never misclassified.
+  const isAuth = status === 401 || (codeText !== undefined && AUTH_CODE.test(codeText)) || AUTH_TEXT.test(message)
+  if (isAuth) {
+    return new SourceError({
+      code: "NEEDS_SIGN_IN",
+      what: `Linear refused ${tool} for ${server}: sign-in is missing or expired`,
+      next: `Open /mcps, choose ${server} and sign in, or run: opencode mcp auth ${server}.`,
+    })
+  }
+  const isRateLimit = status === 429 || (codeText !== undefined && RATE_LIMIT_CODE.test(codeText)) || RATE_LIMIT_TEXT.test(message)
+  if (isRateLimit) {
+    const retryAfterSec = retryAfterOf(error, message, now)
+    const hint = safeErrorHint(message)
+    const detail = hint === undefined ? "" : ` (${hint})`
+    return new SourceError({
+      code: "RATE_LIMITED",
+      what: `Linear's ${tool} reached a rate or complexity limit${detail}`,
+      next: retryAfterSec === undefined ? "Wait before reading Linear again." : `Wait ${retryAfterSec} seconds before reading Linear again.`,
+      ...(retryAfterSec === undefined ? {} : { retryAfterSec }),
+    })
+  }
+  const hint = safeErrorHint(message)
+  return new SourceError({
+    code: "UNAVAILABLE",
+    what: `Linear's ${tool} failed${hint === undefined ? "" : ` (${hint})`}`,
+    next: `Try reading ${tool} again shortly, or check status for ${server}.`,
+  })
+}
+
 /**
  * The reads through the host's own MCP tools, one server per account: `linear` for `default` and `linear-<alias>`
  * for every other alias. A server with no tool is not signed in or still connecting, which is `NEEDS_SIGN_IN`.
@@ -196,11 +484,44 @@ export function createToolRead(options: { readonly plugin: string; readonly tool
     let result: Awaited<ReturnType<ToolEntry["execute"]>>
     try {
       result = await entry.execute(input, { ...call, id: innerId })
+    } catch (error) {
+      throw classifyToolError(tool, server, error)
     } finally {
       release?.()
     }
-    if (result.output !== undefined) return result.output
     const content = typeof result.content === "string" ? result.content : (result.content ?? []).flatMap((part) => (part.type === "text" && part.text !== undefined ? [part.text] : [])).join("\n")
+    if (result.isError === true) {
+      let parsedContent: unknown
+      if (content !== "" && /^\s*\{/.test(content)) {
+        try {
+          parsedContent = JSON.parse(content) as unknown
+        } catch {
+          parsedContent = undefined
+        }
+      }
+      const outputRecord = result.output !== undefined && typeof result.output === "object" && result.output !== null ? record(result.output) : undefined
+      const contentMessage = content === "" ? undefined : messageOf(parsedContent ?? content)
+      const outputMessage = outputRecord === undefined ? undefined : text(messageOf(outputRecord))
+      const mergedMessage =
+        contentMessage === undefined || contentMessage === ""
+          ? outputMessage
+          : outputMessage === undefined || outputMessage === contentMessage
+            ? contentMessage
+            : `${outputMessage}; ${contentMessage}`
+      const parsedRecord = parsedContent !== undefined && typeof parsedContent === "object" && parsedContent !== null ? record(parsedContent) : undefined
+      const payload =
+        outputRecord !== undefined
+          ? {
+              ...(parsedRecord ?? {}),
+              ...outputRecord,
+              ...(mergedMessage === undefined ? {} : { message: mergedMessage }),
+            }
+          : result.output !== undefined
+            ? result.output
+            : (parsedContent ?? content)
+      throw classifyToolError(tool, server, payload)
+    }
+    if (result.output !== undefined) return result.output
     try {
       return JSON.parse(content) as unknown
     } catch {
@@ -215,27 +536,44 @@ interface Position {
   readonly k: string
 }
 
+/** A same-UTC-day skip bookmark for ASC `ListIssues` walks, avoiding O(N²) re-reads within one day. */
+interface SkipBookmark {
+  readonly day: number
+  readonly skip: number
+}
+
 /** One change to list, with the position the cursor advances to and the feed it came from. */
 interface Change {
-  readonly feed: "issues" | "notifications"
+  readonly feed: "issues" | "created" | "notifications"
   readonly pos: Position
   readonly event: SourceEvent
 }
 
-/** What one feed's bounded walk read, and where it was cut when Linear held more than the walk reads. */
+/** What one feed's bounded walk read, with optional early-stop, overflow and truncation metadata. */
 interface FeedRead {
   readonly changes: readonly Change[]
   readonly cut?: number
+  readonly hasMore?: boolean
+  readonly queryDay?: number
+  readonly ordered?: readonly { readonly index: number; readonly change: Change }[]
 }
 
-/** What a cursor holds: each feed's position, its seen-hash text, the read's floor and its owner/principal binding. */
+/** What a cursor holds: each sub-feed's position, seen-hash text, overflow boundary, optional skip bookmark, floor and binding. */
 interface CursorState {
   readonly issues: Position
+  readonly created: Position
   readonly notifications: Position
   readonly issuesSeen: ReadonlySet<string>
+  readonly createdSeen: ReadonlySet<string>
   readonly notificationsSeen: ReadonlySet<string>
   readonly issuesSeenText: string
+  readonly createdSeenText: string
   readonly notificationsSeenText: string
+  readonly issuesOverflow?: Position
+  readonly createdOverflow?: Position
+  readonly notificationsOverflow?: Position
+  readonly issuesSkip?: SkipBookmark
+  readonly createdSkip?: SkipBookmark
   /** The first instant the read may list: its `since`, kept so a later page never reads behind it. */
   readonly floor: number
 }
@@ -356,8 +694,13 @@ interface IssueItem {
 
 const after = (a: Position, b: Position): boolean => a.t > b.t || (a.t === b.t && a.k > b.k)
 const byPosition = (a: Position, b: Position): number => a.t - b.t || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)
+const dayNumberOf = (at: number): number => Math.floor(Math.max(0, at) / DAY_MS)
 const positionOf = (value: unknown): Position | undefined =>
   Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && typeof value[1] === "string" ? { t: value[0] as number, k: value[1] } : undefined
+const skipBookmarkOf = (value: unknown): SkipBookmark | undefined =>
+  Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && Number.isSafeInteger(value[1]) && (value[1] as number) >= 0
+    ? { day: value[0] as number, skip: value[1] as number }
+    : undefined
 
 /** A listed item's hash in the cursor: 36 bits of the sha256 of its external id, six base64url characters. */
 const seenHash = (externalId: string): string => createHash("sha256").update(externalId).digest("base64url").slice(0, 6)
@@ -441,13 +784,41 @@ function stateOf(plugin: string, cursor: string, account: string, ownerBinding: 
       next: "Read again without the cursor, with since, to start a fresh window.",
     })
   }
+  const created = decoded.state["c"] === undefined ? { t: floor, k: "" } : positionOf(decoded.state["c"])
+  const createdSeenText = decoded.state["sc"] === undefined ? "" : typeof decoded.state["sc"] === "string" ? decoded.state["sc"] : undefined
+  const badOptional =
+    (decoded.state["oi"] !== undefined && positionOf(decoded.state["oi"]) === undefined) ||
+    (decoded.state["oc"] !== undefined && positionOf(decoded.state["oc"]) === undefined) ||
+    (decoded.state["on"] !== undefined && positionOf(decoded.state["on"]) === undefined) ||
+    (decoded.state["is"] !== undefined && skipBookmarkOf(decoded.state["is"]) === undefined) ||
+    (decoded.state["cs"] !== undefined && skipBookmarkOf(decoded.state["cs"]) === undefined)
+  if (created === undefined || createdSeenText === undefined || badOptional) {
+    throw new SourceError({
+      code: "CURSOR_INVALID",
+      what: "the cursor holds no position this source issued",
+      next: "Read again without the cursor, with since, to start a fresh window.",
+    })
+  }
+  const issuesOverflow = decoded.state["oi"] === undefined ? undefined : positionOf(decoded.state["oi"])
+  const createdOverflow = decoded.state["oc"] === undefined ? undefined : positionOf(decoded.state["oc"])
+  const notificationsOverflow = decoded.state["on"] === undefined ? undefined : positionOf(decoded.state["on"])
+  const issuesSkip = decoded.state["is"] === undefined ? undefined : skipBookmarkOf(decoded.state["is"])
+  const createdSkip = decoded.state["cs"] === undefined ? undefined : skipBookmarkOf(decoded.state["cs"])
   return {
     issues,
+    created,
     notifications,
     issuesSeen: hashesOf(issuesSeenText),
+    createdSeen: hashesOf(createdSeenText),
     notificationsSeen: hashesOf(notificationsSeenText),
     issuesSeenText,
+    createdSeenText,
     notificationsSeenText,
+    ...(issuesOverflow === undefined ? {} : { issuesOverflow }),
+    ...(createdOverflow === undefined ? {} : { createdOverflow }),
+    ...(notificationsOverflow === undefined ? {} : { notificationsOverflow }),
+    ...(issuesSkip === undefined ? {} : { issuesSkip }),
+    ...(createdSkip === undefined ? {} : { createdSkip }),
     floor,
   }
 }
@@ -466,7 +837,7 @@ const actorsFor = (role: string, who: { id?: string; name?: string }) =>
 const names = (value: unknown): string[] => (Array.isArray(value) ? value.flatMap((item) => text(item) ?? text(record(item)["name"]) ?? []) : [])
 
 /** One issue as a contract event, at its update time, or undefined for an entry without an identifier or a time. */
-function issueChange(account: string, item: unknown): Change | undefined {
+function issueChange(account: string, item: unknown, feed: "issues" | "created", currentUserId?: string): Change | undefined {
   const data = record(item)
   // A live issue names its human identifier in `identifier` and its UUID in `id`; a legacy answer used its id alone.
   const uuid = text(data["id"])
@@ -480,6 +851,14 @@ function issueChange(account: string, item: unknown): Change | undefined {
   const facts = [state === undefined ? undefined : `State: ${state}`, priority === undefined ? undefined : `Priority: ${priority}`].filter((fact): fact is string => fact !== undefined).join(". ")
   const title = text(data["title"]) ?? ""
   const external = `${identifier}@${new Date(updated).toISOString()}`
+  const assignee = person(data["assignee"], data["assigneeId"])
+  const creator = person(data["creator"] ?? data["createdBy"], data["createdById"])
+  const relationLabels: string[] = []
+  if (currentUserId !== undefined) {
+    if (assignee.id === currentUserId) relationLabels.push("assigned")
+    if (creator.id === currentUserId) relationLabels.push("created")
+  }
+  if (relationLabels.length === 0) relationLabels.push(feed === "created" ? "created" : "assigned")
   const event = makeEvent({
     source: SOURCE,
     account,
@@ -487,14 +866,14 @@ function issueChange(account: string, item: unknown): Change | undefined {
     kind: "issue",
     occurred_at: updated,
     thread: `linear-issue:${text(data["uuid"]) ?? uuid ?? identifier}`,
-    actors: [...actorsFor("assignee", person(data["assignee"], data["assigneeId"])), ...actorsFor("creator", person(data["creator"] ?? data["createdBy"], data["createdById"]))],
+    actors: [...actorsFor("assignee", assignee), ...actorsFor("creator", creator)],
     title: title === "" ? identifier : `${identifier}: ${title}`,
     text: [facts === "" ? undefined : `${facts}.`, text(data["description"])].filter((part): part is string => part !== undefined).join("\n\n"),
     url: text(data["url"]) ?? null,
-    labels: ["assigned", ...names([data["statusType"]]), ...names(data["labels"])],
+    labels: [...relationLabels, ...names([data["statusType"]]), ...names(data["labels"])],
     ids: { issueId: identifier, ...(uuid === undefined || uuid === identifier ? {} : { issueUuid: uuid }), ...(teamId === undefined ? {} : { teamId }) },
   })
-  return { feed: "issues", pos: { t: updated, k: external }, event }
+  return { feed, pos: { t: updated, k: external }, event }
 }
 
 /** One notification as a contract event, at its creation time, or undefined for an entry without an id or a time. */
@@ -605,7 +984,7 @@ async function walkListed(
   }
 }
 
-/** Reads a feed newest first for at most `pages` pages, and cuts at the oldest time it read when Linear holds more. */
+/** Reads a DESC feed newest first for at most `pages` pages, marking `cut` only if the safety cap is hit before `since`. */
 async function walk(
   tool: string,
   pages: number,
@@ -632,43 +1011,183 @@ async function walk(
   return { changes }
 }
 
-/** Every change to an issue assigned to the person after `since`, archived issues included. */
-function readIssues(read: ToolRead, account: string, since: number, call: ToolCall): Promise<FeedRead> {
-  return walk(
-    TOOLS.issues,
-    ISSUE_PAGES,
-    since,
-    async (skip) =>
-      listOf(
-        await read(
-          account,
-          TOOLS.issues,
-          {
-            view: { type: "All" },
-            // A live filter takes a calendar date or a signed duration, never an ISO date-time, and `current` is the
-            // signed-in user rather than a literal string.
-            filter: { assignee: { $is: "current" }, updatedAt: { $after: calendarDate(since) } },
-            orderBy: "updatedAt",
-            orderDirection: "DESC",
-            archiveMode: "all",
-            limit: ISSUE_PAGE,
-            select: selectOf(ISSUE_FIELDS),
-            ...(skip === undefined ? {} : { skip }),
-          },
-          call,
-        ),
-        "issues",
+/**
+ * Reads changes to issues assigned to or created by the signed-in person after `since`, archived issues included.
+ * Requests `orderDirection: "ASC"` so paged catch-up scales O(N) without re-fetching newer items on every call, and
+ * uses a verified same-UTC-day skip bookmark for bursts on one day. If a server answers newest-first instead, it falls
+ * back to a full DESC walk up to the safety cap.
+ */
+async function readIssues(options: {
+  readonly read: ToolRead
+  readonly account: string
+  readonly feed: "issues" | "created"
+  readonly since: number
+  readonly floor: number
+  readonly from: Position
+  readonly seen: ReadonlySet<string>
+  readonly overflow: Position | undefined
+  readonly savedSkip: SkipBookmark | undefined
+  readonly targetCount: number
+  readonly currentUserId: string
+  readonly call: ToolCall
+}): Promise<FeedRead> {
+  const { read, account, feed, since, floor, from, seen, overflow, savedSkip, targetCount, currentUserId, call } = options
+  // Subtract 1 ms so exact midnight timestamps are included even when a server implements strict `$after`.
+  const queryFloor = Math.max(0, since - 1)
+  const queryDay = dayNumberOf(queryFloor)
+  const filterKey = feed === "created" ? "creator" : "assignee"
+  let skip = savedSkip?.day === queryDay ? savedSkip.skip : 0
+  let mode: "unknown" | "asc" | "desc" = skip > 0 ? "asc" : "unknown"
+  let startSkip = skip
+  let ordered: { readonly index: number; readonly change: Change }[] = []
+  let changes: Change[] = []
+  let oldest = Number.POSITIVE_INFINITY
+  let freshCount = 0
+  let prevTime: number | undefined
+  let hasMore = false
+  let cut: number | undefined
+  let pagesRead = 0
+  let backtracks = 0
+  const maxPages = Math.max(ISSUE_FEED_MAX_PAGES, Math.ceil((targetCount + ISSUE_PAGE) / ISSUE_PAGE) + 20)
+  const maxBacktracks = Math.min(Math.ceil(skip / ISSUE_PAGE) + 2, maxPages - 1)
+  const isFreshCountable = (found: Change): boolean => {
+    if (found.pos.t < floor) return false
+    if (!after(found.pos, from)) {
+      if (found.pos.t < since) return false
+      if (seen.has(seenHash(found.event.external_id))) return false
+      if (overflow !== undefined && !after(found.pos, overflow)) return false
+    }
+    return screenEvents([found.event]).refused.length === 0
+  }
+
+  while (pagesRead < maxPages) {
+    pagesRead++
+    const answer = listOf(
+      await read(
+        account,
         TOOLS.issues,
+        {
+          view: { type: "All" },
+          // A live filter takes a calendar date or a signed duration, never an ISO date-time, and `current` is the
+          // signed-in user rather than a literal string.
+          filter: { [filterKey]: { $is: "current" }, updatedAt: { $after: calendarDate(queryFloor) } },
+          orderBy: "updatedAt",
+          orderDirection: "ASC",
+          archiveMode: "all",
+          limit: ISSUE_PAGE,
+          select: selectOf(ISSUE_FIELDS),
+          ...(skip === 0 ? {} : { skip }),
+        },
+        call,
       ),
-    (item) => issueChange(account, item),
-  )
+      "issues",
+      TOOLS.issues,
+    )
+    const parsed: Change[] = []
+    for (const item of answer.items) {
+      const found = issueChange(account, item, feed, currentUserId)
+      if (found === undefined) throw unreadable(TOOLS.issues, "the read")
+      parsed.push(found)
+    }
+
+    // Detect if the server ignored `orderDirection: "ASC"` and answered newest-first (DESC).
+    if (mode !== "desc") {
+      let sawDecrease = false
+      let checkTime = prevTime
+      for (const found of parsed) {
+        if (checkTime !== undefined && found.pos.t < checkTime) {
+          sawDecrease = true
+          break
+        }
+        checkTime = found.pos.t
+      }
+      if (sawDecrease) {
+        mode = "desc"
+        if (startSkip > 0) {
+          if (pagesRead >= maxPages) {
+            hasMore = true
+            cut = Number.isFinite(oldest) ? oldest : since
+            break
+          }
+          skip = 0
+          startSkip = 0
+          ordered = []
+          changes = []
+          oldest = Number.POSITIVE_INFINITY
+          freshCount = 0
+          prevTime = undefined
+          continue
+        }
+      } else if (parsed.length > 0) {
+        mode = "asc"
+      }
+    }
+
+    // Guard same-day ASC skip bookmarks: if earlier items shifted out (including at exact `since`), step back to overlap.
+    if (mode === "asc" && ordered.length === 0 && skip > 0) {
+      const first = parsed[0]
+      if (first === undefined || first.pos.t >= since) {
+        if (pagesRead >= maxPages || backtracks >= maxBacktracks) {
+          hasMore = true
+          cut = Number.isFinite(oldest) ? oldest : since
+          break
+        }
+        backtracks++
+        skip = pagesRead >= maxPages - 1 ? 0 : Math.max(0, skip - ISSUE_PAGE)
+        startSkip = skip
+        prevTime = undefined
+        continue
+      }
+    }
+
+    const baseOffset = skip
+    for (const [offset, found] of parsed.entries()) {
+      ordered.push({ index: baseOffset + offset, change: found })
+      changes.push(found)
+      oldest = Math.min(oldest, found.pos.t)
+      prevTime = found.pos.t
+      if (isFreshCountable(found)) freshCount++
+    }
+
+    if (answer.incomplete === true) throw unreadable(TOOLS.issues, "the read")
+    if (answer.skip === undefined) {
+      hasMore = false
+      break
+    }
+    if (mode === "desc") {
+      if (oldest < since) {
+        hasMore = false
+        break
+      }
+      if (pagesRead >= maxPages) {
+        cut = oldest
+        break
+      }
+    } else if (freshCount >= targetCount + 1) {
+      hasMore = true
+      break
+    }
+    if (pagesRead >= maxPages) {
+      hasMore = true
+      if (freshCount === 0) cut = oldest
+      break
+    }
+    skip = answer.skip
+  }
+
+  return {
+    changes,
+    hasMore,
+    ...(cut === undefined ? {} : { cut }),
+    ...(mode === "asc" ? { queryDay, ordered } : {}),
+  }
 }
 
 /** Every notification after `since`, oldest first; Linear lists them newest first. */
 function readNotifications(read: ToolRead, account: string, since: number, call: ToolCall): Promise<FeedRead> {
   return walk(
     TOOLS.notifications,
-    NOTIFICATION_PAGES,
+    NOTIFICATION_FEED_MAX_PAGES,
     since,
     async (skip) =>
       listOf(
@@ -686,25 +1205,201 @@ function readNotifications(read: ToolRead, account: string, since: number, call:
   )
 }
 
-/** The changes this call may list: after the cursor, or late arrivals in the lookback the cursor has not seen, minus a cut. */
-function fresh(changes: readonly Change[], from: Position, line: number, seen: ReadonlySet<string>, cut: number | undefined, floor: number): Change[] {
+/** The changes this call may list: after the cursor, or late arrivals in the lookback not seen or covered by overflow. */
+function fresh(changes: readonly Change[], from: Position, line: number, seen: ReadonlySet<string>, overflow: Position | undefined, floor: number): Change[] {
   return changes.filter((change) => {
     if (change.pos.t < floor) return false
-    if (cut !== undefined && change.pos.t <= cut) return false
     if (after(change.pos, from)) return true
     if (change.pos.t < line) return false
-    return !seen.has(seenHash(change.event.external_id))
+    if (seen.has(seenHash(change.event.external_id))) return false
+    if (overflow !== undefined && !after(change.pos, overflow)) return false
+    return true
   })
 }
 
-/** The hashes a cursor keeps for a feed: what it accounted for in the lookback, newest first, at most `SEEN_MAX`. */
-function seenFor(changes: readonly Change[], at: Position): string {
-  return changes
+interface SeenEntry {
+  readonly pos: Position
+  readonly hash: string
+}
+
+/** Unique lookback items accounted for up to `at`, sorted newest first, deduplicated by external id. */
+function seenEntriesFor(changes: readonly Change[], at: Position): SeenEntry[] {
+  const unique = new Map<string, SeenEntry>()
+  const sorted = changes
     .filter((change) => change.pos.t >= at.t - LOOKBACK_MS && !after(change.pos, at))
     .sort((left, right) => byPosition(right.pos, left.pos))
-    .slice(0, SEEN_MAX)
-    .map((change) => seenHash(change.event.external_id))
-    .join("")
+  for (const change of sorted) {
+    if (!unique.has(change.event.external_id)) {
+      unique.set(change.event.external_id, { pos: change.pos, hash: seenHash(change.event.external_id) })
+    }
+  }
+  return [...unique.values()]
+}
+
+/** Same-UTC-day skip bookmark for the next ASC `ListIssues` call, stepping back 1 item to guarantee lookback overlap. */
+function bookmarkFor(read: FeedRead, at: Position, floor: number): SkipBookmark | undefined {
+  if (read.queryDay === undefined || read.ordered === undefined || read.ordered.length === 0) return undefined
+  const nextLine = Math.max(at.t - LOOKBACK_MS, floor)
+  const nextDay = dayNumberOf(Math.max(0, nextLine - 1))
+  if (nextDay !== read.queryDay) return undefined
+  const hit = read.ordered.find((entry) => entry.change.pos.t >= nextLine)
+  const last = read.ordered[read.ordered.length - 1]
+  const index = hit !== undefined ? hit.index : (last?.index ?? 0)
+  const nextSkip = Math.max(0, index - 1)
+  return nextSkip > 0 ? { day: nextDay, skip: nextSkip } : undefined
+}
+
+const maxOverflow = (current: Position | undefined, candidate: Position | undefined): Position | undefined => {
+  if (candidate === undefined) return current
+  if (current === undefined) return candidate
+  return after(candidate, current) ? candidate : current
+}
+
+/**
+ * Encode the bound cursor while fitting dynamically inside `MAX_CURSOR_LENGTH`.
+ * If a burst produces more lookback items than fit in the cursor, the oldest hashes are evicted and an exact
+ * `overflow` position boundary is recorded so already-consumed burst items never loop as duplicates.
+ */
+function encodeCursorWithBudget(
+  binding: { readonly plugin: string; readonly source: string; readonly account: string },
+  input: {
+    readonly floor: number
+    readonly ownerBinding: string
+    readonly issues: Position
+    readonly created: Position
+    readonly notifications: Position
+    readonly issuesSkip?: SkipBookmark
+    readonly createdSkip?: SkipBookmark
+    readonly issuesFrozen?: { readonly seenText: string; readonly overflow?: Position }
+    readonly createdFrozen?: { readonly seenText: string; readonly overflow?: Position }
+    readonly notificationsFrozen?: { readonly seenText: string; readonly overflow?: Position }
+    readonly issuesEntries: readonly SeenEntry[]
+    readonly createdEntries: readonly SeenEntry[]
+    readonly notificationsEntries: readonly SeenEntry[]
+    readonly prevIssuesOverflow?: Position
+    readonly prevCreatedOverflow?: Position
+    readonly prevNotificationsOverflow?: Position
+  },
+): string {
+  const initBucket = (entries: readonly SeenEntry[], prevOverflow: Position | undefined, at: Position) => {
+    const kept = entries.slice(0, SEEN_MAX)
+    const dropped = entries.length > SEEN_MAX ? entries[SEEN_MAX] : undefined
+    const activePrev = prevOverflow !== undefined && prevOverflow.t >= at.t - LOOKBACK_MS && !after(prevOverflow, at) ? prevOverflow : undefined
+    return { kept, overflow: maxOverflow(activePrev, dropped?.pos) }
+  }
+  const issues = input.issuesFrozen === undefined ? initBucket(input.issuesEntries, input.prevIssuesOverflow, input.issues) : undefined
+  const created = input.createdFrozen === undefined ? initBucket(input.createdEntries, input.prevCreatedOverflow, input.created) : undefined
+  const notifications = input.notificationsFrozen === undefined ? initBucket(input.notificationsEntries, input.prevNotificationsOverflow, input.notifications) : undefined
+  const issuesFrozen = input.issuesFrozen === undefined ? undefined : { seenText: input.issuesFrozen.seenText, overflow: input.issuesFrozen.overflow }
+  const createdFrozen = input.createdFrozen === undefined ? undefined : { seenText: input.createdFrozen.seenText, overflow: input.createdFrozen.overflow }
+  const notificationsFrozen = input.notificationsFrozen === undefined ? undefined : { seenText: input.notificationsFrozen.seenText, overflow: input.notificationsFrozen.overflow }
+  let issuesPos = input.issues
+  let createdPos = input.created
+  let notificationsPos = input.notifications
+  let issuesSkip = input.issuesSkip
+  let createdSkip = input.createdSkip
+
+  const buildState = () => {
+    const issuesSeenText = issuesFrozen?.seenText ?? issues?.kept.map((entry) => entry.hash).join("") ?? ""
+    const createdSeenText = createdFrozen?.seenText ?? created?.kept.map((entry) => entry.hash).join("") ?? ""
+    const notificationsSeenText = notificationsFrozen?.seenText ?? notifications?.kept.map((entry) => entry.hash).join("") ?? ""
+    const issuesOverflow = issuesFrozen !== undefined ? issuesFrozen.overflow : issues?.overflow
+    const createdOverflow = createdFrozen !== undefined ? createdFrozen.overflow : created?.overflow
+    const notificationsOverflow = notificationsFrozen !== undefined ? notificationsFrozen.overflow : notifications?.overflow
+    return {
+      i: [issuesPos.t, issuesPos.k],
+      n: [notificationsPos.t, notificationsPos.k],
+      ...(createdPos.t > input.floor || createdPos.k !== "" ? { c: [createdPos.t, createdPos.k] } : {}),
+      si: issuesSeenText,
+      sn: notificationsSeenText,
+      ...(createdSeenText === "" ? {} : { sc: createdSeenText }),
+      ...(issuesOverflow === undefined ? {} : { oi: [issuesOverflow.t, issuesOverflow.k] }),
+      ...(createdOverflow === undefined ? {} : { oc: [createdOverflow.t, createdOverflow.k] }),
+      ...(notificationsOverflow === undefined ? {} : { on: [notificationsOverflow.t, notificationsOverflow.k] }),
+      ...(issuesSkip === undefined ? {} : { is: [issuesSkip.day, issuesSkip.skip] }),
+      ...(createdSkip === undefined ? {} : { cs: [createdSkip.day, createdSkip.skip] }),
+      f: input.floor,
+      o: input.ownerBinding,
+    }
+  }
+
+  const encodedLen = (state: Record<string, unknown>): number =>
+    Buffer.from(JSON.stringify({ v: 2, s: binding.source, b: "0".repeat(16), ...state }), "utf8").toString("base64url").length
+
+  const mutableBuckets = [issues, created, notifications].filter(
+    (bucket): bucket is { kept: SeenEntry[]; overflow: Position | undefined } => bucket !== undefined,
+  )
+  const frozenBuckets = [issuesFrozen, createdFrozen, notificationsFrozen].filter(
+    (bucket): bucket is { seenText: string; overflow: Position | undefined } => bucket !== undefined,
+  )
+
+  for (;;) {
+    const state = buildState()
+    const currentLen = encodedLen(state)
+    if (currentLen <= MAX_CURSOR_LENGTH) return encodeBoundCursor(binding, state)
+
+    // 1. Pop oldest hashes from mutable buckets when doing so does not expand the cursor via a new overflow entry.
+    const shrinkable = mutableBuckets
+      .filter((bucket) => bucket.kept.length > 0 && (bucket.kept.length > 1 || bucket.overflow !== undefined))
+      .sort((left, right) => right.kept.length - left.kept.length)[0]
+    if (shrinkable !== undefined) {
+      const popped = shrinkable.kept.pop()
+      if (popped !== undefined) shrinkable.overflow = maxOverflow(shrinkable.overflow, popped.pos)
+      continue
+    }
+
+    // 2. Drop non-critical same-day skip bookmarks (O(N) hint only; falls back cleanly to date-window re-scan).
+    if (createdSkip !== undefined) {
+      createdSkip = undefined
+      continue
+    }
+    if (issuesSkip !== undefined) {
+      issuesSkip = undefined
+      continue
+    }
+
+    // 3. Pop any remaining single mutable hash, keeping an overflow entry only if it does not grow the cursor.
+    const lastMutable = mutableBuckets.filter((bucket) => bucket.kept.length > 0).sort((left, right) => right.kept.length - left.kept.length)[0]
+    if (lastMutable !== undefined) {
+      const popped = lastMutable.kept.pop()
+      if (popped !== undefined) {
+        const prev = lastMutable.overflow
+        lastMutable.overflow = maxOverflow(prev, popped.pos)
+        if (encodedLen(buildState()) >= currentLen) lastMutable.overflow = prev
+      }
+      continue
+    }
+
+    // 4. Trim oldest 6-char hashes from the longest frozen bucket before giving up overflow or position keys.
+    const longestFrozen = frozenBuckets.filter((bucket) => bucket.seenText.length >= 6).sort((left, right) => right.seenText.length - left.seenText.length)[0]
+    if (longestFrozen !== undefined) {
+      longestFrozen.seenText = longestFrozen.seenText.slice(0, -6)
+      continue
+    }
+
+    // 5. Drop optional overflow watermarks if keys alone still push the cursor over 1024 bytes.
+    const overflowHolder = [notifications, created, issues, notificationsFrozen, createdFrozen, issuesFrozen].find((bucket) => bucket?.overflow !== undefined)
+    if (overflowHolder !== undefined) {
+      overflowHolder.overflow = undefined
+      continue
+    }
+
+    // 6. Pathological fallback for oversized external_id keys (>200 chars each): shorten longest key in place.
+    const candidates: ["i" | "c" | "n", Position][] = [
+      ["i", issuesPos],
+      ["c", createdPos],
+      ["n", notificationsPos],
+    ]
+    const longest = candidates.sort((left, right) => right[1].k.length - left[1].k.length)[0]
+    if (longest !== undefined && longest[1].k.length > 16) {
+      const shortened: Position = { t: longest[1].t, k: longest[1].k.slice(0, Math.max(16, longest[1].k.length - 64)) }
+      if (longest[0] === "i") issuesPos = shortened
+      else if (longest[0] === "c") createdPos = shortened
+      else notificationsPos = shortened
+      continue
+    }
+    return encodeBoundCursor(binding, state)
+  }
 }
 
 /** The workspaces and users answer as `{ workspace: … }` / `{ user: … }`, or directly. */
@@ -768,7 +1463,7 @@ async function accountDetails(read: ToolRead, account: string, call: ToolCall): 
 }
 
 /** The owner answer and the workspace observation used only to bind cursors and describe the account. */
-async function resolveIdentity(read: ToolRead, account: string, call: ToolCall): Promise<{ readonly owner: Owner; readonly workspaceId?: string }> {
+async function resolveIdentity(read: ToolRead, account: string, call: ToolCall): Promise<{ readonly owner: Owner; readonly userId: string; readonly workspaceId?: string }> {
   const details = await accountDetails(read, account, call)
   const base = details.name ?? details.userId
   const label = details.display === undefined ? base : `${base} (${details.display})`
@@ -778,6 +1473,7 @@ async function resolveIdentity(read: ToolRead, account: string, call: ToolCall):
       label: clamp(label, 200),
       ...(details.orgs === undefined ? {} : { orgs: details.orgs }),
     },
+    userId: details.userId,
     ...(details.workspaceId === undefined ? {} : { workspaceId: details.workspaceId }),
   }
 }
@@ -1089,6 +1785,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
     },
 
     async page({ account, request, now, call }) {
+      const server = accountName(options.plugin, account)
       const identityNow = await resolveIdentity(options.read, account, call)
       const ownerBinding = cursorOwnerBinding(options.plugin, identityNow, call.principal)
       const from = request.cursor === undefined ? undefined : stateOf(options.plugin, request.cursor, account, ownerBinding)
@@ -1096,38 +1793,123 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       // The window is part of the cursor: a page after a `since` read never reads behind that `since`.
       const floor = from?.floor ?? since
       const fromIssues = from?.issues ?? { t: floor, k: "" }
+      const fromCreated = from?.created ?? { t: floor, k: "" }
       const fromNotifications = from?.notifications ?? { t: floor, k: "" }
       const lineIssues = Math.max(fromIssues.t - LOOKBACK_MS, floor)
+      const lineCreated = Math.max(fromCreated.t - LOOKBACK_MS, floor)
       const lineNotifications = Math.max(fromNotifications.t - LOOKBACK_MS, floor)
-      // One feed failing does not cancel the other: the page lists what it could read, names the feed it could not,
-      // and keeps that feed's position in the cursor, so the next read asks for it again.
-      const failed: FailedEvent[] = []
-      const failedFeeds = new Set<"issues" | "notifications">()
-      const settle = (feed: "issues" | "notifications", result: PromiseSettledResult<FeedRead>): FeedRead => {
-        if (result.status === "fulfilled") return result.value
-        if (!(result.reason instanceof SourceError)) throw result.reason
-        failedFeeds.add(feed)
-        failed.push({ external_id: `feed:${feed}`, code: result.reason.code })
-        return { changes: [] }
-      }
-      const [issuesSettled, notificationsSettled] = await Promise.all([
-        readIssues(options.read, account, lineIssues, call).then(
+      const issuesSeen = from?.issuesSeen ?? new Set<string>()
+      const createdSeen = from?.createdSeen ?? new Set<string>()
+      const notificationsSeen = from?.notificationsSeen ?? new Set<string>()
+
+      const catchResult = (promise: Promise<FeedRead>): Promise<PromiseSettledResult<FeedRead>> =>
+        promise.then(
           (value): PromiseSettledResult<FeedRead> => ({ status: "fulfilled", value }),
           (reason: unknown): PromiseSettledResult<FeedRead> => ({ status: "rejected", reason }),
+        )
+      const [issuesSettled, createdSettled, notificationsSettled] = await Promise.all([
+        catchResult(
+          readIssues({
+            read: options.read,
+            account,
+            feed: "issues",
+            since: lineIssues,
+            floor,
+            from: fromIssues,
+            seen: issuesSeen,
+            overflow: from?.issuesOverflow,
+            savedSkip: from?.issuesSkip,
+            targetCount: request.limit,
+            currentUserId: identityNow.userId,
+            call,
+          }),
         ),
-        readNotifications(options.read, account, lineNotifications, call).then(
-          (value): PromiseSettledResult<FeedRead> => ({ status: "fulfilled", value }),
-          (reason: unknown): PromiseSettledResult<FeedRead> => ({ status: "rejected", reason }),
+        catchResult(
+          readIssues({
+            read: options.read,
+            account,
+            feed: "created",
+            since: lineCreated,
+            floor,
+            from: fromCreated,
+            seen: createdSeen,
+            overflow: from?.createdOverflow,
+            savedSkip: from?.createdSkip,
+            targetCount: request.limit,
+            currentUserId: identityNow.userId,
+            call,
+          }),
         ),
+        catchResult(readNotifications(options.read, account, lineNotifications, call)),
       ])
-      if (issuesSettled.status === "rejected" && notificationsSettled.status === "rejected") throw issuesSettled.reason
-      const issuesRead = settle("issues", issuesSettled)
-      const notificationsRead = settle("notifications", notificationsSettled)
-      const cut = [issuesRead.cut, notificationsRead.cut].filter((value): value is number => value !== undefined)
-      const edge = cut.length === 0 ? undefined : Math.min(...cut)
+
+      const errorFor = (tool: string, reason: unknown): SourceError => classifyToolError(tool, server, reason, now)
+      const failed: FailedEvent[] = []
+      const failedFeeds = new Set<"issues" | "created" | "notifications">()
+      const issuesError = issuesSettled.status === "rejected" ? errorFor(TOOLS.issues, issuesSettled.reason) : undefined
+      const createdError = createdSettled.status === "rejected" ? errorFor(TOOLS.issues, createdSettled.reason) : undefined
+      const notificationsError = notificationsSettled.status === "rejected" ? errorFor(TOOLS.notifications, notificationsSettled.reason) : undefined
+      const toFailedEvent = (external_id: string, error: SourceError): FailedEvent => ({
+        external_id,
+        code: error.code,
+        ...(error.retryAfterSec === undefined ? {} : { retryAfterSec: error.retryAfterSec }),
+      })
+
+      if (issuesError !== undefined && createdError !== undefined && notificationsError !== undefined) {
+        const errors = [issuesError, createdError, notificationsError]
+        const auth = errors.find((error) => error.code === "NEEDS_SIGN_IN")
+        const rateLimited = errors
+          .filter((error) => error.code === "RATE_LIMITED")
+          .sort((left, right) => (right.retryAfterSec ?? -1) - (left.retryAfterSec ?? -1))[0]
+        throw auth ?? rateLimited ?? issuesError
+      }
+
+      if (issuesError !== undefined) failedFeeds.add("issues")
+      if (createdError !== undefined) failedFeeds.add("created")
+      if (notificationsError !== undefined) failedFeeds.add("notifications")
+
+      if (issuesError !== undefined && createdError !== undefined && issuesError.code === createdError.code) {
+        const retryAfterSec = Math.max(issuesError.retryAfterSec ?? -1, createdError.retryAfterSec ?? -1)
+        failed.push({
+          external_id: "feed:issues",
+          code: issuesError.code,
+          ...(retryAfterSec < 0 ? {} : { retryAfterSec }),
+        })
+      } else {
+        if (issuesError !== undefined) failed.push(toFailedEvent("feed:issues", issuesError))
+        if (createdError !== undefined) failed.push(toFailedEvent("feed:created", createdError))
+      }
+      if (notificationsError !== undefined) failed.push(toFailedEvent("feed:notifications", notificationsError))
+
+      const issuesRead: FeedRead = issuesSettled.status === "fulfilled" ? issuesSettled.value : { changes: [] }
+      const createdRead: FeedRead = createdSettled.status === "fulfilled" ? createdSettled.value : { changes: [] }
+      const notificationsRead: FeedRead = notificationsSettled.status === "fulfilled" ? notificationsSettled.value : { changes: [] }
+      const hasGap = issuesRead.cut !== undefined || createdRead.cut !== undefined || notificationsRead.cut !== undefined
+
+      const issuesFresh = fresh(issuesRead.changes, fromIssues, lineIssues, issuesSeen, from?.issuesOverflow, floor)
+      const createdFreshRaw = fresh(createdRead.changes, fromCreated, lineCreated, createdSeen, from?.createdOverflow, floor)
+      // On recovery after a transient `feed:created` failure, skip issues already accounted for by `feed:issues`.
+      const issuesFreshIds = new Set(issuesFresh.map((change) => change.event.external_id))
+      const issuesKnownIds = new Set(issuesRead.changes.map((change) => change.event.external_id))
+      const selfActorId = `linear:${identityNow.userId}`
+      const isAssignedToSelf = (change: Change): boolean => change.event.actors.some((actor) => actor.role === "assignee" && actor.id === selfActorId)
+      const canDeduplicateCreated = !failedFeeds.has("issues") && !failedFeeds.has("created") && issuesRead.cut === undefined
+      const createdFresh: Change[] = []
+      const createdSuppressed: Change[] = []
+      for (const change of createdFreshRaw) {
+        const id = change.event.external_id
+        const coveredByIssues =
+          canDeduplicateCreated && !issuesFreshIds.has(id) && (issuesKnownIds.has(id) || (change.pos.t < lineIssues && isAssignedToSelf(change)))
+        if (coveredByIssues) {
+          createdSuppressed.push(change)
+        } else {
+          createdFresh.push(change)
+        }
+      }
       const changes = [
-        ...fresh(issuesRead.changes, fromIssues, lineIssues, from?.issuesSeen ?? new Set(), edge, floor),
-        ...fresh(notificationsRead.changes, fromNotifications, lineNotifications, from?.notificationsSeen ?? new Set(), edge, floor),
+        ...issuesFresh,
+        ...createdFresh,
+        ...fresh(notificationsRead.changes, fromNotifications, lineNotifications, notificationsSeen, from?.notificationsOverflow, floor),
       ]
       const unique = new Map<string, Change>()
       for (const change of changes) if (!unique.has(change.event.external_id)) unique.set(change.event.external_id, change)
@@ -1138,43 +1920,69 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       const kept: Change[] = []
       const consumed: Change[] = []
       let keptCount = 0
-      let more = false
+      let moreFromMerge = false
+      let firstUncutPos: Position | undefined
       for (const change of merged) {
         if (refusedIds.has(change.event.external_id)) {
           consumed.push(change)
           continue
         }
         if (keptCount >= fits) {
-          more = true
+          moreFromMerge = true
+          firstUncutPos = change.pos
           break
         }
         kept.push(change)
         consumed.push(change)
         keptCount++
       }
-      const lastOf = (feed: Change["feed"], fallback: Position): Position => {
-        const held = consumed.filter((change) => change.feed === feed)
-        return held.reduce((ahead, change) => (after(change.pos, ahead) ? change.pos : ahead), fallback)
+      const more = moreFromMerge || issuesRead.hasMore === true || createdRead.hasMore === true || notificationsRead.hasMore === true
+      const consumedIds = new Set(consumed.map((change) => change.event.external_id))
+      // Suppressed `created` items are already accounted for by `feed:issues`; advance `createdAt` past them
+      // (without adding them to `consumedIds`) so recovery pages cannot loop empty or later re-emit duplicates.
+      const createdAccountedIds = new Set(consumedIds)
+      for (const change of createdSuppressed) {
+        if (firstUncutPos === undefined || byPosition(change.pos, firstUncutPos) < 0) {
+          createdAccountedIds.add(change.event.external_id)
+        }
       }
-      const issuesAt = lastOf("issues", fromIssues)
-      const notificationsAt = lastOf("notifications", fromNotifications)
-      // The hashes cover everything read up to each feed's new position: listed now, refused, or already accounted.
-      const accounted = (changes: readonly Change[], at: Position) => changes.filter((change) => !after(change.pos, at))
-      const issuesSeenText = failedFeeds.has("issues")
-        ? (from?.issuesSeenText ?? "")
-        : seenFor(accounted(issuesRead.changes, issuesAt), issuesAt)
-      const notificationsSeenText = failedFeeds.has("notifications")
-        ? (from?.notificationsSeenText ?? "")
-        : seenFor(accounted(notificationsRead.changes, notificationsAt), notificationsAt)
-      const cursor = encodeBoundCursor(bindingOf(options.plugin, account), {
-        i: [issuesAt.t, issuesAt.k],
-        n: [notificationsAt.t, notificationsAt.k],
-        si: issuesSeenText,
-        sn: notificationsSeenText,
-        f: floor,
-        o: ownerBinding,
+      const lastOf = (feedChanges: readonly Change[], ids: ReadonlySet<string>, fallback: Position): Position => {
+        let ahead = fallback
+        for (const change of feedChanges) if (ids.has(change.event.external_id) && after(change.pos, ahead)) ahead = change.pos
+        return ahead
+      }
+      const issuesAt = failedFeeds.has("issues") ? fromIssues : lastOf(issuesRead.changes, consumedIds, fromIssues)
+      const createdAt = failedFeeds.has("created") ? fromCreated : lastOf(createdRead.changes, createdAccountedIds, fromCreated)
+      const notificationsAt = failedFeeds.has("notifications") ? fromNotifications : lastOf(notificationsRead.changes, consumedIds, fromNotifications)
+      const accounted = (feedChanges: readonly Change[], at: Position) => feedChanges.filter((change) => !after(change.pos, at))
+      const issuesSkip = failedFeeds.has("issues") ? from?.issuesSkip : bookmarkFor(issuesRead, issuesAt, floor)
+      const createdSkip = failedFeeds.has("created") ? from?.createdSkip : bookmarkFor(createdRead, createdAt, floor)
+
+      const cursor = encodeCursorWithBudget(bindingOf(options.plugin, account), {
+        floor,
+        ownerBinding,
+        issues: issuesAt,
+        created: createdAt,
+        notifications: notificationsAt,
+        ...(issuesSkip === undefined ? {} : { issuesSkip }),
+        ...(createdSkip === undefined ? {} : { createdSkip }),
+        ...(failedFeeds.has("issues")
+          ? { issuesFrozen: { seenText: from?.issuesSeenText ?? "", ...(from?.issuesOverflow === undefined ? {} : { overflow: from.issuesOverflow }) } }
+          : {}),
+        ...(failedFeeds.has("created")
+          ? { createdFrozen: { seenText: from?.createdSeenText ?? "", ...(from?.createdOverflow === undefined ? {} : { overflow: from.createdOverflow }) } }
+          : {}),
+        ...(failedFeeds.has("notifications")
+          ? { notificationsFrozen: { seenText: from?.notificationsSeenText ?? "", ...(from?.notificationsOverflow === undefined ? {} : { overflow: from.notificationsOverflow }) } }
+          : {}),
+        issuesEntries: failedFeeds.has("issues") ? [] : seenEntriesFor(accounted(issuesRead.changes, issuesAt), issuesAt),
+        createdEntries: failedFeeds.has("created") ? [] : seenEntriesFor(accounted(createdRead.changes, createdAt), createdAt),
+        notificationsEntries: failedFeeds.has("notifications") ? [] : seenEntriesFor(accounted(notificationsRead.changes, notificationsAt), notificationsAt),
+        ...(from?.issuesOverflow === undefined ? {} : { prevIssuesOverflow: from.issuesOverflow }),
+        ...(from?.createdOverflow === undefined ? {} : { prevCreatedOverflow: from.createdOverflow }),
+        ...(from?.notificationsOverflow === undefined ? {} : { prevNotificationsOverflow: from.notificationsOverflow }),
       })
-      const refused = screened.refused.filter((entry) => consumed.some((change) => change.event.external_id === entry.external_id))
+      const refused = screened.refused.filter((entry) => consumedIds.has(entry.external_id))
       return eventsListResult(
         { source: SOURCE, account, owner: identityNow.owner },
         kept.map((change) => change.event),
@@ -1183,7 +1991,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
         {
           ...(refused.length === 0 ? {} : { refused }),
           ...(failed.length === 0 ? {} : { failed }),
-          ...(edge === undefined ? {} : { gap: { reason: request.cursor === undefined ? "window-truncated" : "expired", since: new Date(edge + 1).toISOString() } }),
+          ...(hasGap ? { gap: { reason: request.cursor === undefined ? "window-truncated" : "expired", since: new Date(floor).toISOString() } } : {}),
           plugin: options.package,
           asOf: new Date(now).toISOString(),
         },

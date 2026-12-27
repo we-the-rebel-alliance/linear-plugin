@@ -23,7 +23,7 @@ function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
 test("status names the plugin, its host, both accounts and the access rules' agents", async () => {
   const answer = (await run(runtime, "status", {})) as Record<string, unknown>
   assert.equal(answer["name"], "linear")
-  assert.equal(answer["version"], "0.0.0-beta.3")
+  assert.equal(answer["version"], "0.0.0-beta.4")
   assert.equal(answer["state"], "ready")
   assert.equal(answer["nextStep"], null)
   assert.deepEqual(answer["host"], {

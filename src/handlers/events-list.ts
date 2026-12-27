@@ -13,7 +13,7 @@ import type { HandlerRuntime } from "./index.ts"
 export function eventsListHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description:
-      "List Linear activity for one account alias: assigned-issue changes and notifications, oldest first. Inputs: optional account, source (linear), cursor, since and limit; pass the returned cursor for the next page. Linear only (not Jira/GitHub/Notion).",
+      "List Linear activity for one account alias: assigned and created issue changes and notifications, oldest first. Inputs: optional account, source (linear), cursor, since and limit; pass the returned cursor for the next page. Linear only (not Jira/GitHub/Notion).",
     input: EVENTS_LIST_INPUT_SCHEMA,
     output: PAGE_SCHEMA,
     async run(input, call) {
