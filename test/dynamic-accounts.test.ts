@@ -181,7 +181,7 @@ test("dynamic accounts_add and accounts_remove update live profiles, servers and
   assert.equal(fake.removed.includes("linear-work"), false)
 })
 
-test("accounts_add validates profile.oauth before persisting and applies valid profile.oauth DCR-only", async () => {
+test("accounts_add validates profile.oauth before persisting and forwards valid profile.oauth clientId and redirectUri", async () => {
   const fake = fakeDynamicContext()
   const accounts = await createLinearAccounts(fake.context, manifest, {
     accounts: { work: {} },
@@ -229,8 +229,12 @@ test("accounts_add validates profile.oauth before persisting and applies valid p
   )) as Record<string, unknown>
   const dynamicAlias = added["alias"] as string
   const dynServer = fake.servers.get(`linear-${dynamicAlias}`) as { oauth: Record<string, unknown> }
-  assert.deepEqual(dynServer.oauth, { scope: "read write", redirect_uri: "https://dyn.example.test/connected" })
-  assert.equal("client_id" in dynServer.oauth, false)
+  assert.deepEqual(dynServer.oauth, {
+    scope: "read write",
+    client_id: "https://dyn.example.test/oauth/client.json",
+    redirect_uri: "https://dyn.example.test/connected",
+  })
+  assert.equal("client_secret" in dynServer.oauth, false)
   // Static account keeps the top-level OAuth setting.
   const workServer = fake.servers.get("linear-work") as { oauth: Record<string, unknown> }
   assert.deepEqual(workServer.oauth, { scope: "read write", redirect_uri: "https://top.example.test/connected" })

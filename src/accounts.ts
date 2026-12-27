@@ -57,9 +57,9 @@ export interface LinearAccounts {
  * `oauth` is an OAuth config, never `true`: the host decodes this with `Mcp.RemoteConfig`, whose `oauth` is
  * `OAuthConfig | false | undefined`, so `oauth: true` is refused and the server never reaches `mcp.list`.
  *
- * Linear uses dynamic client registration (DCR), so `client_id` and `client_secret` are always omitted. Only
- * `redirect_uri` (via `openCodeOAuthConfig({ redirectUri })`) and optional legacy `callback_port` are forwarded beside
- * `scope`.
+ * Linear uses OAuth with `scope`. When configured, `redirect_uri` and optional `client_id` are forwarded via
+ * `openCodeOAuthConfig(checked.value)`, and optional legacy `callback_port` is preserved beside `scope`.
+ * `client_secret` is always omitted.
  */
 export function serverConfig(oauth?: LinearOAuthSettings): RemoteConfig {
   return {

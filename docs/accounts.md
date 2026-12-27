@@ -40,13 +40,13 @@ accounts running.
 
 ## OAuth client options
 
-Linear registers OAuth clients dynamically (DCR). When `options.oauth` (or `accounts.<alias>.oauth`) sets `redirectUri`,
-only `redirectUri` is forwarded to OpenCode via `openCodeOAuthConfig({ redirectUri })`. An optional `clientId` field is
-accepted for host compatibility and ignored so `client_id` is never sent.
+When `options.oauth` (or `accounts.<alias>.oauth`) is configured, the validated value is forwarded to OpenCode via
+`openCodeOAuthConfig(checked.value)` so both `redirect_uri` and optional `client_id` are sent when provided.
 
 ```json
 {
   "oauth": {
+    "clientId": "https://app.example.test/oauth/client.json",
     "redirectUri": "https://app.example.test/connected"
   }
 }
@@ -54,6 +54,8 @@ accepted for host compatibility and ignored so `client_id` is never sent.
 
 - `redirectUri` must use `https://` with no explicit port, user name, password, query string or fragment (legacy loopback
   `http://localhost`, `http://127.0.0.1` and `http://[::1]` URLs remain supported).
+- `clientId` (optional) must be an `https://` Client ID Metadata Document URL with no user name, password, query string or
+  fragment. When omitted, only `redirect_uri` is forwarded.
 - `callbackPort` (1 to 65535) remains supported for existing proxy-forwarded OpenCode installs and is preserved as
   `callback_port` without passing it to `openCodeOAuthConfig`.
 - `LINEAR_OAUTH_REDIRECT_URI` and `LINEAR_OAUTH_CALLBACK_PORT` remain supported as fallbacks when no `oauth` option is
@@ -61,6 +63,7 @@ accepted for host compatibility and ignored so `client_id` is never sent.
 - Client secrets (`clientSecret`, `client_secret`) are refused and never sent.
 - Precedence is `accounts.<alias>.oauth`, then top-level `options.oauth`, then the legacy environment pair. When none is
   set, OpenCode uses its own discovery and callback behaviour alongside `scope: "read write"`.
+- Anyone who previously signed in through a dynamically registered client must sign in again once when `clientId` is set.
 
 ## Picking an account
 

@@ -1,6 +1,7 @@
 /**
- * OAuth configuration for Linear's MCP servers (dynamic client registration only):
- * - Ignores `options.oauth.clientId` and passes only `{ redirectUri }` to `openCodeOAuthConfig`.
+ * OAuth configuration for Linear's MCP servers:
+ * - Forwards the validated `options.oauth` value via `openCodeOAuthConfig(checked.value)` so both `client_id` and
+ *   `redirect_uri` reach OpenCode when configured, and only `redirect_uri` when `clientId` is omitted.
  * - Preserves backwards compatibility for legacy `callbackPort`, per-alias `accounts.<alias>.oauth` and
  *   `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` environment variables without failing the contract check.
  * - Always rejects and omits `client_secret`.
@@ -70,11 +71,43 @@ test("absent options.oauth and env vars emit scope only (no redirect_uri, client
   assert.equal("client_id" in oauth, false)
 })
 
-test("DCR-only: options.oauth with redirectUri and clientId sets oauth.redirect_uri and omits oauth.client_id", async () => {
+test("options.oauth with redirectUri and clientId forwards both oauth.client_id and oauth.redirect_uri", async () => {
   const options = {
     oauth: {
       redirectUri: REDIRECT_URI,
       clientId: CLIENT_ID,
+    },
+  }
+  const parsed = parseOAuthOptions(options)
+  assert.deepEqual(parsed, { clientId: CLIENT_ID, redirectUri: REDIRECT_URI })
+  const cfg = serverConfig(parsed)
+  assert.deepEqual(cfg, {
+    type: "remote",
+    url: MCP_URL,
+    oauth: {
+      scope: OAUTH_SCOPE,
+      client_id: CLIENT_ID,
+      redirect_uri: REDIRECT_URI,
+    },
+  })
+  const oauthRecord = cfg.oauth as unknown as Record<string, unknown>
+  assert.equal(oauthRecord["client_id"], CLIENT_ID)
+  assert.equal(oauthRecord["redirect_uri"], REDIRECT_URI)
+  assert.equal("client_secret" in oauthRecord, false)
+  assert.equal("callback_port" in oauthRecord, false)
+
+  const { fake, servers } = context()
+  const registration = await registerMcpAccounts(fake, manifest, { ...options, accounts: { work: {}, personal: {} } })
+  assert.deepEqual(registration.problems, [])
+  for (const name of ["linear-work", "linear-personal"]) {
+    assert.deepEqual(servers.get(name), cfg)
+  }
+})
+
+test("options.oauth with redirectUri and without clientId forwards only oauth.redirect_uri", async () => {
+  const options = {
+    oauth: {
+      redirectUri: REDIRECT_URI,
     },
   }
   const parsed = parseOAuthOptions(options)
@@ -95,11 +128,9 @@ test("DCR-only: options.oauth with redirectUri and clientId sets oauth.redirect_
   assert.equal("callback_port" in oauthRecord, false)
 
   const { fake, servers } = context()
-  const registration = await registerMcpAccounts(fake, manifest, { ...options, accounts: { work: {}, personal: {} } })
+  const registration = await registerMcpAccounts(fake, manifest, options)
   assert.deepEqual(registration.problems, [])
-  for (const name of ["linear-work", "linear-personal"]) {
-    assert.deepEqual(servers.get(name), cfg)
-  }
+  assert.deepEqual(servers.get("linear"), cfg)
 })
 
 test("backwards compatibility: oauth with callbackPort only loads cleanly and preserves callback_port", async () => {
@@ -189,6 +220,9 @@ test("client secrets, invalid ports, non-HTTPS non-loopback URLs and explicit HT
     { redirectUri: `${REDIRECT_URI}#frag` },
     { redirectUri: withCredentials("app.example/connected") },
     { redirectUri: REDIRECT_URI, scope: "read" },
+    { redirectUri: REDIRECT_URI, clientId: "" },
+    { redirectUri: REDIRECT_URI, clientId: "http://app.example/oauth/client.json" },
+    { clientId: CLIENT_ID },
   ]
   for (const oauth of invalidCases) {
     assert.throws(() => parseOAuthOptions({ oauth }), /OPTIONS_INVALID/, `expected rejection for ${JSON.stringify(oauth)}`)

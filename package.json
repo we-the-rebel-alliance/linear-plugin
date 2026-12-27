@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/linear-plugin",
-  "version": "0.0.0-beta.6",
+  "version": "0.0.0-beta.7",
   "private": true,
   "description": "Linear for OpenCode: issues, projects, cycles, initiatives and documents through Linear's MCP server",
   "license": "MIT",
@@ -110,14 +110,14 @@
             "properties": {
               "oauth": {
                 "type": "object",
-                "description": "Optional per-alias OAuth redirect and callbackPort settings. clientId is accepted and ignored because Linear registers clients dynamically.",
+                "description": "Optional per-alias OAuth redirect, clientId and callbackPort settings.",
                 "additionalProperties": false,
                 "properties": {
                   "clientId": {
                     "type": "string",
                     "minLength": 1,
                     "format": "uri",
-                    "description": "Optional HTTPS Client ID Metadata Document URL. Accepted for host compatibility and ignored because Linear registers clients dynamically."
+                    "description": "Optional HTTPS Client ID Metadata Document URL. Forwarded as client_id alongside redirectUri when configured."
                   },
                   "redirectUri": {
                     "type": "string",
@@ -139,14 +139,14 @@
         },
         "oauth": {
           "type": "object",
-          "description": "OAuth settings for Linear sign-in: redirectUri (HTTPS URL with no explicit port, or a legacy loopback http URL), optional callbackPort (1 to 65535), and optional clientId (accepted and ignored because Linear uses dynamic client registration). Leave it out and OpenCode uses its own loopback callback or discovery; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill legacy values when absent.",
+          "description": "OAuth settings for Linear sign-in: redirectUri (HTTPS URL with no explicit port, or a legacy loopback http URL), optional callbackPort (1 to 65535), and optional clientId (HTTPS Client ID Metadata Document URL forwarded as client_id alongside redirectUri). Leave it out and OpenCode uses its own loopback callback or discovery; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill legacy values when absent.",
           "additionalProperties": false,
           "properties": {
             "clientId": {
               "type": "string",
               "minLength": 1,
               "format": "uri",
-              "description": "Optional HTTPS Client ID Metadata Document URL (<app>/oauth/client.json). Accepted for host compatibility and ignored because Linear registers clients dynamically."
+              "description": "Optional HTTPS Client ID Metadata Document URL (<app>/oauth/client.json). Forwarded as client_id alongside redirectUri when configured."
             },
             "redirectUri": {
               "type": "string",
@@ -2665,7 +2665,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.4",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.5",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "yaml": "2.9.1"
