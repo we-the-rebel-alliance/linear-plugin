@@ -491,8 +491,8 @@ test("AGENTS.md names every suite the testing page names", () => {
 
 test("every install snippet pins the beta tag this tree is, and no page calls an old tag latest", () => {
   const version = (JSON.parse(read("package.json")) as { readonly version: string }).version
-  assert.equal(version, "0.0.0-beta.4")
-  const expectedTag = "v0.0.0-beta.4"
+  assert.equal(version, "0.0.0-beta.5")
+  const expectedTag = "v0.0.0-beta.5"
   const pages = ["README.md", ...markdownFiles("docs")]
   const hits: string[] = []
   let snippets = 0

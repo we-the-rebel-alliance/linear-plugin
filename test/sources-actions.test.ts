@@ -361,6 +361,29 @@ test("an issue-share commit refuses a stored plan that names more than fifty peo
   assert.equal(committed.output["shared"], 50)
 })
 
+test("card action bindings avoid title overwrite and notification-mark collision on issue events", () => {
+  const comment = manifest.actions.find((entry) => entry.id === "linear.comment")
+  assert.deepEqual(comment?.appliesTo, {
+    sources: ["linear.activity", "linear.issues"],
+    events: [{ kind: "issue", input: { issue: "ids.issueId" }, promptField: "body" }],
+  })
+  const issueUpdate = manifest.actions.find((entry) => entry.id === "linear.issue-update")
+  assert.deepEqual(issueUpdate?.appliesTo, {
+    sources: ["linear.activity", "linear.issues"],
+    events: [{ kind: "issue", input: { issue: "ids.issueId" } }],
+  })
+  assert.equal(issueUpdate?.appliesTo?.events?.[0]?.promptField, undefined)
+  const issueShare = manifest.actions.find((entry) => entry.id === "linear.issue-share")
+  assert.deepEqual(issueShare?.appliesTo, {
+    sources: ["linear.activity", "linear.issues"],
+    events: [{ kind: "issue", input: { issue: "ids.issueId" } }],
+  })
+  const statusUpdate = manifest.actions.find((entry) => entry.id === "linear.status-update")
+  assert.deepEqual(statusUpdate?.appliesTo, { sources: ["linear.projects"] })
+  const mark = manifest.actions.find((entry) => entry.id === "linear.notification-mark")
+  assert.deepEqual(mark?.appliesTo, { sources: ["linear.notifications"] })
+})
+
 test("marking a notification read is local, says it reaches no one and claims no undo action", async () => {
   const mark = manifest.actions.find((entry) => entry.id === "linear.notification-mark")
   assert.equal(mark?.reversible, false)

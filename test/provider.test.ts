@@ -773,11 +773,39 @@ describe("Event ids and manifest bindings", () => {
         if (binding.promptField !== undefined) assert.equal(Object.hasOwn(binding.input, binding.promptField), false)
       }
     }
-    assert.ok(mapped >= 4)
+    assert.equal(mapped, 3)
     const comment = manifest.actions.find((action) => action.id === "linear.comment")
+    assert.deepEqual(comment?.appliesTo?.sources, ["linear.activity", "linear.issues"])
     assert.deepEqual(comment?.appliesTo?.events, [{ kind: "issue", input: { issue: "ids.issueId" }, promptField: "body" }])
+    const issueUpdate = manifest.actions.find((action) => action.id === "linear.issue-update")
+    assert.deepEqual(issueUpdate?.appliesTo?.sources, ["linear.activity", "linear.issues"])
+    assert.deepEqual(issueUpdate?.appliesTo?.events, [{ kind: "issue", input: { issue: "ids.issueId" } }])
+    assert.equal(issueUpdate?.appliesTo?.events?.[0]?.promptField, undefined)
+    const issueShare = manifest.actions.find((action) => action.id === "linear.issue-share")
+    assert.deepEqual(issueShare?.appliesTo?.sources, ["linear.activity", "linear.issues"])
+    assert.deepEqual(issueShare?.appliesTo?.events, [{ kind: "issue", input: { issue: "ids.issueId" } }])
+    const statusUpdate = manifest.actions.find((action) => action.id === "linear.status-update")
+    assert.deepEqual(statusUpdate?.appliesTo?.sources, ["linear.projects"])
+    assert.equal(statusUpdate?.appliesTo?.events, undefined)
     const mark = manifest.actions.find((action) => action.id === "linear.notification-mark")
-    assert.deepEqual(mark?.appliesTo?.events, [{ kind: "issue", input: { notification: "ids.notificationId" } }])
+    assert.deepEqual(mark?.appliesTo?.sources, ["linear.notifications"])
+    assert.equal(mark?.appliesTo?.events, undefined)
+    const revoke = manifest.actions.find((action) => action.id === "linear.revoke")
+    assert.equal(revoke?.appliesTo, undefined)
+    // No action binding matches plain issue events (without ids.notificationId) with a notification id field.
+    const plainIssue = emitted.find((event) => event.ids !== undefined && !Object.hasOwn(event.ids, "notificationId"))
+    assert.ok(plainIssue !== undefined)
+    for (const action of manifest.actions) {
+      for (const binding of action.appliesTo?.events ?? []) {
+        if (binding.kind !== plainIssue.kind) continue
+        for (const source of Object.values(binding.input)) {
+          if (source.startsWith("ids.")) {
+            const key = source.slice("ids.".length)
+            assert.equal(Object.hasOwn(plainIssue.ids ?? {}, key), true, `${action.id} binds ids.${key} on kind "${plainIssue.kind}" missing from plain issue events`)
+          }
+        }
+      }
+    }
   })
 })
 

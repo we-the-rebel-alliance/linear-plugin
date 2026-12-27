@@ -26,10 +26,22 @@ preview is effect-free. A completed plan replays its stored answer without repea
 failed or timed out is spent as `PLAN_USED` rather than automatically retried, and the uncertain outcome is reported
 instead of turned into a false success.
 
-A commit emits `changed` once for each source the action's `appliesTo` declares: a comment and an issue update reach
-`linear.activity` and `linear.issues`; a project update reaches `linear.projects`; a notification mark reaches
-`linear.notifications` and `linear.activity`. An issue create, a document save and an issue share declare no source, so
-they emit none.
+A commit emits `changed` once for each source the action's `appliesTo` declares: a comment, an issue update and an issue
+share reach `linear.activity` and `linear.issues`; a project update reaches `linear.projects`; a notification mark
+reaches `linear.notifications`. An issue create and a document save declare no source, so they emit none.
+
+### Where each action fits
+
+| Action | Sources | Events | Words field or reason |
+| --- | --- | --- | --- |
+| `linear.revoke` | none | none | It resets a local account sign-in rather than acting on a Linear event. |
+| `linear.comment` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | `body` |
+| `linear.issue-create` | none | none | It creates a new issue rather than acting on an existing event. |
+| `linear.issue-update` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: free-form text must not overwrite an issue title. |
+| `linear.status-update` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no project events. |
+| `linear.document-save` | none | none | It saves a document and the plugin emits no document events. |
+| `linear.notification-mark` | `linear.notifications` | none | Inbox notification events share `kind: "issue"` with issue events that carry no `ids.notificationId`. |
+| `linear.issue-share` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: the action takes only an issue identifier and recipient user UUIDs. |
 
 ## Linear's own tools
 
