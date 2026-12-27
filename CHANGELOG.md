@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.0-beta.3 (2026-12-27)
+
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.3, commit `adf52f959f68bab604d8a28c457f7d60a1517986`.
+- Moves the reusable release workflow pin to `676c58ee37ae4d3661ffca68150f37bfe84adabc`.
+- Adds tests for `plan_issue_update` and `commit_issue_update`; label editing is not supported by `linear.issue-update`.
+
 ## 0.0.0-beta.2 (2026-12-27)
 
 - Sign-in instructions name `/mcps` and `opencode mcp auth`.

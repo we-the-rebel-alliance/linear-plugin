@@ -414,6 +414,70 @@ test("the status-update write resolves a project identifier and calls the live C
   assert.equal(committed.output["url"], "https://linear.app/acme/project/P-APO-1/update/1")
 })
 
+test("plan_issue_update rejects labels and commit_issue_update calls UpdateIssue once with only requested fields", async () => {
+  const seen: { tool: string; input: Readonly<Record<string, unknown>> }[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push({ tool, input })
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const door = await registeredRuntime(watched)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.issue-update", account: "work", manifestHash: installed.hash }
+    // `linear.issue-update` sets additionalProperties: false with only issue, title, state and assignee,
+    // so label edits are rejected by schema validation before any provider call runs.
+    const rejected = await act(door.host, {
+      installed,
+      action: "linear.issue-update",
+      grant,
+      consumer: "consumer:test",
+      phase: "preview",
+      input: { issue: "ENG-101", state: "started", labels: ["bug"] },
+    })
+    assert.equal(rejected.ok, false)
+    if (!rejected.ok) assert.equal(rejected.failure.code, "SCHEMA_VIOLATION")
+    await assert.rejects(
+      () => door.call("plan_issue_update", { account: "work", issue: "ENG-101", state: "started", labels: ["bug"] }),
+      (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "INPUT_INVALID",
+    )
+    assert.equal(seen.length, 0)
+
+    const preview = await act(door.host, {
+      installed,
+      action: "linear.issue-update",
+      grant,
+      consumer: "consumer:test",
+      phase: "preview",
+      input: { issue: "ENG-101", state: "started" },
+    })
+    assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
+    if (!preview.ok || preview.phase !== "preview") return
+    const signed = door.grantFor("linear.issue-update", "commit_issue_update", preview.preview.planId)
+    const committed = await act(door.host, {
+      installed,
+      action: "linear.issue-update",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: signed.token,
+    })
+    assert.equal(committed.ok, true, committed.ok ? "" : committed.failure.message)
+    const updates = seen.filter((entry) => entry.tool === "UpdateIssue")
+    assert.equal(updates.length, 1)
+    assert.deepEqual(seen.map((entry) => entry.tool), ["GetCurrentUser", "GetCurrentUser", "RetrieveEntities", "UpdateIssue"])
+    assert.deepEqual(updates[0]?.input, { issue: { id: "00000000-0000-4000-8000-000000000101" }, state: { type: "started" } })
+  } finally {
+    await door.dispose()
+  }
+})
+
 test("an identifier that names no issue is INPUT_INVALID before any write", async () => {
   const seen: string[] = []
   const watched = runtimeFor(undefined, {
