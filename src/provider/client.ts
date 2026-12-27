@@ -173,7 +173,7 @@ const unreadable = (tool: string, method: string) =>
 
 /**
  * The reads through the host's own MCP tools, one server per account: `linear` for `default` and `linear-<alias>`
- * for every other alias. A server with no tool is not signed in, which is `NEEDS_SIGN_IN`.
+ * for every other alias. A server with no tool is not signed in or still connecting, which is `NEEDS_SIGN_IN`.
  *
  * Each tool executes under a fresh inner call id dispatched to the shared allowance for this exact alias tool.
  * OpenCode's Code Mode permission gate rewrites a nested call's source id to its enclosing execute call id, so a fresh
@@ -187,8 +187,8 @@ export function createToolRead(options: { readonly plugin: string; readonly tool
     if (entry === undefined) {
       throw new SourceError({
         code: "NEEDS_SIGN_IN",
-        what: `OpenCode lists no ${tool} tool for the ${server} server, so the account is not signed in`,
-        next: `Sign in to the ${server} MCP server in OpenCode, then try again.`,
+        what: `OpenCode lists no ${tool} tool for the ${server} server: the account is not signed in, or the server is still connecting`,
+        next: `Open /mcps, choose ${server} and sign in, or run: opencode mcp auth ${server}. If status says it is still connecting, ask again.`,
       })
     }
     const innerId = `call_${randomUUID()}`

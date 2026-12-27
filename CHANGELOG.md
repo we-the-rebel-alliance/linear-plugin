@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.0-beta.2 (2026-12-27)
+
+- Sign-in instructions name `/mcps` and `opencode mcp auth`.
+- `status` reports `needs_auth` as "Linear needs a sign-in." and a `pending` server as `error` ("the server is still
+  connecting", next step "Ask again in a few seconds.") without writing an account event.
+
 ## 0.0.0-beta.1 (2026-12-27)
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.2, commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`.

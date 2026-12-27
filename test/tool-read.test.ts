@@ -40,5 +40,5 @@ test("a content-only answer that is not JSON is UNAVAILABLE", async () => {
 
 test("a server with no tool for the alias is NEEDS_SIGN_IN", async () => {
   const read = createToolRead({ plugin: "linear", tools: source([]) })
-  await assert.rejects(() => read("work", "list_issues", {}, call), contractError("NEEDS_SIGN_IN"))
+  await assert.rejects(() => read("work", "list_issues", {}, call), (error: unknown) => contractError("NEEDS_SIGN_IN")(error) && error instanceof SourceError && error.next.startsWith("Open /mcps, choose linear-work and sign in, or run: opencode mcp auth linear-work."))
 })

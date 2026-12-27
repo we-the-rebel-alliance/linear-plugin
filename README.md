@@ -65,7 +65,7 @@ page renders. It also owns eight actions: seven typed writes that preview the ex
 - **Not for:** Linear's API, credentials or sign-in, which Linear's own MCP server and the OpenCode host hold; the
   plugin standard, its conformance suite and its permission model, which `plugin-contract` holds; or the agent host,
   its MCP executors and its skills registry, which OpenCode holds.
-- **Publishes:** `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
+- **Publishes:** `v0.0.0-beta.2` is a beta release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
   and the contract's capability schema version `2`; OpenCode `2.6.7` is the supported beta target with `tested` empty
   pending release qualification, and other versions start and report themselves as untested, refusing only when a
   required API is missing. Nothing is published to npm.
@@ -104,8 +104,8 @@ observation, and the host verifies any issuer or workspace binding from credenti
 - **Personal, whole-source reads.** All five sources declare category `work`, `private: true`, nonempty operations and
   no user filter; a grant confirms the whole source within its fixed input and bounds. The activity feed carries actors
   in the `linear` identity namespace, and nothing is inferred from notification prose.
-- **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in with
-  `/connect`.
+- **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in through
+  `/mcps` or `opencode mcp auth <server>`. In an app that has no `/mcps`, open its list of MCP servers in the settings and sign in there.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
   Nonlocal action commits, `revoke` and raw MCP mutations require an ask even under `all`; no `mcp:*` wildcard row is
   declared. On stock OpenCode, commits ask through `ctx.permission.assert` and run through the plugin-local single-use
@@ -119,10 +119,10 @@ observation, and the host verifies any issuer or workspace binding from credenti
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.2
 opencode reload
 
-# open OpenCode, run /connect and choose linear, then ask:
+# open OpenCode, run /mcps, choose linear and sign in (or: opencode mcp auth linear), then ask:
 # "What is assigned to me in Linear this week?"
 opencode
 ```
@@ -398,7 +398,7 @@ has the pull request rules, the manifest-first order for a new capability and th
 ## Release
 
 An annotated tag `v<version>` on a green commit of `master` starts `.github/workflows/release.yml`, which calls the
-reusable plugin release workflow at `df619fa03ec7fcd69cf0c415170edc204c6418b9`. `v0.0.0-beta.1` is a beta release for
+reusable plugin release workflow at `df619fa03ec7fcd69cf0c415170edc204c6418b9`. `v0.0.0-beta.2` is a beta release for
 OpenCode 2.6.7.
 
 ## Licence
