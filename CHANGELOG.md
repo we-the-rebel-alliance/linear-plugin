@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.0-beta.5 (2026-12-27)
+
+- **Action bindings and safety:** removes `promptField` from `linear.issue-update` so free-form text cannot overwrite an issue title, clarifies that `assignee` expects a user UUID (not a display name, email or `"me"`), binds `linear.issue-share` to `linear.activity` and `linear.issues` (`issue` events via `ids.issueId`), and scopes `linear.notification-mark` to `linear.notifications` with no event binding so it does not match plain issue events that lack `ids.notificationId`.
+- **Action documentation:** records where each of the eight actions fits (its source, event binding and `promptField`, or one sentence explaining why it fits no event) in `docs/capabilities.md` and `docs/guides/changes.md`.
+- **Release:** bumps version and install snippets to `0.0.0-beta.5` while keeping `@we-the-rebel-alliance/plugin-contract` pinned at `v0.0.0-beta.3`.
+
 ## 0.0.0-beta.4 (2026-12-27)
 
 - **Linear activity pagination and backfill:** `events_list` requests `ListIssues` ordered ascending by `updatedAt` with verified same-UTC-day skip bookmarks, so paged 90-day catch-up scales linearly instead of re-fetching newer items on every call. A newest-first server falls back cleanly to a higher safety page cap without dropping items across feeds or emitting an inverted `gap.since`.

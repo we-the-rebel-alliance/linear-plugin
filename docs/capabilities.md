@@ -270,3 +270,19 @@ Every method, source, action and bus event the manifest declares.
 - **Bus events:** `account` when status finds an alias that needs a sign-in or failed; `status` once when the plugin
   finishes setup; `changed` after a commit, once per source the action's `appliesTo` declares, so a collector re-reads
   that source. A read emits nothing.
+
+## Where each action fits
+
+Each action declares its sources, its event binding and the input field for the person's own words, or states why it fits
+no event.
+
+| Action | Sources | Events | Words field or reason |
+|---|---|---|---|
+| `linear.revoke` | none | none | It resets a local account sign-in rather than acting on a Linear event. |
+| `linear.comment` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | `body` |
+| `linear.issue-create` | none | none | It creates a new issue rather than acting on an existing event. |
+| `linear.issue-update` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: free-form text must not overwrite an issue title. |
+| `linear.status-update` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no project events. |
+| `linear.document-save` | none | none | It saves a document and the plugin emits no document events. |
+| `linear.notification-mark` | `linear.notifications` | none | Inbox notification events share `kind: "issue"` with issue events that carry no `ids.notificationId`. |
+| `linear.issue-share` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: the action takes only an issue identifier and recipient user UUIDs. |
