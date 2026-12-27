@@ -29,7 +29,7 @@ npm run check
 
 CI runs the same steps across the reusable plugin CI's `plugin` job at `master`, the `pack` job, the `brand` job and
 the `docs` job, and the `repo-check` job runs the organisation's repository standard. The reusable builds this site with
-`mkdocs build --strict` and runs actionlint on OpenCode 2.6.4; the `brand` job runs the brand guard and its self-test,
+`mkdocs build --strict` and runs actionlint on OpenCode 2.6.7; the `brand` job runs the brand guard and its self-test,
 and the `docs` job builds the site strictly and proves its self-hosted faces. The required `ci` check needs all five
 jobs and fails unless each succeeded. `dist/` is committed, and CI rebuilds it to prove the committed bundle is the one
 the sources produce.
@@ -37,7 +37,7 @@ the sources produce.
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta`, and moves the pin with the contract's
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1`, and moves the pin with the contract's
 release. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH
@@ -55,7 +55,8 @@ then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability has te
 
 `fixtures/conformance.json` is the plugin's evidence to the conformance kit. `npm run fixtures` rebuilds it from the
 deterministic fake Linear MCP executor in `test/support/handlers.ts`, and `test/fixture.test.ts` replays every recorded
-answer through the handlers so the fixture cannot drift.
+answer through the handlers so the fixture cannot drift. `test/fixtures/mcp-tools.json` pins the reviewed concrete MCP
+expansion, and `test/fixtures/screens.json` holds synthetic connection screen cases.
 
 The plugin has no test Linear workspace. Once one exists, record from two real accounts with
 `npx plugin-kit record --account work` and `--account personal`, and delete `scripts/record-fixture.mjs`.
@@ -63,7 +64,7 @@ The plugin has no test Linear workspace. Once one exists, record from two real a
 
 ## Releases
 
-Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`: the
-version in `package.json` and `package-lock.json`, the `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest
-changed. The owner pushes the tag after `master`'s CI passed; the release workflow checks the tag, builds, and creates
-the GitHub release with the packed tarball, the conformance report and `SHA256SUMS`.
+Releases are tags, not npm packages. An annotated tag `v<version>` on a green commit of `master` starts
+`.github/workflows/release.yml`, which calls the reusable plugin release workflow at
+`df619fa03ec7fcd69cf0c415170edc204c6418b9`. A release is prepared in one pull request with the version in
+`package.json` and `package-lock.json`, the `CHANGELOG.md` section and `npx plugin-kit docs` if the manifest changed.

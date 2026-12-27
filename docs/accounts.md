@@ -62,8 +62,20 @@ Pass `account: "<alias>"` on a method that takes one. With two aliases and no ac
 `ACCOUNT_REQUIRED`, whose next step lists the aliases. An alias the plugin does not serve is `ACCOUNT_UNKNOWN`.
 
 The plugin's own methods read through the alias's MCP server, so an alias can only read the workspace that server is
-signed in to. Cursors are bound to the account: a cursor issued for `work` and passed with `personal` is
-`CURSOR_INVALID`, never a silent restart.
+signed in to. `probe` answers the signed-in owner as `linear:<exact GetCurrentUser.id>` and provider-reported workspace
+data; email is never the identity and no `mailto:` subject is invented. A workspace appears only as provider-reported
+observation (`linear-workspace:<organization.id>` when id and label are present), not as a verified issuer. A wrong
+account or workspace is visible before any content read. Cursors are bound to the plugin, source, account, exact
+owner/workspace observation, consent projection and host-asserted principal and grant context: a cursor issued for
+`work` and passed with `personal` or a changed owner, workspace, consent or principal is `CURSOR_INVALID`, never a
+silent restart. A failed feed keeps its seen hashes so the retry still deduplicates. An action plan is bound to its
+account too, so a plan from one workspace cannot commit against another.
+
+The activity feed declares the `linear` identity service and labels issue actors as `linear:<user-id>` people with
+their role; notification prose is never parsed into an actor identity. The host verifies the workspace issuer and
+binding from credential evidence; a plugin probe proves no authority. The sidecar's provider copy names the requested
+read and write scopes; the host owns the sign-in screen and brand, and only a fresh probe after a matching callback and
+workspace shows the actually granted scopes, with a reduced grant shown as limited access.
 
 ## Status
 

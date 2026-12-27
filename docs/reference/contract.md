@@ -26,33 +26,31 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 
 ## Publishes
 
-A GitHub Release at tag `vX.Y.Z`, cut only when the tag equals `package.json`'s version on a `master` whose CI passed:
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
+`.github/workflows/release.yml`.
 
 | Artefact | What it is |
 |---|---|
-| `we-the-rebel-alliance-linear-plugin-X.Y.Z.tgz` | the npm tarball from `npm pack`, holding `dist/index.js`, the two skills, the icons, `NOTICE`, the README and the licence |
+| `we-the-rebel-alliance-linear-plugin-<version>.tgz` | the npm tarball from `npm pack`, holding `dist/index.js`, the two skills, the icons, `NOTICE`, the README and the licence |
 | `conformance.json` | `plugin-kit check --json`, the contract's conformance report |
-| `SHA256SUMS` | the SHA-256 digest of both files |
+| `SHA256SUMS` | the SHA-256 digest of each release payload |
 
-A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`. Nothing is
+A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta`. Nothing is
 published to npm.
 
 The tarball's API surface:
 
-- the `./server` export, which is `dist/index.js`, against OpenCode's plugin API `>=2.5.1 <2.7.0`, tested on `2.6.4`;
-- the contract's capability schema version `1`, with plugin id `linear`;
+- the `./server` export, which is `dist/index.js`, against OpenCode's plugin API `2.6.7` exactly, with `tested` empty
+  pending stock binary proof;
+- the contract's capability schema version `2`, with plugin id `linear`, and the `presentation.v1.json` sidecar at v1;
 - the methods, sources and permission actions that `package.json`'s `capabilities` declares, and the generated
   [capabilities](../capabilities.md) page.
 
-While the version is `0.x`, a minor release may break. Only the latest release is supported.
-
 ## Consumes
 
-- **`@we-the-rebel-alliance/plugin-contract`**, a development dependency at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta`. `package-lock.json` resolves that tag to
-  commit `06404083bb6a9f201e05c95410afefcbee0ca570`. The build
-  bundles its modules, and the `plugin-kit` conformance gate comes from the same pin.
-- **`@opencode/plugin` and `@opencode/sdk`** at `2.5.1`, each with its `sha512` integrity in
+- `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.1` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1`), at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10` (development
+  dependency and `plugin-kit` conformance gate).
+- **`@opencode/plugin` and `@opencode/sdk`** at `2.6.7`, each with its `sha512` integrity in
   `package-lock.json`, development dependencies for types and tests. At run time the OpenCode host provides the same
   API, and the bundle keeps it external.
 - **Linear's MCP server** at `https://mcp.linear.app/mcp`, which holds the vendor's tools and sign-in, through the
@@ -64,9 +62,7 @@ the pin's rules.
 
 ## Run by
 
-- **A person's OpenCode**, which adds the release tag with
-  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`.
-- **The managed host**, at `v0.0.4`, the release `deploy` pins in its `plugins:` block in `envs/prod.yaml` and
-  `envs/staging.yaml`, through the app's `LINEAR_RELEASE` curated pin
-  (`backend/host/src/connections/curated-releases.ts`). The host stays on `v0.0.4` until the app moves it to this
-  repository's 0.0.0 line (`app#8745`, and with it the engine the pinned release was built against).
+- **A person's OpenCode `2.6.7`**, which adds the release with
+  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta`. Another OpenCode version is not refused:
+  the plugin starts and `status` reports it as untested; only a missing required host function refuses, with
+  `UNAVAILABLE` naming it.

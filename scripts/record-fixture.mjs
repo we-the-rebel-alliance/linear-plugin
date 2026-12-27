@@ -112,7 +112,7 @@ const statusBus = recordingBus()
 await announceStatus(statusBus, [])
 const emitted = [...new Set([...accountBus.emitted, ...statusBus.emitted, ...writeBus.emitted].map((entry) => entry.event))]
 
-// One non-local action proves the grant verifier: a valid grant and #40's four refusals. The key is the fixture's own,
+// One non-local action proves the grant verifier: a valid grant and the four grant refusals. The key is the fixture's own,
 // never a credential, and the claims bind the one recorded input so a replayed plan reaches the register's grant check.
 const grantAction = manifest.actions.find((action) => action.id === "linear.issue-share")
 if (grantAction === undefined) throw new Error("the manifest does not declare linear.issue-share")

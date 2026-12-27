@@ -1,0 +1,132 @@
+{
+  "$comment": "Synthetic connection screen inputs for the host-owned sign-in sidecar. No real account, subject or workspace appears here.",
+  "neutral": {
+    "stage": "review",
+    "scopes": [
+      "read",
+      "write"
+    ],
+    "expected": {
+      "stage": "review",
+      "title": "Connect Linear",
+      "provider": "Linear",
+      "access": [
+        {
+          "scope": "read",
+          "description": "Read issues, projects and activity in the workspace."
+        },
+        {
+          "scope": "write",
+          "description": "Create and change workspace records, including issues and comments."
+        }
+      ],
+      "body": "Choose the workspace that holds your issues and projects. Review the access Linear requests for that workspace."
+    }
+  },
+  "alternateBrand": {
+    "brand": {
+      "name": "Northwind Desk",
+      "accent": "#225544"
+    },
+    "stage": "connected",
+    "target": {
+      "host": "host.example.test",
+      "subject": "person-ada",
+      "workspace": "acme.example.test",
+      "provider": "linear",
+      "alias": "work",
+      "attempt": "attempt-1"
+    },
+    "observation": {
+      "target": {
+        "host": "host.example.test",
+        "subject": "person-ada",
+        "workspace": "acme.example.test",
+        "provider": "linear",
+        "alias": "work",
+        "attempt": "attempt-1"
+      },
+      "state": "ready",
+      "grantedScopes": [
+        "read",
+        "write"
+      ]
+    },
+    "account": "work",
+    "expected": {
+      "stage": "connected",
+      "provider": "Linear",
+      "accountLabel": "Linear workspace",
+      "account": "work",
+      "access": [
+        {
+          "scope": "read",
+          "description": "Read issues, projects and activity in the workspace."
+        },
+        {
+          "scope": "write",
+          "description": "Create and change workspace records, including issues and comments."
+        }
+      ],
+      "title": "Connected",
+      "body": "The selected account is ready."
+    }
+  },
+  "wrongAccount": {
+    "stage": "connected",
+    "target": {
+      "host": "host.example.test",
+      "subject": "person-ada",
+      "workspace": "acme.example.test",
+      "provider": "linear",
+      "alias": "work",
+      "attempt": "attempt-2"
+    },
+    "observation": {
+      "target": {
+        "host": "host.example.test",
+        "subject": "person-other",
+        "workspace": "studio.example.test",
+        "provider": "linear",
+        "alias": "work",
+        "attempt": "attempt-2"
+      },
+      "state": "ready",
+      "grantedScopes": [
+        "read"
+      ]
+    },
+    "expectedStage": "failed"
+  },
+  "limitedScope": {
+    "stage": "connected",
+    "target": {
+      "host": "host.example.test",
+      "subject": "person-ada",
+      "workspace": "acme.example.test",
+      "provider": "linear",
+      "alias": "personal",
+      "attempt": "attempt-3"
+    },
+    "observation": {
+      "target": {
+        "host": "host.example.test",
+        "subject": "person-ada",
+        "workspace": "acme.example.test",
+        "provider": "linear",
+        "alias": "personal",
+        "attempt": "attempt-3"
+      },
+      "state": "ready",
+      "grantedScopes": [
+        "read",
+        "<script>alert(1)</script>"
+      ]
+    },
+    "expectedStage": "connected",
+    "expectedScopes": [
+      "read",
+      "<script>alert(1)</script>"
+    ]
+  }
+}

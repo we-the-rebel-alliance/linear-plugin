@@ -6,7 +6,7 @@
  */
 import type { AccountProfile } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/register"
+import type { HandlerTable, MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
 import { actionHandlers } from "./actions.ts"
 import { accountsListHandler } from "./accounts-list.ts"
 import { eventsListHandler } from "./events-list.ts"
@@ -50,8 +50,10 @@ export interface HandlerRuntime {
   readonly servers: () => Promise<readonly PluginServer[]>
   /** Why the plugin is not ready before any account is asked, one line each. */
   problems(): readonly string[]
-  /** Optional hook to revoke one alias's MCP sign-in state without affecting other aliases. */
-  readonly revokeAccount?: ((alias: string, signal: AbortSignal) => Promise<void>) | undefined
+  /** Revoke one alias's MCP sign-in state without affecting other aliases; true only when a connection was cleared. */
+  readonly revokeAccount?: ((alias: string, signal: AbortSignal) => Promise<boolean>) | undefined
+  /** Ask the person before saving a workspace-visible document when the host has not already asked. */
+  readonly confirmWorkspaceDocument?: ((call: MethodCall, details: { readonly account: string; readonly title: string }) => Promise<void>) | undefined
 }
 
 /** Every method's handler. */

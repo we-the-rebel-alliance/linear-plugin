@@ -9,7 +9,7 @@
  * The answers here are contract shapes, built with the contract's own modules. The mapping below is what Linear's
  * tools say; a change to Linear's answer is a mapping change, never a change to a contract type.
  */
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { accountName } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { decodeBoundCursor, encodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
 import {
@@ -27,7 +27,10 @@ import {
   type ProbeResult,
   type SourceEvent,
 } from "@we-the-rebel-alliance/plugin-contract/events"
-import type { Owner } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import type { HostPrincipal } from "@we-the-rebel-alliance/plugin-contract/credentials"
+import { consentHash, type Owner, type OwnerOrg } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import type { McpActionAllowance } from "@we-the-rebel-alliance/plugin-contract/register"
+import { manifest } from "../manifest.ts"
 
 /** Linear's MCP endpoint. One server per account alias points here; the server's name is what separates the OAuth. */
 export const MCP_URL = "https://mcp.linear.app/mcp"
@@ -41,13 +44,16 @@ const PAGE_BYTES = 900_000
 /** The most bytes one snapshot answer may take, its whole envelope counted: every source's declared `maxBytes`. */
 const SNAPSHOT_BYTES = 65_536
 
-/** Inbox rows the contract's `inbox` output carries at most, and the notifications one read asks for. */
+/** Inbox rows one snapshot carries at most, and the issues-list rows one snapshot carries. */
 const INBOX_ITEMS = 30
-const NOTIFICATION_SNAPSHOT_LIMIT = 30
+const ISSUE_SNAPSHOT_ITEMS = 50
 
 /** Table rows the contract's `table` output carries at most, and characters in one cell. */
 const TABLE_ROWS = 500
 const CELL_MAX = 200
+
+/** The notice an incomplete snapshot carries when more data exists than its output shape or byte cap can hold. */
+const SNAPSHOT_TRUNCATED_NOTICE = "Incomplete snapshot: more Linear data exists than this snapshot can carry."
 
 /** How far before a cursor this plugin reads again, so a write Linear shows late is still listed once. */
 const LOOKBACK_MS = 120_000
@@ -69,7 +75,6 @@ const TOOLS = {
   projects: "ListProjects",
   cycles: "ListCycles",
   retrieve: "RetrieveEntities",
-  search: "SearchEntities",
   comment: "PostComment",
   createIssue: "CreateIssue",
   updateIssue: "UpdateIssue",
@@ -79,7 +84,7 @@ const TOOLS = {
 } as const
 
 /** The issue fields every read asks for, and nothing more: Linear rejects a field its entity does not hold. */
-const ISSUE_FIELDS = ["id", "identifier", "title", "description", "url", "updatedAt", "status", "statusType", "priority", "labels", "assignee", "creator"] as const
+const ISSUE_FIELDS = ["id", "identifier", "title", "description", "url", "updatedAt", "status", "statusType", "priority", "labels", "assignee", "creator", "team"] as const
 
 /** The fields the issues snapshot reads: the list's row and the state that decides `done`. */
 const LIST_FIELDS = ["id", "identifier", "title", "status", "statusType", "priority", "url", "updatedAt"] as const
@@ -101,6 +106,8 @@ export interface ToolCall {
   readonly id: string
   readonly signal: AbortSignal
   progress(update?: Readonly<Record<string, unknown>>): Promise<void>
+  /** Host-asserted principal, when the host supplied one; never fabricated by the plugin. */
+  readonly principal?: HostPrincipal | undefined
 }
 
 /** One host tool the provider may run, such as `linear-work_ListIssues`. */
@@ -131,6 +138,20 @@ const printable = (value: string): string => [...value].filter((char) => {
   const code = char.codePointAt(0) ?? 0
   return code >= 0x20 && code !== 0x7f && !(code >= 0x80 && code <= 0x9f)
 }).join("")
+
+/** A provider label: control characters replaced by spaces, whitespace collapsed, bounded, and dropped when it holds a secret. */
+function labelText(value: unknown, limit: number): string | undefined {
+  if (typeof value !== "string") return undefined
+  const spaced = [...value]
+    .map((char) => {
+      const code = char.codePointAt(0) ?? 0
+      return code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f) ? " " : char
+    })
+    .join("")
+  const label = spaced.replace(/\s+/g, " ").trim()
+  if (label === "" || secretKinds(label).length > 0) return undefined
+  return clamp(label, limit)
+}
 const time = (value: unknown): number | undefined => {
   const parsed = typeof value === "string" ? Date.parse(value) : Number.NaN
   return Number.isFinite(parsed) ? parsed : undefined
@@ -153,8 +174,12 @@ const unreadable = (tool: string, method: string) =>
 /**
  * The reads through the host's own MCP tools, one server per account: `linear` for `default` and `linear-<alias>`
  * for every other alias. A server with no tool is not signed in, which is `NEEDS_SIGN_IN`.
+ *
+ * Each tool executes under a fresh inner call id dispatched to the shared allowance for this exact alias tool.
+ * OpenCode's Code Mode permission gate rewrites a nested call's source id to its enclosing execute call id, so a fresh
+ * id lets the guard match this inner call without a second question while every direct raw call asks every time.
  */
-export function createToolRead(options: { readonly plugin: string; readonly tools: ToolSource }): ToolRead {
+export function createToolRead(options: { readonly plugin: string; readonly tools: ToolSource; readonly allowance?: McpActionAllowance }): ToolRead {
   return async (account, tool, input, call) => {
     const server = accountName(options.plugin, account)
     const id = `${server}_${tool}`
@@ -166,7 +191,14 @@ export function createToolRead(options: { readonly plugin: string; readonly tool
         next: `Sign in to the ${server} MCP server in OpenCode, then try again.`,
       })
     }
-    const result = await entry.execute(input, call)
+    const innerId = `call_${randomUUID()}`
+    const release = options.allowance?.dispatch(innerId, id)
+    let result: Awaited<ReturnType<ToolEntry["execute"]>>
+    try {
+      result = await entry.execute(input, { ...call, id: innerId })
+    } finally {
+      release?.()
+    }
     if (result.output !== undefined) return result.output
     const content = typeof result.content === "string" ? result.content : (result.content ?? []).flatMap((part) => (part.type === "text" && part.text !== undefined ? [part.text] : [])).join("\n")
     try {
@@ -196,17 +228,19 @@ interface FeedRead {
   readonly cut?: number
 }
 
-/** What a cursor holds: each feed's position, the hashes it listed in the lookback window, and the read's floor. */
+/** What a cursor holds: each feed's position, its seen-hash text, the read's floor and its owner/principal binding. */
 interface CursorState {
   readonly issues: Position
   readonly notifications: Position
   readonly issuesSeen: ReadonlySet<string>
   readonly notificationsSeen: ReadonlySet<string>
+  readonly issuesSeenText: string
+  readonly notificationsSeenText: string
   /** The first instant the read may list: its `since`, kept so a later page never reads behind it. */
   readonly floor: number
 }
 
-export interface LinearAccountInfo {
+interface LinearAccountInfo {
   readonly userId: string
   readonly name?: string
   readonly email?: string
@@ -214,7 +248,7 @@ export interface LinearAccountInfo {
 }
 
 /** The contract's snapshot envelope around one `data` value. */
-export interface Snapshot<T> {
+interface Snapshot<T> {
   readonly account: string
   readonly data: T
   readonly asOf: string
@@ -222,22 +256,24 @@ export interface Snapshot<T> {
 }
 
 /** One column of the contract's `table` output. */
-export interface TableColumn {
+interface TableColumn {
   readonly key: string
   readonly label: string
 }
 
 /** A cell the contract's `table` output allows. */
-export type TableCell = string | number | boolean | null
+type TableCell = string | number | boolean | null
 
-/** What the contract's `table` output carries. */
-export interface Table {
+/** What the contract's `table` output carries: rows, and an explicit incomplete marker. */
+interface Table {
   readonly columns: readonly TableColumn[]
   readonly rows: readonly Readonly<Record<string, TableCell>>[]
+  readonly truncated?: boolean
+  readonly notice?: string
 }
 
 /** One row of the contract's `inbox` output. */
-export interface InboxItem {
+interface InboxItem {
   readonly id: string
   readonly title: string
   readonly at: string
@@ -247,21 +283,21 @@ export interface InboxItem {
   readonly url?: string
 }
 
-/** What the contract's `inbox` output carries. */
-export interface Inbox {
+/** What the plugin's inbox snapshot carries: the inbox fields plus an explicit incomplete marker. */
+interface Inbox {
   readonly unread: number | null
   readonly items: readonly InboxItem[]
   readonly label?: string
+  readonly truncated: boolean
+  readonly notice?: string
 }
 
 /** One write's answer, before a handler names its action's output shape. */
-export interface WriteAnswer {
+interface WriteAnswer {
   /** The identifier Linear answered, such as `ENG-101`, or one it echoed. */
   readonly id: string
   /** Linear's own address for what was saved, when its answer carries one. */
   readonly url?: string
-  /** A second identifier, such as a comment's id inside its issue. */
-  readonly detail?: string
 }
 
 /** What the plugin asks its provider for. Handlers never touch a tool, a URL or a credential. */
@@ -274,7 +310,7 @@ export interface Provider {
   page(input: { readonly account: string; readonly request: EventsListRequest; readonly now: number; readonly call: ToolCall }): Promise<EventsListResult>
   /** `issues`: one account's assigned issues as the contract's `list` output. */
   issues(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<IssuesSnapshot>
-  /** `notifications_read`: one account's unread-first inbox as the contract's `inbox` output. */
+  /** `notifications_read`: one account's newest-first inbox as the contract's `inbox` output. */
   notifications(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Inbox>>
   /** `projects_read`: one account's active projects as the contract's `table` output. */
   projects(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
@@ -302,10 +338,10 @@ export interface ProviderWrites {
   shareIssue(account: string, input: { readonly issue: string; readonly userIds: readonly string[] }, call: ToolCall): Promise<WriteAnswer>
 }
 
-/** The `issues` snapshot's answer: the contract's snapshot envelope around a `list`. */
+/** The `issues` snapshot's answer: the snapshot envelope around a list with an explicit incomplete marker. */
 interface IssuesSnapshot {
   readonly account: string
-  readonly data: { readonly items: readonly IssueItem[]; readonly editable: false }
+  readonly data: { readonly items: readonly IssueItem[]; readonly editable: false; readonly truncated: boolean; readonly notice?: string }
   readonly asOf: string
   readonly trust: "untrusted"
 }
@@ -331,20 +367,89 @@ const hashesOf = (value: unknown): ReadonlySet<string> => new Set(typeof value =
 /** The binding every cursor of the activity source carries. */
 const bindingOf = (plugin: string, account: string) => ({ plugin, source: SOURCE, account })
 
-/** A cursor's state, or `CURSOR_INVALID` when it is not one this source issued for the account. */
-function stateOf(plugin: string, cursor: string, account: string): CursorState {
+/** One explicit principal actor or asker object: its kind and id, never extra fields. */
+function principalActor(value: HostPrincipal["actor"] | HostPrincipal["agent"]): unknown {
+  return value === undefined || value === null ? null : { kind: value.kind, id: value.id }
+}
+
+function principalOnBehalfOf(value: HostPrincipal["onBehalfOf"]): unknown {
+  return value === undefined || value === null ? null : { kind: value.kind, id: value.id }
+}
+
+function principalOwner(value: HostPrincipal["owner"]): unknown {
+  return value === undefined || value === null ? null : { kind: value.kind, id: value.id }
+}
+
+/** A stable key for the host-asserted principal context: actor, agent, asker, owner, project role, grants and claims. */
+function principalBinding(principal: HostPrincipal | undefined): unknown {
+  if (principal === undefined) return null
+  const raw: readonly { readonly grantId: string; readonly grantRev: number }[] =
+    principal.grants ??
+    (typeof principal.grantId === "string" && typeof principal.grantRev === "number" ? [{ grantId: principal.grantId, grantRev: principal.grantRev }] : [])
+  const grants = raw
+    .map((grant): [string, number] => [grant.grantId, grant.grantRev])
+    .sort((left, right) => (left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : left[1] - right[1]))
+  return {
+    actor: principalActor(principal.actor),
+    agent: principalActor(principal.agent),
+    onBehalfOf: principalOnBehalfOf(principal.onBehalfOf),
+    owner: principalOwner(principal.owner),
+    org: principal.org ?? null,
+    project: principal.project ?? null,
+    projectRole: principal.projectRole ?? null,
+    grants,
+    claimsVersion: principal.claimsVersion ?? null,
+  }
+}
+
+/** A cursor's binding to the exact owner/workspace, consent projection and host principal/grant context. */
+function cursorOwnerBinding(plugin: string, identity: { readonly owner: Owner; readonly workspaceId?: string | undefined }, principal: HostPrincipal | undefined): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        plugin,
+        source: SOURCE,
+        consent: consentHash(manifest),
+        owner: identity.owner.id,
+        workspace: identity.workspaceId ?? null,
+        principal: principalBinding(principal),
+      }),
+    )
+    .digest("base64url")
+    .slice(0, 22)
+}
+
+/** A cursor's state, or `CURSOR_INVALID` when it is not one this source issued for this account, owner and principal. */
+function stateOf(plugin: string, cursor: string, account: string, ownerBinding: string): CursorState {
   const decoded = decodeBoundCursor(bindingOf(plugin, account), cursor)
   const issues = decoded.ok ? positionOf(decoded.state["i"]) : undefined
   const notifications = decoded.ok ? positionOf(decoded.state["n"]) : undefined
   const floor = decoded.ok && Number.isSafeInteger(decoded.state["f"]) ? (decoded.state["f"] as number) : undefined
-  if (!decoded.ok || issues === undefined || notifications === undefined || floor === undefined) {
+  const issuesSeenText = decoded.ok && typeof decoded.state["si"] === "string" ? decoded.state["si"] : undefined
+  const notificationsSeenText = decoded.ok && typeof decoded.state["sn"] === "string" ? decoded.state["sn"] : undefined
+  const bound = decoded.ok && decoded.state["o"] === ownerBinding
+  if (!decoded.ok || issues === undefined || notifications === undefined || floor === undefined || issuesSeenText === undefined || notificationsSeenText === undefined || !bound) {
     throw new SourceError({
       code: "CURSOR_INVALID",
-      what: decoded.ok ? "the cursor holds no position this source issued" : decoded.reason === "foreign" ? "the cursor belongs to another plugin, source or account" : "the cursor is not one this plugin issued",
+      what: !decoded.ok
+        ? decoded.reason === "foreign"
+          ? "the cursor belongs to another plugin, source or account"
+          : "the cursor is not one this plugin issued"
+        : !bound
+          ? "the cursor belongs to another owner, workspace, consent projection or host principal"
+          : "the cursor holds no position this source issued",
       next: "Read again without the cursor, with since, to start a fresh window.",
     })
   }
-  return { issues, notifications, issuesSeen: hashesOf(decoded.state["si"]), notificationsSeen: hashesOf(decoded.state["sn"]), floor }
+  return {
+    issues,
+    notifications,
+    issuesSeen: hashesOf(issuesSeenText),
+    notificationsSeen: hashesOf(notificationsSeenText),
+    issuesSeenText,
+    notificationsSeenText,
+    floor,
+  }
 }
 
 /** A person Linear names: an object with an id and a name, with its id in a sibling `<field>Id` when absent. */
@@ -355,7 +460,7 @@ function person(value: unknown, id?: unknown): { id?: string; name?: string } {
 }
 
 const actorsFor = (role: string, who: { id?: string; name?: string }) =>
-  who.id === undefined ? [] : [{ role, id: `linear:${who.id}`, ...(who.name === undefined ? {} : { name: who.name }) }]
+  who.id === undefined ? [] : [{ role, id: `linear:${who.id}`, kind: "person" as const, ...(who.name === undefined ? {} : { name: who.name }) }]
 
 /** Label names: strings, or objects with a name. */
 const names = (value: unknown): string[] => (Array.isArray(value) ? value.flatMap((item) => text(item) ?? text(record(item)["name"]) ?? []) : [])
@@ -364,9 +469,12 @@ const names = (value: unknown): string[] => (Array.isArray(value) ? value.flatMa
 function issueChange(account: string, item: unknown): Change | undefined {
   const data = record(item)
   // A live issue names its human identifier in `identifier` and its UUID in `id`; a legacy answer used its id alone.
-  const identifier = text(data["identifier"]) ?? text(data["id"])
+  const uuid = text(data["id"])
+  const identifier = text(data["identifier"]) ?? uuid
   const updated = time(data["updatedAt"])
   if (identifier === undefined || updated === undefined) return undefined
+  const team = record(data["team"])
+  const teamId = text(team["id"])
   const state = text(data["status"]) ?? text(record(data["status"])["name"])
   const priority = text(record(data["priority"])["name"]) ?? text(data["priority"])
   const facts = [state === undefined ? undefined : `State: ${state}`, priority === undefined ? undefined : `Priority: ${priority}`].filter((fact): fact is string => fact !== undefined).join(". ")
@@ -378,12 +486,13 @@ function issueChange(account: string, item: unknown): Change | undefined {
     external_id: external,
     kind: "issue",
     occurred_at: updated,
-    thread: `linear-issue:${text(data["uuid"]) ?? text(data["id"]) ?? identifier}`,
+    thread: `linear-issue:${text(data["uuid"]) ?? uuid ?? identifier}`,
     actors: [...actorsFor("assignee", person(data["assignee"], data["assigneeId"])), ...actorsFor("creator", person(data["creator"] ?? data["createdBy"], data["createdById"]))],
     title: title === "" ? identifier : `${identifier}: ${title}`,
     text: [facts === "" ? undefined : `${facts}.`, text(data["description"])].filter((part): part is string => part !== undefined).join("\n\n"),
     url: text(data["url"]) ?? null,
     labels: ["assigned", ...names([data["statusType"]]), ...names(data["labels"])],
+    ids: { issueId: identifier, ...(uuid === undefined || uuid === identifier ? {} : { issueUuid: uuid }), ...(teamId === undefined ? {} : { teamId }) },
   })
   return { feed: "issues", pos: { t: updated, k: external }, event }
 }
@@ -396,7 +505,10 @@ function notificationChange(account: string, item: unknown): Change | undefined 
   if (id === undefined || created === undefined) return undefined
   // A live notification names its issue `subject`; a legacy answer nested it under `issue`.
   const subject = record(data["subject"] ?? data["issue"])
+  const subjectId = text(subject["id"])
   const identifier = text(subject["identifier"]) ?? text(data["issueIdentifier"])
+  const teamId = text(record(subject["team"])["id"])
+  const issueId = identifier ?? subjectId
   const type = text(data["type"])
   const what = type?.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase()
   const external = `notification:${id}`
@@ -408,15 +520,29 @@ function notificationChange(account: string, item: unknown): Change | undefined 
     external_id: external,
     kind: "issue",
     occurred_at: created,
-    thread: identifier === undefined ? null : `linear-issue:${text(subject["uuid"]) ?? text(subject["id"]) ?? identifier}`,
+    thread: identifier === undefined ? null : `linear-issue:${text(subject["uuid"]) ?? subjectId ?? identifier}`,
     // A live notification names no actor field: its `subtitle` says who acted, and no identity is claimed from prose.
     actors: [],
     title,
     text: [what === undefined ? undefined : `Notification: ${what}.`, text(data["subtitle"]), text(data["body"]) ?? text(record(data["comment"])["body"])].filter((part): part is string => part !== undefined).join("\n\n"),
     url: text(subject["url"]) ?? text(data["url"]) ?? null,
     labels: ["notification", ...names([type]), ...(identifier === undefined ? ["event"] : [])],
+    ids: {
+      notificationId: id,
+      ...(issueId === undefined ? {} : { issueId }),
+      ...(subjectId === undefined || subjectId === issueId ? {} : { issueUuid: subjectId }),
+      ...(teamId === undefined ? {} : { teamId }),
+    },
   })
   return { feed: "notifications", pos: { t: created, k: external }, event }
+}
+
+/** One page of a live list answer: its rows, and the next `skip` when the provider says more exists and can advance. */
+interface ListedPage {
+  readonly items: readonly unknown[]
+  readonly skip?: number
+  /** The page declares more data exists but gives no positive count to advance past it. */
+  readonly incomplete?: true
 }
 
 /**
@@ -425,20 +551,58 @@ function notificationChange(account: string, item: unknown): Change | undefined 
  *
  * `page.hasMore` is not on every answer: a live `ListIssues` and `ListProjects` page states `totalCount` and the page's
  * `offset` and `count` instead. A page that omits `hasMore` is walked while `offset + count` is short of the total.
+ * A page that declares more data with no positive count is marked incomplete, never silently treated as the end.
  */
-function listOf(answer: unknown, key: string, tool: string): { items: readonly unknown[]; skip?: number } {
+function listOf(answer: unknown, key: string, tool: string): ListedPage {
   const data = record(answer)
   const items = Array.isArray(answer) ? answer : data[key]
   if (!Array.isArray(items)) throw unreadable(tool, "the read")
   const page = record(data["page"])
-  const offset = typeof page["offset"] === "number" ? page["offset"] : 0
+  const offset = typeof page["offset"] === "number" && Number.isFinite(page["offset"]) && page["offset"] >= 0 ? page["offset"] : 0
   const count = typeof page["count"] === "number" ? page["count"] : items.length
   const total = typeof data["totalCount"] === "number" ? data["totalCount"] : undefined
   const more = page["hasMore"] === true || (page["hasMore"] === undefined && total !== undefined && offset + count < total)
   if (!more) return { items }
-  // A page that says there is more and returns nothing cannot be walked: asking again would repeat it.
-  if (count === 0) return { items }
+  // A page that says there is more and returns no positive count cannot be walked: asking again would repeat it.
+  if (!Number.isFinite(count) || count <= 0) return { items, incomplete: true }
   return { items, skip: offset + count }
+}
+
+type ListVerdict = "continue" | "truncated" | "complete"
+
+/**
+ * Walk a live list tool page by page until the visitor stops or the provider has no next page. Returns true when
+ * more data exists than the visitor accepted or the provider cannot advance past a page that declares more, so a
+ * snapshot is explicitly marked incomplete rather than silently cut.
+ */
+async function walkListed(
+  read: ToolRead,
+  account: string,
+  tool: string,
+  key: string,
+  base: Readonly<Record<string, unknown>>,
+  pageLimit: number,
+  maxPages: number,
+  call: ToolCall,
+  visit: (item: unknown) => ListVerdict,
+): Promise<boolean> {
+  let skip: number | undefined
+  for (let pages = 1; ; pages++) {
+    const answer = listOf(
+      await read(account, tool, { ...base, limit: pageLimit, ...(skip === undefined ? {} : { skip }) }, call),
+      key,
+      tool,
+    )
+    for (const item of answer.items) {
+      const verdict = visit(item)
+      if (verdict === "truncated") return true
+      if (verdict === "complete") return false
+    }
+    if (answer.incomplete === true) return true
+    if (answer.skip === undefined) return false
+    if (pages >= maxPages) return true
+    skip = answer.skip
+  }
 }
 
 /** Reads a feed newest first for at most `pages` pages, and cuts at the oldest time it read when Linear holds more. */
@@ -446,7 +610,7 @@ async function walk(
   tool: string,
   pages: number,
   since: number,
-  page: (skip: number | undefined) => Promise<{ items: readonly unknown[]; skip?: number }>,
+  page: (skip: number | undefined) => Promise<ListedPage>,
   change: (item: unknown) => Change | undefined,
 ): Promise<FeedRead> {
   const changes: Change[] = []
@@ -460,6 +624,7 @@ async function walk(
       changes.push(found)
       oldest = Math.min(oldest, found.pos.t)
     }
+    if (answer.incomplete === true) throw unreadable(tool, "the read")
     if (answer.skip === undefined || oldest < since) return { changes }
     if (index === pages - 1) return { changes, cut: oldest }
     skip = answer.skip
@@ -551,38 +716,70 @@ function unwrap(answer: unknown, keys: readonly string[]): Record<string, unknow
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/
 
+/** The exact subject Linear uses for a user: one non-empty line, preserved byte for byte. */
+function exactSubject(value: unknown, limit: number): string | undefined {
+  if (typeof value !== "string" || value.length === 0 || value.length > limit) return undefined
+  if ([...value].some((char) => /\s/.test(char) || char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)) return undefined
+  return value
+}
+
+interface AccountDetails extends LinearAccountInfo {
+  /** Provider-reported workspace id and label, when GetCurrentUser returned both; observations, never an issuer. */
+  readonly workspaceId?: string
+  readonly display?: string
+  readonly orgs?: readonly OwnerOrg[]
+}
+
 /**
- * Who is signed in, from `GetCurrentUser`: the owner, with the workspace's slug in the label. The answer carries the
- * user under `user`, the workspace under `user.organization`, and the teams the person belongs to under `user.teams`.
- * An email is required because the owner id is a `mailto:` address, and one is what a consumer can name.
+ * Who is signed in, from `GetCurrentUser`: the exact user id provider subject, an optional display name and email,
+ * and the provider-reported workspace. The owner identity is `linear:<GetCurrentUser.id>`, never an email address.
+ * A workspace is retained only as provider-reported data when its id and label are present; the host, not a probe,
+ * verifies any issuer or workspace binding.
  */
-async function accountDetails(read: ToolRead, account: string, call: ToolCall): Promise<LinearAccountInfo & { readonly display: string }> {
+async function accountDetails(read: ToolRead, account: string, call: ToolCall): Promise<AccountDetails> {
   const user = unwrap(
     await read(account, TOOLS.user, { select: { id: true, name: true, displayName: true, email: true, url: true, organization: true, teams: true } }, call),
     ["user", "viewer"],
   )
-  const userId = text(user["id"])
-  const email = text(user["email"])?.toLowerCase()
-  if (user["id"] === undefined || !EMAIL.test(email ?? "")) throw unreadable(TOOLS.user, "probe")
+  const userId = exactSubject(user["id"], 300)
+  if (userId === undefined) throw unreadable(TOOLS.user, "probe")
+  const rawEmail = user["email"]
+  const email = typeof rawEmail === "string" && EMAIL.test(rawEmail) ? rawEmail : undefined
   const organization = record(user["organization"])
-  const fromUrl = /^https:\/\/linear\.app\/([A-Za-z0-9_-]+)\/?$/.exec(text(organization["url"]) ?? "")?.[1]
-  const display = text(organization["slug"]) ?? fromUrl ?? text(organization["name"]) ?? text(user["url"]) ?? "linear"
-  const workspace = text(organization["name"]) ?? display
-  const rawName = text(user["name"]) ?? text(user["displayName"])
-  const name = rawName === undefined ? undefined : rawName.replace(/\s+/g, " ")
-  if (userId === undefined || email === undefined) throw unreadable(TOOLS.user, "probe")
+  const workspaceId = exactSubject(organization["id"], 300)
+  const organizationName = labelText(organization["name"], 200)
+  const organizationSlug = labelText(organization["slug"], 200)
+  const display = organizationSlug ?? organizationName
+  const workspace = organizationName ?? display
+  const orgs =
+    workspaceId !== undefined && display !== undefined
+      ? [{ id: `linear-workspace:${workspaceId}`, label: organizationName ?? display }]
+      : undefined
+  const name = labelText(user["name"], 200) ?? labelText(user["displayName"], 200)
   return {
     userId,
     ...(name === undefined ? {} : { name }),
-    email,
-    workspace,
-    display,
+    ...(email === undefined ? {} : { email }),
+    ...(workspace === undefined ? {} : { workspace }),
+    ...(display === undefined ? {} : { display }),
+    ...(workspaceId === undefined ? {} : { workspaceId }),
+    ...(orgs === undefined ? {} : { orgs }),
   }
 }
-async function identity(read: ToolRead, account: string, call: ToolCall): Promise<Owner> {
+
+/** The owner answer and the workspace observation used only to bind cursors and describe the account. */
+async function resolveIdentity(read: ToolRead, account: string, call: ToolCall): Promise<{ readonly owner: Owner; readonly workspaceId?: string }> {
   const details = await accountDetails(read, account, call)
-  const label = details.name ?? details.email ?? details.userId
-  return { id: `mailto:${details.email}`, label: `${label} (${details.display})`.slice(0, 200) }
+  const base = details.name ?? details.userId
+  const label = details.display === undefined ? base : `${base} (${details.display})`
+  return {
+    owner: {
+      id: `linear:${details.userId}`,
+      label: clamp(label, 200),
+      ...(details.orgs === undefined ? {} : { orgs: details.orgs }),
+    },
+    ...(details.workspaceId === undefined ? {} : { workspaceId: details.workspaceId }),
+  }
 }
 
 /** The `list` output's row for one issue, or undefined when the entry says nothing a table can show. */
@@ -730,17 +927,37 @@ function envelopeBytes(account: string, data: unknown, asOf: string): number {
 }
 
 /**
- * As many rows as fit one table within the source's `maxBytes`, its whole envelope counted. A row that is not there,
- * or that would push the answer over the limit, stops the table: a table is a sample, and a short one is honest.
+ * Walk every page a table can carry within its row cap and byte cap. A dropped row, an exhausted page budget or a
+ * byte bound sets `truncated`, with a notice, so a partial table is never presented as complete.
  */
-function tableRows(rows: readonly (Record<string, TableCell> | undefined)[], columns: readonly TableColumn[], account: string, asOf: string): Record<string, TableCell>[] {
-  const kept: Record<string, TableCell>[] = []
-  for (const row of rows) {
-    if (row === undefined || kept.length >= TABLE_ROWS) continue
-    if (envelopeBytes(account, { columns, rows: [...kept, row] }, asOf) > SNAPSHOT_BYTES) break
-    kept.push(row)
+async function tableSnapshot(
+  read: ToolRead,
+  account: string,
+  tool: string,
+  key: string,
+  base: Readonly<Record<string, unknown>>,
+  columns: readonly TableColumn[],
+  rowOf: (item: unknown) => Record<string, TableCell> | undefined,
+  now: number,
+  call: ToolCall,
+): Promise<Snapshot<Table>> {
+  const asOf = new Date(now).toISOString()
+  const rows: Record<string, TableCell>[] = []
+  const truncated = await walkListed(read, account, tool, key, base, ISSUE_PAGE, ISSUE_PAGES, call, (entry) => {
+    const row = rowOf(entry)
+    if (row === undefined) return "continue"
+    if (rows.length >= TABLE_ROWS) return "truncated"
+    const candidate = { columns, rows: [...rows, row], truncated: true, notice: SNAPSHOT_TRUNCATED_NOTICE }
+    if (envelopeBytes(account, candidate, asOf) > SNAPSHOT_BYTES) return "truncated"
+    rows.push(row)
+    return "continue"
+  })
+  return {
+    account,
+    data: { columns, rows, truncated, ...(truncated ? { notice: SNAPSHOT_TRUNCATED_NOTICE } : {}) },
+    asOf,
+    trust: "untrusted",
   }
-  return kept
 }
 
 /**
@@ -787,11 +1004,9 @@ function writeAnswer(answer: unknown, tool: string, idOf: (data: Record<string, 
   const id = raw === undefined ? "" : printable(raw).slice(0, 128)
   if (id === "" || secretKinds(id).length > 0) throw unreadable(tool, "the write")
   const url = httpsCell(data["url"]) ?? httpsCell(nested["url"]) ?? httpsCell(record(data["project"])["url"]) ?? httpsCell(record(data["document"])["url"])
-  const detail = text(record(data["comment"])["id"])
   return {
     id,
     ...(url === null ? {} : { url }),
-    ...(detail === undefined ? {} : { detail: printable(detail).slice(0, 128) }),
   }
 }
 
@@ -800,14 +1015,8 @@ function writeAnswer(answer: unknown, tool: string, idOf: (data: Record<string, 
  * tool validates a UUID itself and answers `INPUT_INVALID` for anything else, so this plugin resolves a name or an
  * identifier to a UUID before it writes rather than passing a value Linear will refuse.
  */
-async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Project" | "PullRequest" | "Notification", value: string, call: ToolCall): Promise<string> {
+async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Project", value: string, call: ToolCall): Promise<string> {
   if (UUID.test(value)) return value
-  if (kind === "Notification") {
-    throw new SourceError({ code: "INPUT_INVALID", what: `the notification ${value} is not an id`, next: "Pass the notification's id, as the inbox row carries it." })
-  }
-  if (kind === "PullRequest") {
-    throw new SourceError({ code: "INPUT_INVALID", what: `the pull request ${value} is not an id`, next: "Pass the pull request's UUID, as Linear lists it." })
-  }
   // `RetrieveEntities` takes an identifier, a slug or a Linear URL; a name is a search, which may answer more than one.
   const found = await read(account, TOOLS.retrieve, { entities: [{ type: kind, id: value }] }, call)
   const entity = Array.isArray(record(found)["entities"]) ? (record(found)["entities"] as readonly unknown[]).map(record)[0] : undefined
@@ -816,7 +1025,7 @@ async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Proje
   throw new SourceError({
     code: "INPUT_INVALID",
     what: `${value} does not name one ${kind.toLowerCase()}`,
-    next: `Pass the UUID of the ${kind.toLowerCase()}, or its identifier such as ENG-123.`,
+    next: `Pass the UUID of the ${kind.toLowerCase()}, or its Linear identifier or URL.`,
   })
 }
 
@@ -870,17 +1079,19 @@ function providerWrites(read: ToolRead): ProviderWrites {
 export function createProvider(options: { readonly plugin: string; readonly package: string; readonly read: ToolRead }): Provider {
   return {
     async accountInfo(account, call) {
-      const { display: _display, ...info } = await accountDetails(options.read, account, call)
+      const { display: _display, workspaceId: _workspaceId, orgs: _orgs, ...info } = await accountDetails(options.read, account, call)
       return info
     },
 
     async probe(account, call) {
-      const who = await identity(options.read, account, call)
+      const { owner: who } = await resolveIdentity(options.read, account, call)
       return probeResult({ source: SOURCE, account, owner: who })
     },
 
     async page({ account, request, now, call }) {
-      const from = request.cursor === undefined ? undefined : stateOf(options.plugin, request.cursor, account)
+      const identityNow = await resolveIdentity(options.read, account, call)
+      const ownerBinding = cursorOwnerBinding(options.plugin, identityNow, call.principal)
+      const from = request.cursor === undefined ? undefined : stateOf(options.plugin, request.cursor, account, ownerBinding)
       const since = request.since ?? now - FIRST_RUN_HOURS * 3_600_000
       // The window is part of the cursor: a page after a `since` read never reads behind that `since`.
       const floor = from?.floor ?? since
@@ -891,14 +1102,15 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       // One feed failing does not cancel the other: the page lists what it could read, names the feed it could not,
       // and keeps that feed's position in the cursor, so the next read asks for it again.
       const failed: FailedEvent[] = []
+      const failedFeeds = new Set<"issues" | "notifications">()
       const settle = (feed: "issues" | "notifications", result: PromiseSettledResult<FeedRead>): FeedRead => {
         if (result.status === "fulfilled") return result.value
         if (!(result.reason instanceof SourceError)) throw result.reason
+        failedFeeds.add(feed)
         failed.push({ external_id: `feed:${feed}`, code: result.reason.code })
         return { changes: [] }
       }
-      const [who, issuesSettled, notificationsSettled] = await Promise.all([
-        identity(options.read, account, call),
+      const [issuesSettled, notificationsSettled] = await Promise.all([
         readIssues(options.read, account, lineIssues, call).then(
           (value): PromiseSettledResult<FeedRead> => ({ status: "fulfilled", value }),
           (reason: unknown): PromiseSettledResult<FeedRead> => ({ status: "rejected", reason }),
@@ -948,16 +1160,23 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       const notificationsAt = lastOf("notifications", fromNotifications)
       // The hashes cover everything read up to each feed's new position: listed now, refused, or already accounted.
       const accounted = (changes: readonly Change[], at: Position) => changes.filter((change) => !after(change.pos, at))
+      const issuesSeenText = failedFeeds.has("issues")
+        ? (from?.issuesSeenText ?? "")
+        : seenFor(accounted(issuesRead.changes, issuesAt), issuesAt)
+      const notificationsSeenText = failedFeeds.has("notifications")
+        ? (from?.notificationsSeenText ?? "")
+        : seenFor(accounted(notificationsRead.changes, notificationsAt), notificationsAt)
       const cursor = encodeBoundCursor(bindingOf(options.plugin, account), {
         i: [issuesAt.t, issuesAt.k],
         n: [notificationsAt.t, notificationsAt.k],
-        si: seenFor(accounted(issuesRead.changes, issuesAt), issuesAt),
-        sn: seenFor(accounted(notificationsRead.changes, notificationsAt), notificationsAt),
+        si: issuesSeenText,
+        sn: notificationsSeenText,
         f: floor,
+        o: ownerBinding,
       })
       const refused = screened.refused.filter((entry) => consumed.some((change) => change.event.external_id === entry.external_id))
       return eventsListResult(
-        { source: SOURCE, account, owner: who },
+        { source: SOURCE, account, owner: identityNow.owner },
         kept.map((change) => change.event),
         cursor,
         more,
@@ -973,77 +1192,95 @@ export function createProvider(options: { readonly plugin: string; readonly pack
 
     async issues({ account, now, call }) {
       const asOf = new Date(now).toISOString()
-      const answer = listOf(
-        await options.read(
-          account,
-          TOOLS.issues,
-          { view: { type: "All" }, filter: { assignee: { $is: "current" } }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "all", limit: ISSUE_PAGE, select: selectOf(LIST_FIELDS) },
-          call,
-        ),
-        "issues",
-        TOOLS.issues,
-      )
       const items: IssueItem[] = []
       const seen = new Set<string>()
-      for (const entry of answer.items) {
-        const item = listItem(entry)
-        if (item === undefined || seen.has(item.id)) continue
-        // A row is added only when the whole envelope still fits the source's maxBytes: the envelope is what a consumer reads.
-        if (envelopeBytes(account, { items: [...items, item], editable: false }, asOf) > SNAPSHOT_BYTES) break
-        seen.add(item.id)
-        items.push(item)
+      const truncated = await walkListed(
+        options.read,
+        account,
+        TOOLS.issues,
+        "issues",
+        { view: { type: "All" }, filter: { assignee: { $is: "current" } }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "all", select: selectOf(LIST_FIELDS) },
+        ISSUE_PAGE,
+        ISSUE_PAGES,
+        call,
+        (entry) => {
+          const item = listItem(entry)
+          if (item === undefined || seen.has(item.id)) return "continue"
+          if (items.length >= ISSUE_SNAPSHOT_ITEMS) return "truncated"
+          // A row is added only when the whole envelope, including an explicit incomplete marker, fits maxBytes.
+          const candidate = { items: [...items, item], editable: false as const, truncated: true, notice: SNAPSHOT_TRUNCATED_NOTICE }
+          if (envelopeBytes(account, candidate, asOf) > SNAPSHOT_BYTES) return "truncated"
+          seen.add(item.id)
+          items.push(item)
+          return "continue"
+        },
+      )
+      return {
+        account,
+        data: { items, editable: false as const, truncated, ...(truncated ? { notice: SNAPSHOT_TRUNCATED_NOTICE } : {}) },
+        asOf,
+        trust: "untrusted",
       }
-      return { account, data: { items, editable: false }, asOf, trust: "untrusted" }
     },
 
     async notifications({ account, now, call }) {
       const asOf = new Date(now).toISOString()
-      const answer = listOf(
-        await options.read(account, TOOLS.notifications, { limit: NOTIFICATION_SNAPSHOT_LIMIT, select: selectOf(NOTIFICATION_FIELDS) }, call),
-        "notifications",
-        TOOLS.notifications,
-      )
       const items: InboxItem[] = []
       const seen = new Set<string>()
-      for (const entry of answer.items) {
-        const item = inboxItem(entry)
-        if (item === undefined || seen.has(item.id)) continue
-        if (items.length >= INBOX_ITEMS) break
-        if (envelopeBytes(account, { unread: null, items: [...items, item], label: "Inbox" }, asOf) > SNAPSHOT_BYTES) break
-        seen.add(item.id)
-        items.push(item)
+      const truncated = await walkListed(
+        options.read,
+        account,
+        TOOLS.notifications,
+        "notifications",
+        { select: selectOf(NOTIFICATION_FIELDS) },
+        NOTIFICATION_PAGE,
+        NOTIFICATION_PAGES,
+        call,
+        (entry) => {
+          const item = inboxItem(entry)
+          if (item === undefined || seen.has(item.id)) return "continue"
+          if (items.length >= INBOX_ITEMS) return "truncated"
+          const candidate = { unread: null, items: [...items, item], label: "Inbox", truncated: true, notice: SNAPSHOT_TRUNCATED_NOTICE }
+          if (envelopeBytes(account, candidate, asOf) > SNAPSHOT_BYTES) return "truncated"
+          seen.add(item.id)
+          items.push(item)
+          return "continue"
+        },
+      )
+      return {
+        account,
+        data: { unread: null, items, label: "Inbox", truncated, ...(truncated ? { notice: SNAPSHOT_TRUNCATED_NOTICE } : {}) },
+        asOf,
+        trust: "untrusted",
       }
-      return { account, data: { unread: null, items, label: "Inbox" }, asOf, trust: "untrusted" }
     },
 
     async projects({ account, now, call }) {
-      const asOf = new Date(now).toISOString()
-      const answer = listOf(
-        await options.read(
-          account,
-          TOOLS.projects,
-          { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", limit: ISSUE_PAGE, select: selectOf(PROJECT_FIELDS) },
-          call,
-        ),
-        "projects",
+      return tableSnapshot(
+        options.read,
+        account,
         TOOLS.projects,
+        "projects",
+        { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(PROJECT_FIELDS) },
+        PROJECT_COLUMNS,
+        projectRow,
+        now,
+        call,
       )
-      return { account, data: { columns: PROJECT_COLUMNS, rows: tableRows(answer.items.map(projectRow), PROJECT_COLUMNS, account, asOf) }, asOf, trust: "untrusted" }
     },
 
     async cycles({ account, now, call }) {
-      const asOf = new Date(now).toISOString()
-      const answer = listOf(
-        await options.read(
-          account,
-          TOOLS.cycles,
-          { orderBy: "startsAt", orderDirection: "DESC", archiveMode: "active", limit: ISSUE_PAGE, select: selectOf(CYCLE_FIELDS) },
-          call,
-        ),
-        "cycles",
+      return tableSnapshot(
+        options.read,
+        account,
         TOOLS.cycles,
+        "cycles",
+        { orderBy: "startsAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(CYCLE_FIELDS) },
+        CYCLE_COLUMNS,
+        cycleRow,
+        now,
+        call,
       )
-      return { account, data: { columns: CYCLE_COLUMNS, rows: tableRows(answer.items.map(cycleRow), CYCLE_COLUMNS, account, asOf) }, asOf, trust: "untrusted" }
     },
 
     write: providerWrites(options.read),

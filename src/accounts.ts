@@ -14,7 +14,7 @@ import { MCP_URL } from "./provider/client.ts"
 /** The context part registration needs: the two transforms a plugin's setup context has. */
 export type AccountsContext = Pick<Plugin.Context, "integration" | "mcp">
 
-/** OpenCode 2.6.4's remote server config, so the `oauth` shape below is checked against the host's own types. */
+/** OpenCode 2.6.7's remote server config, so the `oauth` shape below is checked against the host's own types. */
 type RemoteConfig = Extract<Mcp.ServerConfig, { type: "remote" }>
 
 /** The scopes a Linear sign-in asks for: Linear's own read and write pair, which the MCP server advertises. */
@@ -71,4 +71,25 @@ export function registerMcpAccounts(
     options,
     server: (account) => serverConfig(redirects.get(account.alias)),
   })
+}
+
+/**
+ * Clear one alias's MCP sign-in state. Returns true only when an active connection was found and OpenCode accepted the
+ * `needs_auth` status update; false when the server is absent, already needs a sign-in, or has no active connection.
+ * A rejected list, lookup or status call propagates, so a failed clearing never reports success.
+ */
+export async function revokeMcpAccount(context: Pick<Plugin.Context, "mcp" | "integration">, server: string): Promise<boolean> {
+  const listed = await context.mcp.list()
+  const entry = listed.data.find((item) => item.name === server)
+  if (entry === undefined) return false
+  if (entry.status.status === "needs_auth") return false
+  const integrationID = typeof entry.integrationID === "string" && entry.integrationID.trim() !== "" ? entry.integrationID : server
+  const connection = await context.integration.connection.active(integrationID)
+  if (connection === undefined) return false
+  await context.integration.connection.status({
+    integrationID,
+    connection,
+    status: { status: "needs_auth", message: "Linear sign-in revoked for this alias. Sign in again." },
+  })
+  return true
 }

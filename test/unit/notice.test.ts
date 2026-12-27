@@ -54,7 +54,10 @@ async function bundledPackages(): Promise<Map<string, Bundled>> {
   for (const path of inputs) {
     if (!path.startsWith("node_modules/")) continue
     const text = readFileSync(join(root, path), "utf8")
-    for (const match of text.matchAll(/\/\/\s*node_modules\/((?:@[^/\s]+\/)?[^/\s]+)\//g)) if (keep(match[1])) names.add(match[1]!)
+    for (const match of text.matchAll(/\/\/\s*node_modules\/((?:@[^/\s]+\/)?[^/\s]+)\//g)) {
+      const name = match[1]
+      if (keep(name)) names.add(name)
+    }
   }
   const packages = new Map<string, Bundled>()
   for (const name of [...names].sort()) {

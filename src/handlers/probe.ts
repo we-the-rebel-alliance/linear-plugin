@@ -8,12 +8,13 @@ import { SOURCE } from "../provider/client.ts"
 import type { HandlerRuntime } from "./index.ts"
 
 /** Every source name this plugin's reads answer, so a probe may be asked about any of them. */
-export const PROBE_SOURCES: readonly string[] = [SOURCE, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE]
+const PROBE_SOURCES: readonly string[] = [SOURCE, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE]
 
 /** `probe`: the signed-in owner for one account. */
 export function probeHandler(runtime: HandlerRuntime): MethodHandler {
   return {
-    description: "Read the signed-in Linear owner and workspace for one account. Use it to tell aliases apart; it reads no issue.",
+    description:
+      "Probe one Linear account alias for its signed-in owner id (`linear:<GetCurrentUser.id>`) and provider-reported workspace; reads no issue. Inputs: optional account and source (linear, notifications, projects or cycles). Linear only (not Jira/GitHub/Notion).",
     input: {
       type: "object",
       properties: { source: { type: "string", description: "The source to probe; linear, notifications, projects or cycles." } },

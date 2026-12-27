@@ -15,31 +15,30 @@ Every method, source, action and bus event the manifest declares.
 | `notifications_read` | read | optional | `ListInboxNotifications` |
 | `projects_read` | read | optional | `ListProjects` |
 | `cycles_read` | read | optional | `ListCycles` |
-| `plan_comment` | read | optional | none |
-| `commit_comment` | send | none | `RetrieveEntities`, `PostComment` |
-| `plan_issue_create` | read | optional | none |
-| `commit_issue_create` | write | none | `CreateIssue` |
-| `plan_issue_update` | read | optional | none |
-| `commit_issue_update` | write | none | `RetrieveEntities`, `UpdateIssue` |
-| `plan_status_update` | read | optional | none |
-| `commit_status_update` | send | none | `RetrieveEntities`, `CreateProjectUpdate` |
-| `plan_document_save` | read | optional | none |
-| `commit_document_save` | write | none | `CreateDocument` |
-| `plan_notification_mark` | read | optional | none |
-| `commit_notification_mark` | write | none | `UpdateInboxNotification` |
-| `plan_issue_share` | read | optional | none |
-| `commit_issue_share` | share | none | `RetrieveEntities`, `UpdateIssue` |
+| `plan_comment` | read | optional | `GetCurrentUser` |
+| `commit_comment` | send | none | `GetCurrentUser`, `RetrieveEntities`, `PostComment` |
+| `plan_issue_create` | read | optional | `GetCurrentUser` |
+| `commit_issue_create` | write | none | `GetCurrentUser`, `CreateIssue` |
+| `plan_issue_update` | read | optional | `GetCurrentUser` |
+| `commit_issue_update` | write | none | `GetCurrentUser`, `RetrieveEntities`, `UpdateIssue` |
+| `plan_status_update` | read | optional | `GetCurrentUser` |
+| `commit_status_update` | send | none | `GetCurrentUser`, `RetrieveEntities`, `CreateProjectUpdate` |
+| `plan_document_save` | read | optional | `GetCurrentUser` |
+| `commit_document_save` | write | none | `GetCurrentUser`, `CreateDocument` |
+| `plan_notification_mark` | read | optional | `GetCurrentUser` |
+| `commit_notification_mark` | write | none | `GetCurrentUser`, `UpdateInboxNotification` |
+| `plan_issue_share` | read | optional | `GetCurrentUser` |
+| `commit_issue_share` | share | none | `GetCurrentUser`, `RetrieveEntities`, `UpdateIssue` |
 | `plan_revoke` | read | optional | none |
 | `revoke` | write | none | none |
-| `mcp:*` | write | optional | none |
-| `mcp:AddTeamMember` | write | optional | `AddTeamMember` |
+| `mcp:AddTeamMember` | admin | optional | `AddTeamMember` |
 | `mcp:AggregateInitiatives` | read | optional | `AggregateInitiatives` |
 | `mcp:AggregateProjects` | read | optional | `AggregateProjects` |
-| `mcp:BulkAddTeamMember` | write | optional | `BulkAddTeamMember` |
+| `mcp:BulkAddTeamMember` | admin | optional | `BulkAddTeamMember` |
 | `mcp:BulkUpdateIssue` | write | optional | `BulkUpdateIssue` |
 | `mcp:CheckTriageResponsibility` | read | optional | `CheckTriageResponsibility` |
 | `mcp:CreateAttachmentFromUpload` | write | optional | `CreateAttachmentFromUpload` |
-| `mcp:CreateAutomation` | write | optional | `CreateAutomation` |
+| `mcp:CreateAutomation` | admin | optional | `CreateAutomation` |
 | `mcp:CreateDocument` | write | optional | `CreateDocument` |
 | `mcp:CreateDocumentTemplate` | write | optional | `CreateDocumentTemplate` |
 | `mcp:CreateFile` | write | optional | `CreateFile` |
@@ -54,11 +53,11 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:CreateProject` | write | optional | `CreateProject` |
 | `mcp:CreateProjectLabel` | write | optional | `CreateProjectLabel` |
 | `mcp:CreateProjectMilestone` | write | optional | `CreateProjectMilestone` |
-| `mcp:CreateProjectSlackChannel` | write | optional | `CreateProjectSlackChannel` |
+| `mcp:CreateProjectSlackChannel` | send | optional | `CreateProjectSlackChannel` |
 | `mcp:CreateProjectTemplate` | write | optional | `CreateProjectTemplate` |
 | `mcp:CreateProjectUpdate` | send | optional | `CreateProjectUpdate` |
 | `mcp:CreateProjectView` | write | optional | `CreateProjectView` |
-| `mcp:CreateTeam` | write | optional | `CreateTeam` |
+| `mcp:CreateTeam` | admin | optional | `CreateTeam` |
 | `mcp:CreateTeamResource` | write | optional | `CreateTeamResource` |
 | `mcp:CreateUserSkill` | write | optional | `CreateUserSkill` |
 | `mcp:CreateWorkspaceResource` | write | optional | `CreateWorkspaceResource` |
@@ -86,7 +85,7 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:DeleteUserSkill` | delete | optional | `DeleteUserSkill` |
 | `mcp:DeleteWorkspaceResource` | delete | optional | `DeleteWorkspaceResource` |
 | `mcp:DescribeEntityTypes` | read | optional | `DescribeEntityTypes` |
-| `mcp:EditAutomation` | write | optional | `EditAutomation` |
+| `mcp:EditAutomation` | admin | optional | `EditAutomation` |
 | `mcp:EditComment` | write | optional | `EditComment` |
 | `mcp:ExtractImages` | read | optional | `ExtractImages` |
 | `mcp:GetCurrentUser` | read | optional | `GetCurrentUser` |
@@ -119,9 +118,9 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:ListUserSkills` | read | optional | `ListUserSkills` |
 | `mcp:ListUsers` | read | optional | `ListUsers` |
 | `mcp:ListWorkspaceResources` | read | optional | `ListWorkspaceResources` |
-| `mcp:MergeInitiativeLabels` | write | optional | `MergeInitiativeLabels` |
-| `mcp:MergeIssueLabels` | write | optional | `MergeIssueLabels` |
-| `mcp:MergeProjectLabels` | write | optional | `MergeProjectLabels` |
+| `mcp:MergeInitiativeLabels` | delete | optional | `MergeInitiativeLabels` |
+| `mcp:MergeIssueLabels` | delete | optional | `MergeIssueLabels` |
+| `mcp:MergeProjectLabels` | delete | optional | `MergeProjectLabels` |
 | `mcp:PinDocument` | write | optional | `PinDocument` |
 | `mcp:PostComment` | send | optional | `PostComment` |
 | `mcp:PrepareFileUpload` | write | optional | `PrepareFileUpload` |
@@ -130,7 +129,7 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:QueryProjectActivity` | read | optional | `QueryProjectActivity` |
 | `mcp:ReadFile` | read | optional | `ReadFile` |
 | `mcp:ReadSkillGuide` | read | optional | `ReadSkillGuide` |
-| `mcp:RemoveTeamMember` | write | optional | `RemoveTeamMember` |
+| `mcp:RemoveTeamMember` | admin | optional | `RemoveTeamMember` |
 | `mcp:ReportMissingFeature` | send | optional | `ReportMissingFeature` |
 | `mcp:RerunPullRequestReview` | send | optional | `RerunPullRequestReview` |
 | `mcp:ResolveComment` | write | optional | `ResolveComment` |
@@ -145,8 +144,8 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:RetireIssueLabel` | write | optional | `RetireIssueLabel` |
 | `mcp:RetireProjectLabel` | write | optional | `RetireProjectLabel` |
 | `mcp:RetrieveEntities` | read | optional | `RetrieveEntities` |
-| `mcp:RunAutomation` | write | optional | `RunAutomation` |
-| `mcp:SaveReviewCriterion` | write | optional | `SaveReviewCriterion` |
+| `mcp:RunAutomation` | admin | optional | `RunAutomation` |
+| `mcp:SaveReviewCriterion` | admin | optional | `SaveReviewCriterion` |
 | `mcp:SearchDocumentation` | read | optional | `SearchDocumentation` |
 | `mcp:SearchEntities` | read | optional | `SearchEntities` |
 | `mcp:SetReminder` | write | optional | `SetReminder` |
@@ -156,7 +155,7 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:SuggestInitiativeProperties` | read | optional | `SuggestInitiativeProperties` |
 | `mcp:SuggestIssueProperties` | read | optional | `SuggestIssueProperties` |
 | `mcp:SuggestProjectProperties` | read | optional | `SuggestProjectProperties` |
-| `mcp:UpdateAutomation` | write | optional | `UpdateAutomation` |
+| `mcp:UpdateAutomation` | admin | optional | `UpdateAutomation` |
 | `mcp:UpdateCycle` | write | optional | `UpdateCycle` |
 | `mcp:UpdateDocument` | write | optional | `UpdateDocument` |
 | `mcp:UpdateDocumentTemplate` | write | optional | `UpdateDocumentTemplate` |
@@ -176,9 +175,9 @@ Every method, source, action and bus event the manifest declares.
 | `mcp:UpdateProjectUpdate` | write | optional | `UpdateProjectUpdate` |
 | `mcp:UpdateProjectView` | write | optional | `UpdateProjectView` |
 | `mcp:UpdatePullRequestReviewFinding` | write | optional | `UpdatePullRequestReviewFinding` |
-| `mcp:UpdateRiskAssessment` | write | optional | `UpdateRiskAssessment` |
-| `mcp:UpdateTeam` | write | optional | `UpdateTeam` |
-| `mcp:UpdateTeamMemberRole` | write | optional | `UpdateTeamMemberRole` |
+| `mcp:UpdateRiskAssessment` | admin | optional | `UpdateRiskAssessment` |
+| `mcp:UpdateTeam` | admin | optional | `UpdateTeam` |
+| `mcp:UpdateTeamMemberRole` | admin | optional | `UpdateTeamMemberRole` |
 | `mcp:UpdateTeamResource` | write | optional | `UpdateTeamResource` |
 | `mcp:UpdateUserSkill` | write | optional | `UpdateUserSkill` |
 | `mcp:UpdateWorkspaceResource` | write | optional | `UpdateWorkspaceResource` |
@@ -188,17 +187,17 @@ Every method, source, action and bus event the manifest declares.
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
-| `linear.activity` | events | `issue` | `events_list` | free |
-| `linear.issues` | snapshot | `list` | `issues` | free |
-| `linear.notifications` | snapshot | `inbox` | `notifications_read` | free |
-| `linear.projects` | snapshot | `table` | `projects_read` | free |
-| `linear.cycles` | snapshot | `table` | `cycles_read` | free |
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
+| `linear.activity` | events | `issue` | `events_list` | work | true | `GetCurrentUser`, `ListIssues`, `ListInboxNotifications` | free |
+| `linear.issues` | snapshot | `x-linear/issues` | `issues` | work | true | `ListIssues` | free |
+| `linear.notifications` | snapshot | `x-linear/inbox` | `notifications_read` | work | true | `ListInboxNotifications` | free |
+| `linear.projects` | snapshot | `table` | `projects_read` | work | true | `ListProjects` | free |
+| `linear.cycles` | snapshot | `table` | `cycles_read` | work | true | `ListCycles` | free |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
 | `linear.revoke` | local | `plan_revoke` | `revoke` |
 | `linear.comment` | notify | `plan_comment` | `commit_comment` |
@@ -218,41 +217,56 @@ Every method, source, action and bus event the manifest declares.
 
 - **`status`** takes no account. It reports the plugin's version, the OpenCode host, one entry per alias from
   OpenCode's MCP server list, the agents that lack the generated rules, and a next step. It reads no Linear content.
-- **`probe`** reads one alias's owner and workspace, through `GetCurrentUser`. It reads no issue and no
-  notification.
+- **`probe`** reads one alias's owner and workspace, through `GetCurrentUser`. The owner id is
+  `linear:<exact GetCurrentUser.id>`; email is not identity and no `mailto:` authority is invented. A workspace appears
+  as provider-reported label data (`linear-workspace:<organization.id>` when both id and label are returned), never as
+  a verified issuer; the host verifies issuer and workspace binding from credential evidence. It reads no issue and no
+  notification. The answer names the source it was asked about, so a collector that binds `linear.projects` or
+  `linear.cycles` sees its own source name.
 - **`events_list`** reads the `linear` source for one alias: changes to issues assigned to that account and its
-  notifications, oldest first. A cursor is bound to the plugin, source and account; another account's cursor is
-  `CURSOR_INVALID`. One feed failing lists the other and names the failed feed in `failed[]` as `feed:issues` or
-  `feed:notifications`, with that feed's position kept in the cursor.
-- **`issues`** answers the `linear.issues` snapshot: up to fifty assigned issues as the contract's `list` output,
-  most recently updated first, in every state. It is a sample, not a count. It reads only `ListIssues`; the identity
-  read (`GetCurrentUser`) belongs to `probe`, and to the activity page's own identity check.
-- **`notifications_read`** answers the `linear.notifications` snapshot: up to thirty inbox notifications, newest first,
-  as the contract's `inbox` output, with the actor, a short preview and the issue's link. An unread assignment or
-  mention is marked important. It is a sample, not a count of unread items; `unread` is `null`, because one page
-  cannot prove a total.
-- **`projects_read`** and **`cycles_read`** answer the `linear.projects` and `linear.cycles` snapshots: up to fifty
-  active projects (newest update) or cycles (latest start) as the contract's `table` output. A progress cell is Linear's
-  fraction as a whole percent, whether the live answer states it as a number or as text such as `"0.5"` or `"50%"`. A
-  row whose name or title holds a credential is dropped, never shown.
-- **`probe`** names the source it was asked about, so a collector that binds `linear.projects` or `linear.cycles`
-  sees its own source name.
-- **The `mcp:` methods** are Linear's own MCP tools, declared one by one so each has its class: 49 reads, 75 writes,
-  five sends, 23 deletes and one share. `mcp:*` is one more write rule, emitted before them, so a tool Linear
-  renames or adds is denied at `read-only` and asked at `ask-changes` instead of falling through to OpenCode's base
-  allow-all. The server owns them; the manifest states their risk.
-- **The activity source** is private, free, and 900 KB per page. Its event URLs are on `linear.app`. The issues
-  snapshot is private, free, and 64 KB.
+  notifications, oldest first. A cursor is bound to the plugin, source, account, exact owner/workspace observation,
+  consent projection and host-asserted principal and grant context; another account, owner, workspace, consent or
+  principal is `CURSOR_INVALID`. One feed failing lists the other and names the failed feed in `failed[]` as
+  `feed:issues` or `feed:notifications`, with that feed's position and seen hashes preserved in the cursor.
+- **`issues`** answers `linear.issues` as the extension output `x-linear/issues`: it walks list pages up to fifty
+  assigned issues, most recently updated first, in every state, and always carries `truncated`; when the fifty-row
+  ceiling or the 64 KB cap leaves data out, `truncated` is `true` with a `notice`. It reads only `ListIssues`; the
+  identity read (`GetCurrentUser`) belongs to `probe`, and to the activity page's own identity check.
+- **`notifications_read`** answers `linear.notifications` as the extension output `x-linear/inbox`: it walks pages up to
+  thirty inbox notifications, newest first, with a short preview and the issue's link, and always carries `truncated`;
+  when the thirty-row ceiling or 64 KB cap leaves data out, `truncated` is `true` with a `notice`. An unread assignment
+  or mention is marked important. `unread` stays `null`, because a capped sample cannot prove a total.
+- **`projects_read`** and **`cycles_read`** answer the `linear.projects` and `linear.cycles` snapshots as the contract's
+  `table` output. They walk every page they can fit within 500 rows and 64 KB and set `truncated` with a `notice` when
+  more data remains. A progress cell is Linear's fraction as a whole percent, whether the live answer states it as a
+  number or as text such as `"0.5"` or `"50%"`. A row whose name or title holds a credential is dropped, never shown.
+- **The `mcp:` methods** are Linear's own MCP tools, declared one by one from the captured 153-tool catalogue so each
+  keeps its class: 49 reads, 75 writes, five sends, 23 deletes and one share. The reviewed concrete expansion is pinned
+  by digest, and each row claims only its own operation. Every raw non-read MCP mutation carries `effect: ask`, so it
+  asks even under `access: all`. Each of the 153 concrete rows keeps its own class and policy, and no `mcp:*` wildcard
+  row is declared. The server owns the tools; the manifest states their risk.
+- **Every source is personal work data.** All five declare category `work`, `private: true`, nonempty operations and
+  cost `free`; none exposes a user filter, so a grant confirms the whole source within its fixed input and bounds, and
+  a snapshot declares no params. The activity source is 900 KB per page and declares the `linear` identity service for
+  its `linear:<user-id>` actors; notification events invent no actor from prose. The issues, notifications, projects
+  and cycles snapshots are 64 KB.
+- **Each source's signals are backed.** `linear.activity`, `linear.issues`, `linear.notifications` and
+  `linear.projects` advertise `bus` because a successful action commit emits `changed` for them. `linear.cycles` is
+  pull only because no plugin action writes a cycle.
 - **Eight actions: seven typed writes, each a preview and a commit, and `revoke`.** `linear.comment`,
   `linear.issue-create`, `linear.issue-update`, `linear.status-update`, `linear.document-save`,
   `linear.notification-mark` and `linear.issue-share` are the plugin's own writes, each over a live Linear MCP tool named
   in its `operations`. The planning read writes nothing and answers the exact change with its cost and whom it reaches;
   the commit takes only the `planId` the register minted, resolves an identifier to a UUID where the live tool needs
-  one, runs the one Linear tool the plan described, and answers Linear's identifier and link. The eight are honest about
-  their effect: a comment, an issue, a status update and a share reach people as `notify`; a document, a notification
-  mark and a revoke are `local`; a mark and a revoke are also reversible.
-- **Linear's own MCP tools** stay pass-through writes with no action, because `register` has no handler for an `mcp:`
-  method and the tool names no preview and commit. Use them directly for the changes that need no preview.
+  one, runs the one Linear tool the plan described, and answers Linear's identifier and link. The eight declare their
+  effects: a comment, an issue, a status update and a share reach people as `notify`; a document, a notification mark
+  and a revoke are `local`. Nonlocal action commits carry `effect: ask`, so they ask under `access: all` too; `revoke`
+  also carries `effect: ask` although its declared effect is `local`. All eight declare `reversible: false` because none
+  has a separate tested undo action. `revoke` previews `revoked: false`
+  and commits `revoked: true` only after an active connection is cleared; an absent connection returns false and a
+  rejected clearing fails instead of claiming success.
+- **Linear's own MCP tools** stay pass-through methods with no action, because `register` has no handler for an `mcp:`
+  method and the tool names no preview and commit. Use them directly for reads and changes that need no preview.
 - **Bus events:** `account` when status finds an alias that needs a sign-in or failed; `status` once when the plugin
   finishes setup; `changed` after a commit, once per source the action's `appliesTo` declares, so a collector re-reads
   that source. A read emits nothing.

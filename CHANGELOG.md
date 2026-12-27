@@ -1,10 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.0.0-beta (2026-12-27)
+
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+- Bump the OpenCode beta host baseline from `2.6.6` to `2.6.7`.
 
 - Move the `@we-the-rebel-alliance/plugin-contract` pin from `v0.10.0` to `v0.0.0-beta`, at commit
   `06404083bb6a9f201e05c95410afefcbee0ca570`. The repository-style test accepts a prerelease tag, and the `NOTICE`,
   README, docs and `CONTRIBUTING.md` name the new pin.
+- Release polish: every own tool description and the namespace summary state their inputs and Linear-only boundary
+  within the 300 and 400 character limits; remove dead exports, an unused tool name and unreachable identifier branches;
+  align the skills, docs, generated sections and changelog with the manifest.
+- Prepare the v2 beta engineering: manifest wire version 2, exact OpenCode `2.6.6` support with `tested` empty,
+  `@opencode/plugin` and `@opencode/sdk` `2.6.6`, and presentation v1.
+- Classify all five sources as personal `work` data with backed `bus` signals (cycles pull only), add the `linear`
+  identity service and person-labelled actors, and add a reviewed `mcp:*` deny policy pinning the 153-tool concrete
+  expansion. Update action metadata with combined `effects`, `reversible: false`, titled inputs and effect-free
+  previews, and add synthetic approval, decline, duplicate and uncertain-outcome tests plus neutral/alternate-brand
+  screen fixtures.
+- Review fixes: derive the probe owner from the exact `GetCurrentUser.id` as `linear:<id>` (no `mailto` or email
+  identity), retain workspace only as provider-reported data, and document that the host verifies issuers; bind
+  cursors to owner/workspace, consent projection and host principal/grant context while preserving seen hashes on feed
+  failure; sanitize provider labels and mark a stuck count-0 page incomplete; paginate snapshots and mark incomplete
+  shapes explicitly with `truncated` and a notice (`x-linear/issues` and `x-linear/inbox` extensions); require an ask
+  even under `all` for nonlocal action commits, `revoke` and raw MCP mutations, with fail-closed grant verification and
+  synthetic test verifier wiring; report revoke success only when an active connection was cleared; and restore the
+  `v*` release workflow caller.
 
 ## 0.0.11 (2026-12-21)
 
@@ -16,7 +37,7 @@ read and a commit.
   private and free, is 64 KB, and nudges a consumer with `changed`.
 - **Eight actions: seven typed writes, each a preview and a commit, and `revoke`.** Each of the seven is a planning
   read and a commit over a live Linear MCP tool: `linear.comment`, `linear.issue-create`, `linear.issue-update`,
-  `linear.status-update`, `linear.document-save`, `linear.notification-mark` (reversible) and `linear.issue-share`. A
+  `linear.status-update`, `linear.document-save`, `linear.notification-mark` and `linear.issue-share`. A
   preview writes nothing and answers the exact change with its cost and whom it reaches; a commit takes only the
   `planId` the register minted, resolves an identifier to a UUID where the live tool needs one, runs the one live Linear
   tool the plan described, and emits `changed` for each source its `appliesTo` declares. Each action's declared `output`
@@ -25,7 +46,7 @@ read and a commit.
 - **`probe` names the source it was asked about,** so a collector that binds `linear.projects` or `linear.cycles` sees
   its own source name.
 - `test/sources-actions.test.ts` proves the three snapshots and all seven typed actions through `register` and `act`,
-  and the fixture records each action's preview and commit and a valid grant with #40's four refusals.
+  and the fixture records each action's preview and commit and a valid grant with the four grant refusals.
 
 ## 0.0.10 (2026-12-20)
 

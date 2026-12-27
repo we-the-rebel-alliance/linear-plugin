@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { accountName, accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { actSessionRules, evaluate } from "@we-the-rebel-alliance/plugin-contract/access"
-import { checkManifest, findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import { methodEntries } from "@we-the-rebel-alliance/plugin-contract/register"
+import { canonicalJson, checkManifest, findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { assertHost, methodEntries } from "@we-the-rebel-alliance/plugin-contract/register"
 import { handlersFor } from "../src/handlers/index.ts"
 import { manifest, packageName, version } from "../src/manifest.ts"
 import { runtimeFor } from "./support/handlers.ts"
@@ -25,20 +26,35 @@ const classes = (): Record<string, number> => {
 test("the package and the manifest share one name, version and hash", () => {
   assert.equal(manifest.plugin.name, "linear")
   assert.equal(packageName, "@we-the-rebel-alliance/linear-plugin")
-  assert.equal(version, "0.0.11")
+  assert.equal(version, "0.0.0-beta")
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
-  assert.deepEqual(manifest.plugin.host, { opencode: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+  assert.deepEqual(manifest.plugin.host, { opencode: "2.6.7", tested: [] })
   assert.ok(manifest.plugin.summary.length <= 400, `the namespace line is ${manifest.plugin.summary.length} characters`)
+  assert.deepEqual(manifest.toolList, { stable: true })
+  assert.deepEqual(manifest.egress, { hosts: ["mcp.linear.app"], authorization: ["linear.app", "api.linear.app"] })
 })
 
-test("the methods table classifies all 178 callables and no method is pinned", () => {
-  assert.equal(Object.keys(manifest.methods).length, 178)
-  assert.deepEqual(classes(), { read: 65, send: 7, write: 81, delete: 23, share: 2 })
+test("an untested host starts and reports untested status while a missing API refuses with its name", () => {
+  const started = assertHost({ app: { version: "2.7.0" } } as never, manifest)
+  assert.equal(started.tested, false)
+  assert.match(started.note ?? "", /OpenCode 2\.7\.0 is untested/)
+  assert.throws(
+    () => assertHost({ app: { version: "2.6.7" }, tool: { transform() {} } } as never, manifest),
+    /UNAVAILABLE: linear needs .*ctx\.agent\.list/,
+  )
+})
+
+test("the methods table classifies all 177 callables and no method is pinned", () => {
+  assert.equal(Object.keys(manifest.methods).length, 177)
+  assert.deepEqual(classes(), { read: 65, send: 8, write: 64, delete: 26, share: 2, admin: 12 })
   for (const [name, item] of Object.entries(manifest.methods)) {
     assert.equal(item.pinned, undefined, `${name} is pinned`)
     if (name.startsWith("mcp:Delete")) assert.equal(item.class, "delete", name)
-    if (name === "mcp:MergeIssueLabels") assert.equal(item.class, "write")
+    if (name === "mcp:MergeIssueLabels" || name === "mcp:MergeProjectLabels" || name === "mcp:MergeInitiativeLabels") {
+      assert.equal(item.class, "delete", name)
+    }
+    if (name === "mcp:CreateProjectSlackChannel") assert.equal(item.class, "send", name)
     if (name.startsWith("mcp:Share")) assert.equal(item.class, "share", name)
   }
   assert.equal(manifest.methods["status"]?.accounts, "none")
@@ -52,15 +68,30 @@ test("the methods table classifies all 178 callables and no method is pinned", (
   }
 })
 
-test("every live Linear tool is listed, and mcp:* keeps undeclared tools at write", () => {
-  const wildcard = manifest.methods["mcp:*"]
-  assert.deepEqual(wildcard, { class: "write", accounts: "optional" })
+test("every live Linear tool is listed with its reviewed class", () => {
+  assert.equal(manifest.methods["mcp:*"], undefined)
   assert.equal(recorded.count, 153)
+  assert.equal(recorded.tools.length, 153)
+  assert.equal(new Set(recorded.tools.map((tool) => tool.name)).size, 153, "the captured catalogue repeats a tool")
   const ours = Object.entries(manifest.methods)
     .filter(([name]) => name.startsWith("mcp:") && name !== "mcp:*")
     .map(([name, item]) => ({ name: name.slice("mcp:".length), class: item.class }))
     .sort((left, right) => left.name.localeCompare(right.name))
   assert.deepEqual(ours, [...recorded.tools].sort((left, right) => left.name.localeCompare(right.name)))
+  // The reviewed expansion is pinned by digest: a renamed, added or reclassified concrete tool fails until reviewed.
+  const reviewed = [...recorded.tools]
+    .map((tool) => ({ name: tool.name, class: tool.class }))
+    .sort((left, right) => left.name.localeCompare(right.name))
+  assert.equal(
+    `sha256:${createHash("sha256").update(canonicalJson(reviewed)).digest("hex")}`,
+    "sha256:91a60d4cd9cc8dd43ad12641d1d64b68fcc6c29586f7c741683df6876ae11903",
+  )
+  for (const [name, item] of Object.entries(manifest.methods)) {
+    if (!name.startsWith("mcp:") || name === "mcp:*") continue
+    assert.equal(item.accounts, "optional", name)
+    assert.deepEqual(item.operations, [name.slice("mcp:".length)], `${name} claims another operation`)
+    assert.equal(item.effect, item.class === "read" ? undefined : "ask", `${name} does not keep its reviewed ask policy`)
+  }
 })
 
 test("the handler table declares exactly the manifest's own methods", () => {
@@ -110,6 +141,15 @@ test("the handler table declares exactly the manifest's own methods", () => {
     assert.equal(entry.commit, commits[0]?.[0], `${entry.name} does not name the one method that commits it`)
   }})
 
+test("every own tool description is one line of at most 300 characters", () => {
+  const entries = methodEntries(manifest, handlersFor(runtimeFor()))
+  for (const entry of entries) {
+    assert.ok(entry.handler.description.length > 0, `${entry.name} has no description`)
+    assert.ok(entry.handler.description.length <= 300, `${entry.name} description is ${entry.handler.description.length} characters`)
+    assert.equal(entry.handler.description.includes("\n"), false, `${entry.name} description is not one line`)
+  }
+})
+
 test("the sources read declared read methods, and their operations are among the method's", () => {
   const expected = ["linear.activity", "linear.issues", "linear.notifications", "linear.projects", "linear.cycles"]
   assert.deepEqual(manifest.sources.map((source) => source.id), expected)
@@ -119,10 +159,12 @@ test("the sources read declared read methods, and their operations are among the
   const issues = findSource(manifest, "linear.issues")
   assert.equal(issues?.kind, "snapshot")
   assert.equal(issues?.method, "issues")
-  assert.equal(issues?.output, "list")
+  assert.equal(issues?.output, "x-linear/issues")
+  assert.ok(issues?.outputSchema !== undefined)
   const notifications = findSource(manifest, "linear.notifications")
   assert.equal(notifications?.kind, "snapshot")
-  assert.equal(notifications?.output, "inbox")
+  assert.equal(notifications?.output, "x-linear/inbox")
+  assert.ok(notifications?.outputSchema !== undefined)
   assert.equal(notifications?.method, "notifications_read")
   assert.deepEqual(notifications?.input, { source: "notifications" })
   assert.deepEqual(notifications?.signals, ["bus"])
@@ -135,11 +177,25 @@ test("the sources read declared read methods, and their operations are among the
     assert.deepEqual(found?.input, { source }, id)
   }
   for (const source of manifest.sources) {
+    assert.equal(source.category, "work", `${source.id} has no truthful category`)
+    assert.equal(source.private, true, `${source.id} must stay personal`)
+    assert.equal(source.scope, undefined, `${source.id} exposes no user filter, so it offers the whole source only`)
     assert.ok(manifest.methods[source.method] !== undefined, `${source.id} names a method the manifest does not declare`)
     assert.equal(manifest.methods[source.method]?.class, "read", `${source.id} is read by a method that is not a read`)
     const declared = new Set(manifest.methods[source.method]?.operations ?? [])
     for (const operation of source.operations ?? []) assert.ok(declared.has(operation), `${source.id} reads ${operation}, which ${source.method} does not declare`)
+    if (source.signals?.includes("bus")) {
+      assert.ok(
+        manifest.actions.some((action) => action.appliesTo?.sources.includes(source.id)),
+        `${source.id} advertises bus without a successful write that emits changed for it`,
+      )
+    }
   }
+  assert.equal(activity?.identityService, "linear")
+  assert.deepEqual(activity?.signals, ["bus"])
+  assert.equal(issues?.signals?.[0], "bus")
+  assert.equal(findSource(manifest, "linear.projects")?.signals?.[0], "bus")
+  assert.equal(findSource(manifest, "linear.cycles")?.signals, undefined)
 })
 
 test("two aliases resolve to the MCP servers OpenCode signs in to", () => {
@@ -173,7 +229,23 @@ test("the manifest declares every bus event, every action, and an action for eac
     assert.equal(manifest.methods[action.preview]?.class, "read", `${action.id}'s preview is not a read`)
     assert.notEqual(manifest.methods[action.commit]?.class, "read", `${action.id}'s commit is a read`)
     assert.equal(manifest.methods[action.commit]?.commits, action.preview, `${action.id}'s commit does not name its preview`)
+    assert.ok(action.title.length > 0 && action.title.length <= 80, `${action.id} needs a title`)
+    assert.ok(action.description.length > 0 && action.description.length <= 500, `${action.id} needs a description`)
+    assert.equal(action.reversible, false, `${action.id} has no separate tested undo action`)
+    assert.equal(action.undo, undefined, `${action.id} claims an undo action`)
+    assert.ok(action.effects.length > 0 && new Set(action.effects).size === action.effects.length, `${action.id} needs unique effects`)
   }
+  const effectsOf = Object.fromEntries(manifest.actions.map((action) => [action.id, action.effects]))
+  assert.deepEqual(effectsOf, {
+    "linear.revoke": ["local"],
+    "linear.comment": ["notify"],
+    "linear.issue-create": ["notify"],
+    "linear.issue-update": ["notify"],
+    "linear.status-update": ["notify"],
+    "linear.document-save": ["local"],
+    "linear.notification-mark": ["local"],
+    "linear.issue-share": ["notify"],
+  })
   const writing = Object.entries(manifest.methods).filter(([, item]) => item.class !== "read")
   assert.notDeepEqual(writing, [])
   for (const [name] of writing) {
@@ -188,6 +260,17 @@ test("an unknown profile field is refused by the empty profile schema", () => {
   assert.equal(plan.ok, false)
   if (plan.ok) return
   assert.ok(plan.problems[0]?.includes("options.accounts.work"))
+})
+
+test("an act's fenced session allows the signed-in user read of every preview and commit", () => {
+  for (const action of manifest.actions) {
+    if (action.id === "linear.revoke") continue
+    for (const phase of ["preview", "commit"] as const) {
+      const rules = actSessionRules(manifest, action, { action: action.id, account: "work" }, phase, ["work", "personal"])
+      assert.equal(rules.ok, true, action.id)
+      if (rules.ok) assert.equal(evaluate(rules.value, "linear-work_GetCurrentUser", "*"), "allow", `${action.id} ${phase}`)
+    }
+  }
 })
 
 test("an act's fenced session allows the identity read a commit resolves an identifier through", () => {

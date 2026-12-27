@@ -34,7 +34,8 @@ const ACCOUNTS_LIST_OUTPUT = {
 /** List connected Linear aliases without failing on signed-out or unavailable ones. */
 export function accountsListHandler(runtime: HandlerRuntime): MethodHandler {
   return {
-    description: "List every signed-in Linear account alias with its user id, name, email, workspace and active state.",
+    description:
+      "List signed-in Linear account aliases with user id, name, email, workspace and active state. Takes no input; signed-out aliases are omitted. Linear only (not Jira/GitHub/Notion).",
     input: EMPTY,
     output: ACCOUNTS_LIST_OUTPUT,
     async run(_input, call: MethodCall) {

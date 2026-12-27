@@ -5,33 +5,20 @@
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { SOURCE } from "../provider/client.ts"
 import { refuseSource } from "./shared.ts"
+import { ISSUE_LIST_OUTPUT, snapshotEnvelope } from "./snapshot.ts"
 import type { HandlerRuntime } from "./index.ts"
-
-/** The snapshot envelope around the contract's `list` output. */
-const SNAPSHOT = {
-  type: "object",
-  properties: {
-    account: { type: "string" },
-    data: { type: "object", additionalProperties: true },
-    asOf: { type: "string" },
-    trust: { type: "string", const: "untrusted" },
-  },
-  required: ["account", "data", "asOf", "trust"],
-  additionalProperties: false,
-} as const
 
 /** `issues`: up to fifty assigned issues as a list, most recently updated first, in every state. */
 export function issuesHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description:
-      "The Linear issues assigned to one account, most recently updated first, in every state: up to fifty rows of identifier, title and state. " +
-      "A sample, not a count; use Linear's ListIssues for totals and filters. It answers the `list` snapshot a collector binds to.",
+      "Read up to fifty issues assigned to one Linear account, most recently updated first, in every state, as the `x-linear/issues` snapshot; sets `truncated` and a notice when more exist. Inputs: optional account and source (linear). Use ListIssues for totals or filters; not Jira/GitHub/Notion.",
     input: {
       type: "object",
       properties: { source: { type: "string", description: "The source to read; only linear." } },
       additionalProperties: false,
     },
-    output: SNAPSHOT,
+    output: snapshotEnvelope(ISSUE_LIST_OUTPUT),
     async run(input, call) {
       const source = input["source"]
       if (source !== undefined && (typeof source !== "string" || source !== SOURCE)) refuseSource(runtime.plugin, String(source))

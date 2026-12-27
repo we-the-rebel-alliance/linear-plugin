@@ -20,7 +20,9 @@ The entry is deliberately thin. `register` from the contract wires doors 1 to 3:
 ## The call path
 
 1. OpenCode loads `dist/index.js` through the package's `./server` export and calls `setup(ctx)`.
-2. `assertHost` refuses an OpenCode release outside `>=2.5.1 <2.7.0`, unless `allowUntestedHost` is set.
+2. `assertHost` checks the required OpenCode APIs and refuses with `UNAVAILABLE` naming any missing one. Another OpenCode
+   release than `2.6.7` is not refused: the plugin starts and `status` reports it as untested; `allowUntestedHost` is
+   accepted and has no effect.
 3. `src/skills.ts` checks every `skills/<name>/SKILL.md` before anything registers. A malformed file throws
    `SCHEMA_VIOLATION` and fails setup, so a broken package is visible immediately.
 4. The account wiring adds one MCP server per alias through `ctx.mcp.transform`, named `linear` or `linear-<alias>`.
@@ -44,7 +46,8 @@ every directory in the package's `skills/`, reads its `SKILL.md`, parses the `--
 
 A file that fails a rule throws `SCHEMA_VIOLATION` with a next step, and setup fails: a package with a broken skill is
 not loaded silently. The package ships `linear` and `linear-write`, and both are always registered; the `access`
-option is enforced by the permission rules, not by hiding a skill.
+option is enforced by the permission rules, not by hiding a skill. `test/skills.test.ts` also checks that every vendor
+tool a skill names is in the reviewed concrete MCP expansion.
 
 Both shipped descriptions are one quoted line, because they contain `: ` and an unquoted plain scalar would be read as
 a nested mapping. `test/skills.test.ts` checks YAML's block forms, and `test/host/skills.test.ts` compares each
@@ -54,22 +57,33 @@ the CommonJS parser a real `require` in the ES module.
 
 ## The provider
 
-`src/provider/client.ts` is the only file that names Linear. It reads through the host's own MCP tool executors, one
-server per alias: `linear_ListIssues` for `default`, `linear-work_ListIssues` for `work`. The plugin holds no token
-and asserts no permission on the tool; the host checks the MCP tool's own rules when it runs it.
+`src/provider/client.ts` is the only source file that names Linear's MCP endpoint. It reads through the host's own MCP
+tool executors, one server per alias: `linear_ListIssues` for `default`, `linear-work_ListIssues` for `work`. The
+plugin holds no token and asserts no permission on the tool; the host checks the MCP tool's own rules when it runs it.
 
 The provider builds every answer with the contract's own modules:
 
-- `makeEvent` normalises an issue or notification into an event and computes its hash;
+- `makeEvent` normalises an issue or notification into an event, labels issue actors as `linear:<id>` people with
+  their role, and computes its hash;
 - `screenEvents` refuses an item that holds a secret;
 - `fitPage` keeps a page inside the source's `maxBytes`;
-- `eventsListResult` and `probeResult` build the page and the probe answer;
-- `encodeBoundCursor` / `decodeBoundCursor` bind a cursor to the plugin, source and account.
+- `eventsListResult` and `probeResult` build the page and the probe answer; the probe owner is
+  `linear:<exact GetCurrentUser.id>` with provider-reported workspace data, never an email identity or invented issuer;
+- `encodeBoundCursor` / `decodeBoundCursor` bind a cursor to the plugin, source and account, and its state carries the
+  exact owner/workspace observation, consent projection hash and host-asserted principal and grant context;
+- the snapshot readers walk live list pages and set explicit `truncated` and `notice` markers when their output shape or
+  byte cap cannot hold every row.
 
 It carries a two-minute lookback: a write Linear shows after a listing read past its time is still listed once, by the
 hashes the cursor keeps for that window. When more changed than one call reads, the page answers `gap` once and says
 where it resumes. When one of the two feeds cannot be read, the page lists the other, names the failed feed in
-`failed[]`, and keeps that feed's position in the cursor for the next read.
+`failed[]`, and keeps that feed's position and seen hashes in the cursor for the next read.
+
+The plugin does not invent grant authority: it holds no signing keys or durable grant store, and `src/index.ts` calls
+`register` without grant wiring. The stock OpenCode 2.6.7 host provides no grant verifier, so action grants are
+unavailable and RPC action grants fail closed with `GRANT_INVALID`. The guarded offline tests inject an ephemeral
+verifier into `register`. Host permission asks remain the confirmation route; every nonlocal action commit, `revoke`
+and every raw MCP mutation requires an ask even under `access: all`.
 
 ## OpenCode APIs
 
@@ -88,8 +102,9 @@ where it resumes. When one of the two feeds cannot be read, the page lists the o
 ## State and caching
 
 The plugin keeps no content cache and no credential. The consumer owns the cursor and stores it; the plugin binds the
-cursor to the account and refuses one that another account presents. `status` reads OpenCode's MCP server list on
-demand and never calls Linear.
+cursor to the account, exact owner/workspace observation, consent projection and host-asserted principal and grant
+context, and refuses one that another account, owner, workspace, consent or principal presents. `status` reads
+OpenCode's MCP server list on demand and never calls Linear.
 
 ## Build
 
@@ -97,4 +112,4 @@ demand and never calls Linear.
 OpenCode provides it; the contract modules are bundled, so an install needs no build. `dist/` is generated by
 `npm run bundle` and is committed, so a git install never runs a lifecycle script. The bundle finds the skills at
 `../skills/` from its own URL, which is the installed package's `skills/` folder; `package.json` `files` ships that
-folder, and `test/host/skills.test.ts` proves the built file registers both skills on the real 2.5.1 host.
+folder, and `test/host/skills.test.ts` proves the built file registers both skills on the 2.6.7 host.

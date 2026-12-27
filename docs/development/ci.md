@@ -12,7 +12,7 @@ failed or skipped job therefore fails `ci`, instead of skipping it green.
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the reusable plugin CI at `master`, with `opencode-version: "2.6.4"`: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode) and its own aggregate |
+| `plugin` | the reusable plugin CI at `master`, with `opencode-version: "2.6.7"`: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode) and its own aggregate |
 | `pack` | `npm run pack`, which checks the files a consumer receives in the tarball |
 | `brand` | `node scripts/brand-guard.mjs --self-test` and `node scripts/brand-guard.mjs`, which fail when a product brand appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog |
 | `docs` | `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |
@@ -27,7 +27,7 @@ repository standard locally with `repo-check --local`.
 
 ## The other workflows
 
-- `release` runs on a tag `v*` and calls the organisation's reusable plugin release at
+- `release` runs on a `v*` tag and calls the organisation's reusable plugin release at
   `df619fa03ec7fcd69cf0c415170edc204c6418b9`. It checks that the tag is on `master` and names `package.json`'s
   version, runs plugin-kit's conformance check against the committed `dist/`, packs the tarball with the conformance
   report and `SHA256SUMS`, and creates a non-draft GitHub Release. See [Release](release.md).

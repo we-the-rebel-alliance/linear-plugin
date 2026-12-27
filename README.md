@@ -65,42 +65,51 @@ page renders. It also owns eight actions: seven typed writes that preview the ex
 - **Not for:** Linear's API, credentials or sign-in, which Linear's own MCP server and the OpenCode host hold; the
   plugin standard, its conformance suite and its permission model, which `plugin-contract` holds; or the agent host,
   its MCP executors and its skills registry, which OpenCode holds.
-- **Publishes:** a tagged GitHub Release `vX.Y.Z`, holding the tarball `we-the-rebel-alliance-linear-plugin-X.Y.Z.tgz`,
-  the `conformance.json` report and `SHA256SUMS`; a consumer installs it as
-  `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`, and nothing goes to npm. Its `./server` export speaks OpenCode's
-  plugin API `>=2.5.1 <2.7.0` and the contract's capability schema version `1`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at
-  `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta`,
-  resolved in `package-lock.json` to commit `06404083bb6a9f201e05c95410afefcbee0ca570`;
-  `@opencode/plugin` and `@opencode/sdk` at `2.5.1`, each with its `sha512` integrity in
-  `package-lock.json` and provided at run time by the OpenCode host; and Linear's MCP server at
-  `https://mcp.linear.app/mcp`, through the host's executors, with no version pin from this repository.
-- **Run by:** a person's OpenCode, which adds the release tag with `opencode plugin add`, and the managed host, at
-  `v0.0.4`, the release `deploy` pins through the app's curated pin. The host stays on that release until the app moves
-  it to this repository's 0.0.0 line.
+- **Publishes:** `v0.0.0-beta` is a beta release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
+  and the contract's capability schema version `2`; OpenCode `2.6.7` is the supported beta target with `tested` empty
+  pending release qualification, and other versions start and report themselves as untested, refusing only when a
+  required API is missing. Nothing is published to npm.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.1` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1`), at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`; `@opencode/plugin` and
+  `@opencode/sdk` at `2.6.7`, each with its `sha512` integrity in `package-lock.json` and provided at run time by the
+  OpenCode host; and Linear's MCP server at `https://mcp.linear.app/mcp`, through the host's executors, with no version
+  pin from this repository.
+- **Run by:** a person's stock OpenCode, targeting the supported beta host `2.6.7` (other versions start and report
+  untested status, refusing only if a required API is missing), which adds a beta tag with `opencode plugin add`.
 
 ### Connection display
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta/docs/reference/presentation.md).
-The host chooses an available account method and verifies the selected account after approval.
-Show only the scopes the current connection requests, then the scopes the provider actually grants.
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.1/docs/reference/presentation.md).
+The sidecar stays at presentation v1. The host chooses an available account method, owns the deployment brand and
+verifies the selected account after approval. Show only the scopes the current connection requests, then the scopes the
+provider actually grants; a wrong account, workspace or callback never appears connected. The probe owner id is
+`linear:<exact GetCurrentUser.id>`; email is never used as identity, a workspace is retained only as provider-reported
+observation, and the host verifies any issuer or workspace binding from credential evidence.
 
 ## Highlights
 
-- **Linear's own tools, unchanged.** Every one of the 153 live tools is declared and classified: 49 read, 75 write,
-  five send, 23 delete and one share. A read is still allowed at `read-only`, because its own rule comes after the
-  `mcp:*` wildcard.
-- **A cursor-based activity feed.** A cursor is bound to the plugin, source and account, and a gap or a failed feed is
-  named rather than guessed.
-- **Four snapshots for a page.** Your assigned issues as a list, your inbox as an inbox, and your projects and cycles as
-  tables, each a sample rather than a count.
-- **Seven preview-then-commit writes.** Each planning read shows the exact change, its cost and whom it reaches, and the
-  commit runs only the plan it stored, then nudges the sources it changed.
+- **Linear's own tools, pinned to the reviewed catalogue.** Every one of the 153 live tools is declared and
+  classified: 49 read, 75 write, five send, 23 delete and one share. Each declared tool carries its own reviewed row
+  and policy; no `mcp:*` wildcard row is declared. A declared read is still allowed at `read-only`.
+- **A cursor-based activity feed.** A cursor is bound to the plugin, source, account, exact owner/workspace, consent
+  projection and host-asserted principal and grant context; a gap or failed feed is named rather than guessed, and a
+  failed feed keeps its seen hashes for the retry.
+- **Four snapshots for a page.** Your assigned issues (`x-linear/issues`), inbox (`x-linear/inbox`), projects and
+  cycles (tables) walk every page they fit and explicitly set `truncated` with a notice when the output shape or byte
+  cap leaves data out.
+- **Eight actions: seven preview-then-commit writes and `revoke`.** Each planning read writes nothing and shows the exact
+  change, its cost and whom it reaches; the commit runs only the plan it stored, replays a completed result without
+  repeating the write, and nudges only the sources it changed.
+- **Personal, whole-source reads.** All five sources declare category `work`, `private: true`, nonempty operations and
+  no user filter; a grant confirms the whole source within its fixed input and bounds. The activity feed carries actors
+  in the `linear` identity namespace, and nothing is inferred from notification prose.
 - **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in with
   `/connect`.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
+  Nonlocal action commits, `revoke` and raw MCP mutations require an ask even under `all`; no `mcp:*` wildcard row is
+  declared. On stock OpenCode, commits ask through `ctx.permission.assert` and run through the plugin-local single-use
+  journal; a host-supplied grant that fails verification still fails closed.
 - **No runtime dependencies.** The built entry is committed, so the install needs no build step.
 - **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
 - **Two skills, loaded at start.** `linear` for reads and `linear-write` for changes.
@@ -110,7 +119,7 @@ Show only the scopes the current connection requests, then the scopes the provid
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.11
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta
 opencode reload
 
 # open OpenCode, run /connect and choose linear, then ask:
@@ -124,7 +133,8 @@ opencode
   [quickstart](docs/getting-started/quickstart.md), [configuration](docs/configuration.md).
 - **Guides**: [accounts](docs/accounts.md), [writing changes](docs/guides/changes.md),
   [automations](docs/automations.md), [security](docs/security.md).
-- **Reference**: [capabilities](docs/capabilities.md), [errors](docs/reference/errors.md).
+- **Reference**: [capabilities](docs/capabilities.md), [contract](docs/reference/contract.md),
+  [errors](docs/reference/errors.md).
 - **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
   [CI](docs/development/ci.md), [release](docs/development/release.md).
 
@@ -143,31 +153,30 @@ opencode
 | `notifications_read` | read | optional | `ListInboxNotifications` |
 | `projects_read` | read | optional | `ListProjects` |
 | `cycles_read` | read | optional | `ListCycles` |
-| `plan_comment` | read | optional | none |
-| `commit_comment` | send | none | `RetrieveEntities`, `PostComment` |
-| `plan_issue_create` | read | optional | none |
-| `commit_issue_create` | write | none | `CreateIssue` |
-| `plan_issue_update` | read | optional | none |
-| `commit_issue_update` | write | none | `RetrieveEntities`, `UpdateIssue` |
-| `plan_status_update` | read | optional | none |
-| `commit_status_update` | send | none | `RetrieveEntities`, `CreateProjectUpdate` |
-| `plan_document_save` | read | optional | none |
-| `commit_document_save` | write | none | `CreateDocument` |
-| `plan_notification_mark` | read | optional | none |
-| `commit_notification_mark` | write | none | `UpdateInboxNotification` |
-| `plan_issue_share` | read | optional | none |
-| `commit_issue_share` | share | none | `RetrieveEntities`, `UpdateIssue` |
+| `plan_comment` | read | optional | `GetCurrentUser` |
+| `commit_comment` | send | none | `GetCurrentUser`, `RetrieveEntities`, `PostComment` |
+| `plan_issue_create` | read | optional | `GetCurrentUser` |
+| `commit_issue_create` | write | none | `GetCurrentUser`, `CreateIssue` |
+| `plan_issue_update` | read | optional | `GetCurrentUser` |
+| `commit_issue_update` | write | none | `GetCurrentUser`, `RetrieveEntities`, `UpdateIssue` |
+| `plan_status_update` | read | optional | `GetCurrentUser` |
+| `commit_status_update` | send | none | `GetCurrentUser`, `RetrieveEntities`, `CreateProjectUpdate` |
+| `plan_document_save` | read | optional | `GetCurrentUser` |
+| `commit_document_save` | write | none | `GetCurrentUser`, `CreateDocument` |
+| `plan_notification_mark` | read | optional | `GetCurrentUser` |
+| `commit_notification_mark` | write | none | `GetCurrentUser`, `UpdateInboxNotification` |
+| `plan_issue_share` | read | optional | `GetCurrentUser` |
+| `commit_issue_share` | share | none | `GetCurrentUser`, `RetrieveEntities`, `UpdateIssue` |
 | `plan_revoke` | read | optional | none |
 | `revoke` | write | none | none |
-| `mcp:*` | write | optional | none |
-| `mcp:AddTeamMember` | write | optional | `AddTeamMember` |
+| `mcp:AddTeamMember` | admin | optional | `AddTeamMember` |
 | `mcp:AggregateInitiatives` | read | optional | `AggregateInitiatives` |
 | `mcp:AggregateProjects` | read | optional | `AggregateProjects` |
-| `mcp:BulkAddTeamMember` | write | optional | `BulkAddTeamMember` |
+| `mcp:BulkAddTeamMember` | admin | optional | `BulkAddTeamMember` |
 | `mcp:BulkUpdateIssue` | write | optional | `BulkUpdateIssue` |
 | `mcp:CheckTriageResponsibility` | read | optional | `CheckTriageResponsibility` |
 | `mcp:CreateAttachmentFromUpload` | write | optional | `CreateAttachmentFromUpload` |
-| `mcp:CreateAutomation` | write | optional | `CreateAutomation` |
+| `mcp:CreateAutomation` | admin | optional | `CreateAutomation` |
 | `mcp:CreateDocument` | write | optional | `CreateDocument` |
 | `mcp:CreateDocumentTemplate` | write | optional | `CreateDocumentTemplate` |
 | `mcp:CreateFile` | write | optional | `CreateFile` |
@@ -182,11 +191,11 @@ opencode
 | `mcp:CreateProject` | write | optional | `CreateProject` |
 | `mcp:CreateProjectLabel` | write | optional | `CreateProjectLabel` |
 | `mcp:CreateProjectMilestone` | write | optional | `CreateProjectMilestone` |
-| `mcp:CreateProjectSlackChannel` | write | optional | `CreateProjectSlackChannel` |
+| `mcp:CreateProjectSlackChannel` | send | optional | `CreateProjectSlackChannel` |
 | `mcp:CreateProjectTemplate` | write | optional | `CreateProjectTemplate` |
 | `mcp:CreateProjectUpdate` | send | optional | `CreateProjectUpdate` |
 | `mcp:CreateProjectView` | write | optional | `CreateProjectView` |
-| `mcp:CreateTeam` | write | optional | `CreateTeam` |
+| `mcp:CreateTeam` | admin | optional | `CreateTeam` |
 | `mcp:CreateTeamResource` | write | optional | `CreateTeamResource` |
 | `mcp:CreateUserSkill` | write | optional | `CreateUserSkill` |
 | `mcp:CreateWorkspaceResource` | write | optional | `CreateWorkspaceResource` |
@@ -214,7 +223,7 @@ opencode
 | `mcp:DeleteUserSkill` | delete | optional | `DeleteUserSkill` |
 | `mcp:DeleteWorkspaceResource` | delete | optional | `DeleteWorkspaceResource` |
 | `mcp:DescribeEntityTypes` | read | optional | `DescribeEntityTypes` |
-| `mcp:EditAutomation` | write | optional | `EditAutomation` |
+| `mcp:EditAutomation` | admin | optional | `EditAutomation` |
 | `mcp:EditComment` | write | optional | `EditComment` |
 | `mcp:ExtractImages` | read | optional | `ExtractImages` |
 | `mcp:GetCurrentUser` | read | optional | `GetCurrentUser` |
@@ -247,9 +256,9 @@ opencode
 | `mcp:ListUserSkills` | read | optional | `ListUserSkills` |
 | `mcp:ListUsers` | read | optional | `ListUsers` |
 | `mcp:ListWorkspaceResources` | read | optional | `ListWorkspaceResources` |
-| `mcp:MergeInitiativeLabels` | write | optional | `MergeInitiativeLabels` |
-| `mcp:MergeIssueLabels` | write | optional | `MergeIssueLabels` |
-| `mcp:MergeProjectLabels` | write | optional | `MergeProjectLabels` |
+| `mcp:MergeInitiativeLabels` | delete | optional | `MergeInitiativeLabels` |
+| `mcp:MergeIssueLabels` | delete | optional | `MergeIssueLabels` |
+| `mcp:MergeProjectLabels` | delete | optional | `MergeProjectLabels` |
 | `mcp:PinDocument` | write | optional | `PinDocument` |
 | `mcp:PostComment` | send | optional | `PostComment` |
 | `mcp:PrepareFileUpload` | write | optional | `PrepareFileUpload` |
@@ -258,7 +267,7 @@ opencode
 | `mcp:QueryProjectActivity` | read | optional | `QueryProjectActivity` |
 | `mcp:ReadFile` | read | optional | `ReadFile` |
 | `mcp:ReadSkillGuide` | read | optional | `ReadSkillGuide` |
-| `mcp:RemoveTeamMember` | write | optional | `RemoveTeamMember` |
+| `mcp:RemoveTeamMember` | admin | optional | `RemoveTeamMember` |
 | `mcp:ReportMissingFeature` | send | optional | `ReportMissingFeature` |
 | `mcp:RerunPullRequestReview` | send | optional | `RerunPullRequestReview` |
 | `mcp:ResolveComment` | write | optional | `ResolveComment` |
@@ -273,8 +282,8 @@ opencode
 | `mcp:RetireIssueLabel` | write | optional | `RetireIssueLabel` |
 | `mcp:RetireProjectLabel` | write | optional | `RetireProjectLabel` |
 | `mcp:RetrieveEntities` | read | optional | `RetrieveEntities` |
-| `mcp:RunAutomation` | write | optional | `RunAutomation` |
-| `mcp:SaveReviewCriterion` | write | optional | `SaveReviewCriterion` |
+| `mcp:RunAutomation` | admin | optional | `RunAutomation` |
+| `mcp:SaveReviewCriterion` | admin | optional | `SaveReviewCriterion` |
 | `mcp:SearchDocumentation` | read | optional | `SearchDocumentation` |
 | `mcp:SearchEntities` | read | optional | `SearchEntities` |
 | `mcp:SetReminder` | write | optional | `SetReminder` |
@@ -284,7 +293,7 @@ opencode
 | `mcp:SuggestInitiativeProperties` | read | optional | `SuggestInitiativeProperties` |
 | `mcp:SuggestIssueProperties` | read | optional | `SuggestIssueProperties` |
 | `mcp:SuggestProjectProperties` | read | optional | `SuggestProjectProperties` |
-| `mcp:UpdateAutomation` | write | optional | `UpdateAutomation` |
+| `mcp:UpdateAutomation` | admin | optional | `UpdateAutomation` |
 | `mcp:UpdateCycle` | write | optional | `UpdateCycle` |
 | `mcp:UpdateDocument` | write | optional | `UpdateDocument` |
 | `mcp:UpdateDocumentTemplate` | write | optional | `UpdateDocumentTemplate` |
@@ -304,9 +313,9 @@ opencode
 | `mcp:UpdateProjectUpdate` | write | optional | `UpdateProjectUpdate` |
 | `mcp:UpdateProjectView` | write | optional | `UpdateProjectView` |
 | `mcp:UpdatePullRequestReviewFinding` | write | optional | `UpdatePullRequestReviewFinding` |
-| `mcp:UpdateRiskAssessment` | write | optional | `UpdateRiskAssessment` |
-| `mcp:UpdateTeam` | write | optional | `UpdateTeam` |
-| `mcp:UpdateTeamMemberRole` | write | optional | `UpdateTeamMemberRole` |
+| `mcp:UpdateRiskAssessment` | admin | optional | `UpdateRiskAssessment` |
+| `mcp:UpdateTeam` | admin | optional | `UpdateTeam` |
+| `mcp:UpdateTeamMemberRole` | admin | optional | `UpdateTeamMemberRole` |
 | `mcp:UpdateTeamResource` | write | optional | `UpdateTeamResource` |
 | `mcp:UpdateUserSkill` | write | optional | `UpdateUserSkill` |
 | `mcp:UpdateWorkspaceResource` | write | optional | `UpdateWorkspaceResource` |
@@ -316,17 +325,17 @@ opencode
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
-| `linear.activity` | events | `issue` | `events_list` | free |
-| `linear.issues` | snapshot | `list` | `issues` | free |
-| `linear.notifications` | snapshot | `inbox` | `notifications_read` | free |
-| `linear.projects` | snapshot | `table` | `projects_read` | free |
-| `linear.cycles` | snapshot | `table` | `cycles_read` | free |
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
+| `linear.activity` | events | `issue` | `events_list` | work | true | `GetCurrentUser`, `ListIssues`, `ListInboxNotifications` | free |
+| `linear.issues` | snapshot | `x-linear/issues` | `issues` | work | true | `ListIssues` | free |
+| `linear.notifications` | snapshot | `x-linear/inbox` | `notifications_read` | work | true | `ListInboxNotifications` | free |
+| `linear.projects` | snapshot | `table` | `projects_read` | work | true | `ListProjects` | free |
+| `linear.cycles` | snapshot | `table` | `cycles_read` | work | true | `ListCycles` | free |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
 | `linear.revoke` | local | `plan_revoke` | `revoke` |
 | `linear.comment` | notify | `plan_comment` | `commit_comment` |
@@ -379,7 +388,7 @@ npm run check
 
 `npm run check` runs the whole gate: lint, typecheck, bundle, the tests, the pack check, `plugin-kit check` and
 `plugin-kit docs --check`. CI calls the organisation's reusable plugin CI at `master` in the `plugin` job, with
-`opencode-version: "2.6.4"`, and it runs the same gate except the pack check, builds this site with
+`opencode-version: "2.6.7"`, and it runs the same gate except the pack check, builds this site with
 `mkdocs build --strict`, runs actionlint and installs the commit in OpenCode; the `pack` job runs `npm run pack`, the
 `brand` job runs the brand guard and its self-test, the `docs` job builds the site strictly and proves its self-hosted
 faces, and the `repo-check` job runs the organisation's repository standard at `master`. The required `ci` check needs
@@ -388,11 +397,9 @@ has the pull request rules, the manifest-first order for a new capability and th
 
 ## Release
 
-Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, with
-the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
-`master`'s CI passed; the release workflow calls the organisation's reusable plugin release, which checks that the
-tag names the version, packs the tarball with the conformance report and `SHA256SUMS`, and creates the GitHub Release.
-A consumer pins `github:we-the-rebel-alliance/linear-plugin#vX.Y.Z`.
+An annotated tag `v<version>` on a green commit of `master` starts `.github/workflows/release.yml`, which calls the
+reusable plugin release workflow at `df619fa03ec7fcd69cf0c415170edc204c6418b9`. `v0.0.0-beta` is a beta release for
+OpenCode 2.6.7.
 
 ## Licence
 

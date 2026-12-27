@@ -46,6 +46,7 @@ const WORK: FakeAccount = {
     {
       id: "00000000-0000-4000-8000-000000000101",
       identifier: "ENG-101",
+      team: { id: "team-eng", key: "ENG", name: "Engineering" },
       title: "Queue migration",
       description: "The queue migration is on for Thursday.",
       url: "https://linear.app/acme/issue/ENG-101/queue-migration",
@@ -60,6 +61,7 @@ const WORK: FakeAccount = {
     {
       id: "00000000-0000-4000-8000-000000000102",
       identifier: "ENG-102",
+      team: { id: "team-eng", key: "ENG", name: "Engineering" },
       title: "Rehearsal notes",
       description: "Rehearsal passed; watch the lag after the switch.",
       url: "https://linear.app/acme/issue/ENG-102/rehearsal-notes",
@@ -74,6 +76,7 @@ const WORK: FakeAccount = {
     {
       id: "00000000-0000-4000-8000-000000000103",
       identifier: "ENG-103",
+      team: { id: "team-eng", key: "ENG", name: "Engineering" },
       title: "Handover",
       description: "No open incidents.",
       url: "https://linear.app/acme/issue/ENG-103/handover",
@@ -88,6 +91,7 @@ const WORK: FakeAccount = {
     {
       id: "00000000-0000-4000-8000-000000000104",
       identifier: "ENG-104",
+      team: { id: "team-eng", key: "ENG", name: "Engineering" },
       title: "A pasted key",
       description: `The debug output held ${FAKE_KEY} and should never be listed.`,
       url: "https://linear.app/acme/issue/ENG-104/a-pasted-key",
@@ -112,7 +116,7 @@ const WORK: FakeAccount = {
       isPriority: false,
       url: "https://linear.app/acme/issue/ENG-101/queue-migration",
       inboxUrl: "https://linear.app/acme/issue/ENG-101/notification/n-work-1",
-      subject: { id: "00000000-0000-4000-8000-000000000101", type: "Issue", identifier: "ENG-101", title: "Queue migration" },
+      subject: { id: "00000000-0000-4000-8000-000000000101", type: "Issue", identifier: "ENG-101", title: "Queue migration", team: { id: "team-eng", key: "ENG", name: "Engineering" } },
     },
     {
       id: "n-work-2",
@@ -125,7 +129,7 @@ const WORK: FakeAccount = {
       isPriority: true,
       url: "https://linear.app/acme/issue/ENG-103/handover",
       inboxUrl: "https://linear.app/acme/issue/ENG-103/notification/n-work-2",
-      subject: { id: "00000000-0000-4000-8000-000000000103", type: "Issue", identifier: "ENG-103", title: "Handover" },
+      subject: { id: "00000000-0000-4000-8000-000000000103", type: "Issue", identifier: "ENG-103", title: "Handover", team: { id: "team-eng", key: "ENG", name: "Engineering" } },
     },
   ],
   projects: [
@@ -189,6 +193,7 @@ const PERSONAL: FakeAccount = {
     {
       id: "00000000-0000-4000-8000-000000000201",
       identifier: "STUDIO-1",
+      team: { id: "team-studio", key: "STUDIO", name: "Studio" },
       title: "Weekend plans",
       description: "Are we still walking on Saturday?",
       url: "https://linear.app/studio/issue/STUDIO-1/weekend-plans",
@@ -213,7 +218,7 @@ const PERSONAL: FakeAccount = {
       isPriority: false,
       url: "https://linear.app/studio/issue/STUDIO-1/weekend-plans",
       inboxUrl: "https://linear.app/studio/issue/STUDIO-1/notification/n-studio-1",
-      subject: { id: "00000000-0000-4000-8000-000000000201", type: "Issue", identifier: "STUDIO-1", title: "Weekend plans" },
+      subject: { id: "00000000-0000-4000-8000-000000000201", type: "Issue", identifier: "STUDIO-1", title: "Weekend plans", team: { id: "team-studio", key: "STUDIO", name: "Studio" } },
     },
   ],
   projects: [
@@ -342,7 +347,7 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
     manifest,
     plugin: manifest.plugin.name,
     version,
-    hostVersion: "2.6.4",
+    hostVersion: "2.6.7",
     accounts: plan.value.accounts,
     accountName: (alias) => accountName(manifest.plugin.name, alias),
     provider: createProvider({ plugin: manifest.plugin.name, package: packageName, read: fakeRead }),

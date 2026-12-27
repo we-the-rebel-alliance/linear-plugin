@@ -1,23 +1,25 @@
 ---
 name: linear
-description: "The user's Linear work: my issues, this cycle, a project's progress, comments, counts by state, or an identifier such as ENG-123. Covers tools.linear.issues versus Linear's ListIssues, filters, paging, links and picking a workspace."
+description: "The user's Linear work: my issues, this cycle (sprint), a project's progress, comments, counts by state, or an identifier such as ENG-123. Covers tools.linear.issues versus Linear's ListIssues, filters, paging, links and picking a workspace. Use for Linear, not Jira, GitHub or Notion."
 ---
 
-If Linear's tools are absent, sign in to the account's MCP server: `/connect`, or `opencode mcp auth linear-work`.
+If Linear's tools are absent, sign in to the account's MCP server: `/connect`, or `opencode mcp auth linear`
+(`linear-work` for an alias).
 
 # Linear
 
-Two kinds of tools reach Linear:
+Use this skill for Linear workspace work only, not Jira, GitHub or Notion. Two kinds of tools reach Linear:
 
-- **This plugin's methods**: `tools.linear.status`, `tools.linear.probe`, `tools.linear.events_list`, and the
-  snapshots `tools.linear.issues`, `tools.linear.notifications_read`, `tools.linear.projects_read` and
-  `tools.linear.cycles_read`. The reads take `account` when several workspaces are configured; `status` takes none.
-  Seven writes preview then commit: `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`,
-  `plan_status_update`, `plan_document_save`, `plan_notification_mark` and `plan_issue_share`, each committed by its
-  `commit_` method with the `planId` the preview answered.
+- **This plugin's methods**: `tools.linear.status`, `tools.linear.accounts_list`, `tools.linear.probe`,
+  `tools.linear.events_list`, and the snapshots `tools.linear.issues`, `tools.linear.notifications_read`,
+  `tools.linear.projects_read` and `tools.linear.cycles_read`. The reads take `account` when several workspaces are
+  configured; `status` and `accounts_list` take none. Eight actions preview then commit: the seven writes
+  `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`, `plan_status_update`,
+  `plan_document_save`, `plan_notification_mark` and `plan_issue_share`, plus `plan_revoke`, each committed by its
+  commit method with the `planId` the preview answered.
 - **Linear's own MCP tools**, named for the account's server: `linear_<tool>` for `default`, or `linear-work_<tool>`
   and `linear-personal_<tool>` for the other aliases. In Code Mode they are `tools.linear.<tool>` or
-  `tools["linear-work"].<tool>`. `search` with the new namespace shows each signature.
+  `tools["linear-work"].<tool>`. Search the `linear` namespace for each signature.
 
 Linear's schemas are the reference for every field; this skill covers the choices they do not explain.
 
@@ -29,17 +31,18 @@ workspace an alias reads, and `tools.linear.status` for each alias's sign-in sta
 
 ## Pick the tool
 
-- **A quick look at the user's issues** ("show my issues"): `tools.linear.issues`. It is a sample, not the list: every
-  state, done and cancelled included, the most recently updated first, up to fifty rows. Say the rows are the most
-  recently updated, never give their number as a total, and never call a done row open.
-- **The inbox, projects or cycles as a card**: `tools.linear.notifications_read` (an `inbox` snapshot),
-  `tools.linear.projects_read` or `tools.linear.cycles_read` (both a `table` snapshot). Each is a sample: thirty
-  notifications, or fifty active projects or cycles. For a count or a filter, use `ListInboxNotifications`,
-  `ListProjects` or `ListCycles` directly.
+- **A quick look at the user's issues** ("show my issues"): `tools.linear.issues`. It walks every page it can fit:
+  every state, done and cancelled included, the most recently updated first, up to fifty rows, with `truncated: true`
+  and a notice when more remain. Never give its number as a total, and never call a done row open.
+- **The inbox, projects or cycles (sprints) as a card**: `tools.linear.notifications_read` (an `x-linear/inbox`
+  snapshot), `tools.linear.projects_read` or `tools.linear.cycles_read` (both a `table` snapshot). Each walks pages as
+  far as its shape fits and marks `truncated` with a notice when more remain: thirty notifications, or projects and
+  cycles within the table cap. For a count or a filter, use `ListInboxNotifications`, `ListProjects` or `ListCycles`
+  directly.
 - **Anything filtered, counted or complete** ("in progress", "done this week", "how many", one project or team): the
   alias's `ListIssues` with a `view` and a `filter`, paged with `skip` to the end.
-- **An identifier or a linear.app link**: `RetrieveEntities` with `{ type: "Issue", id: "ENG-123" }`; no list call
-  first. Read the discussion by retrieving the issue again with `selectByType` on its `comments` field.
+- **An identifier or a linear.app link**: `RetrieveEntities` with `entities: [{ type: "Issue", id: "ENG-123" }]`;
+  no list call first. Read the discussion by retrieving the issue again with `selectByType` on its `comments` field.
 - **Projects, documents, initiatives, milestones**: the matching `List*` and `RetrieveEntities` tools, such as
   `SearchEntities` with `entityType: "Project"` to find a project by name.
 - **Which workspace am I in**: `GetCurrentUser`, selecting `organization`. **How Linear works**:
@@ -56,9 +59,9 @@ workspace an alias reads, and `tools.linear.status` for each alias's sign-in sta
   `ListIssueLabels` gives a team's labels; `RetrieveEntities` a state's name.
 - A date filter takes a calendar date such as `2026-11-01` or a signed duration such as `-P7D`, never an ISO
   date-time: `{ updatedAt: { $after: "-P7D" } }`.
-- "This cycle": `ListCycles` with `team: { key: "ENG" }` and `selector: { type: "active" }`; with no team named,
-  `ListTeams` gives them. Call it once without a selector: an empty list means the team has no cycles, so none is
-  current. Say so plainly rather than guessing from dates, and label a fallback, such as the user's started issues,
+- "This cycle (sprint)": `ListCycles` with `team: { key: "ENG" }` and `selector: { type: "active" }`; with no team
+  named, `ListTeams` gives them. Call it once without a selector: an empty list means the team has no cycles, so none
+  is current. Say so plainly rather than guessing from dates, and label a fallback, such as the user's started issues,
   as that, not as "this cycle".
 
 ## Result size and pages
@@ -101,9 +104,11 @@ return { total, groups }
 
 ## Changes
 
-The `access` option decides whether a change asks. At the default `all`, every Linear tool runs without a prompt, so
-your sentence is the notice the user gets. At `ask-changes` each change asks first, and at `read-only` changes are
-denied. Read the `linear-write` skill before a change. Do not look for another way to make a change the rules refuse.
+The `access` option decides whether a change asks. At the default `all`, reads and local action commits run without
+a prompt, except `revoke`, which asks, while nonlocal action commits and raw Linear mutation tools ask even under
+`all`; at `ask-changes` each change asks first, and at `read-only` changes are denied. Read the `linear-write` skill
+before a change. Do not look for another way to make a change the rules refuse. A tool outside the reviewed concrete
+catalogue is not declared and questions ask by default, rather than failing as a temporary error.
 If the user declines a permission prompt, do not retry or try another tool; in Code Mode a declined call throws, so
 stop there.
 

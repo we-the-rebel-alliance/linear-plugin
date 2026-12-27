@@ -36,7 +36,8 @@ function signalFor(server: PluginServer | undefined): AccountSignal {
 export function statusHandler(runtime: HandlerRuntime): MethodHandler {
   const accountEvents = createAccountTelemetry(runtime.manifest, { version: runtime.version })
   return {
-    description: "Read the plugin's version, OpenCode host, each account's sign-in state and any next step. It reads no Linear content.",
+    description:
+      "Read Linear plugin status: package version, OpenCode host, each account alias's sign-in state and any next step. Takes no input and reads no Linear content. Use to diagnose access, not to read issues; Linear only (not Jira/GitHub/Notion).",
     input: EMPTY,
     output: STATUS_SCHEMA,
     async run(_input, call) {

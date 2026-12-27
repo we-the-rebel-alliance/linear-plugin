@@ -6,6 +6,7 @@ import { test } from "node:test"
 import type { Plugin } from "@opencode/plugin"
 import { fileURLToPath } from "node:url"
 import { readSkills, registerSkills } from "../src/skills.ts"
+import { manifest } from "../src/manifest.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 
@@ -29,7 +30,8 @@ test("the plugin's two skills are checked, with their frontmatter names, descrip
   assert.ok(linear !== undefined)
   assert.equal(linear.name, "linear")
   assert.match(linear.description, /^The user's Linear work:/)
-  assert.match(linear.description, /picking a workspace\.$/)
+  assert.match(linear.description, /picking a workspace\./)
+  assert.match(linear.description, /not Jira, GitHub or Notion\.$/)
   assert.ok(linear.content.includes("# Linear\n"))
   assert.equal(linear.content.includes("---"), false)
   assert.equal(linear.path, join(root, "skills", "linear", "SKILL.md"))
@@ -37,6 +39,7 @@ test("the plugin's two skills are checked, with their frontmatter names, descrip
   assert.ok(write !== undefined)
   assert.equal(write.name, "linear-write")
   assert.match(write.description, /^Before any Linear change:/)
+  assert.match(write.description, /not Jira, GitHub or Notion\.$/)
   assert.ok(write.content.includes("# Changing Linear\n"))
 })
 
@@ -138,4 +141,29 @@ test("registerSkills adds every checked skill and returns a disposer", async () 
   assert.match(write.description ?? "", /^Before any Linear change:/)
   await registration.dispose()
   assert.equal(disposed, true)
+})
+
+test("every skill description fits and every vendor tool the skills name is in the reviewed concrete expansion", () => {
+  const tools = new Set(
+    Object.keys(manifest.methods)
+      .filter((name) => name.startsWith("mcp:") && name !== "mcp:*")
+      .map((name) => name.slice("mcp:".length)),
+  )
+  const own = new Set(Object.keys(manifest.methods).filter((name) => !name.startsWith("mcp:")))
+  const notTools = new Set(["OpenCode"])
+  for (const skill of readSkills()) {
+    assert.ok(skill.description.length <= 300, `${skill.id} description is ${skill.description.length} characters`)
+    assert.equal(skill.description.includes("\n"), false, `${skill.id} description is not one line`)
+    for (const match of skill.content.matchAll(/`([A-Z][A-Za-z0-9]+)`/g)) {
+      const name = match[1] ?? ""
+      if (notTools.has(name) || !/[a-z][A-Z]/.test(name)) continue
+      assert.ok(tools.has(name), `${skill.id} names stale Linear tool ${name}`)
+    }
+    for (const match of skill.content.matchAll(/`tools\.linear\.([a-z][a-z0-9_]*)`/g)) {
+      assert.ok(own.has(match[1] ?? ""), `${skill.id} names stale plugin method ${match[1] ?? ""}`)
+    }
+    for (const match of skill.content.matchAll(/`linear(?:-[a-z0-9]+)?_([a-z][a-z0-9_]*)`/g)) {
+      assert.ok(own.has(match[1] ?? ""), `${skill.id} names stale account tool ${match[1] ?? ""}`)
+    }
+  }
 })

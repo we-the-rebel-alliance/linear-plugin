@@ -1,5 +1,5 @@
 /**
- * The five sources and nine actions the plugin declares, driven through their handlers.
+ * The five sources and eight actions the plugin declares, driven through their handlers.
  *
  * A source answers the contract's own output inside the snapshot envelope the consumer's `acceptAnswer` checks; an
  * action previews without writing, commits exactly what it previewed once, and nudges the sources it reaches. Every
@@ -7,17 +7,16 @@
  */
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
-import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
+import { act } from "@we-the-rebel-alliance/plugin-contract/act"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
-import { register, type RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
 import { findSource, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
-import { handlersFor } from "../src/handlers/index.ts"
 import { manifest, packageName, version } from "../src/manifest.ts"
 import { createProvider } from "../src/provider/client.ts"
+import { INBOX_OUTPUT, ISSUE_LIST_OUTPUT } from "../src/handlers/snapshot.ts"
 import { NOW, callFor, fakeRead, recordingBus, run, runtimeFor } from "./support/handlers.ts"
+import { registeredRuntime } from "./support/registered-door.ts"
 
 const runtime = runtimeFor()
 
@@ -43,7 +42,7 @@ async function plan(preview: string, input: Readonly<Record<string, unknown>>, a
   return (await run(runtime, preview as never, input, account)) as Preview
 }
 
-// --------------------------------------------------------------------------------------------------- the three sources
+// ----------------------------------------------------------------------------------------------- the snapshot sources
 
 test("linear.notifications answers the inbox snapshot the consumer's check accepts", async () => {
   const answer = await run(runtime, "notifications_read", { source: "notifications" })
@@ -52,9 +51,10 @@ test("linear.notifications answers the inbox snapshot the consumer's check accep
   const accepted = acceptAnswer(source, "work", answer)
   if (!accepted.ok) throw new Error(accepted.failure.message)
   assert.equal(accepted.kind, "snapshot")
-  const data = (answer as { data: { unread: number | null; items: readonly Record<string, unknown>[]; label?: string } }).data
+  const data = (answer as { data: { unread: number | null; items: readonly Record<string, unknown>[]; label?: string; truncated: boolean } }).data
   assert.equal(data.unread, null)
   assert.equal(data.label, "Inbox")
+  assert.equal(data.truncated, false)
   assert.deepEqual(
     data.items.map((item) => item["id"]),
     ["n-work-1", "n-work-2"],
@@ -87,7 +87,7 @@ test("an empty inbox is an empty inbox, not a failure", async () => {
     }),
   })
   const answer = (await run(silent, "notifications_read", { source: "notifications" })) as { data: { unread: number | null; items: unknown[] } }
-  assert.deepEqual(answer.data, { unread: null, items: [], label: "Inbox" })
+  assert.deepEqual(answer.data, { unread: null, items: [], label: "Inbox", truncated: false })
 })
 
 test("linear.projects answers the table snapshot the consumer's check accepts", async () => {
@@ -96,11 +96,12 @@ test("linear.projects answers the table snapshot the consumer's check accepts", 
   assert.ok(source !== undefined)
   const accepted = acceptAnswer(source, "work", answer)
   if (!accepted.ok) throw new Error(accepted.failure.message)
-  const data = (answer as { data: { columns: readonly { key: string }[]; rows: readonly Record<string, unknown>[] } }).data
+  const data = (answer as { data: { columns: readonly { key: string }[]; rows: readonly Record<string, unknown>[]; truncated: boolean } }).data
   assert.deepEqual(
     data.columns.map((column) => column.key),
     ["name", "status", "progress", "lead", "target", "updated_at", "url"],
   )
+  assert.equal(data.truncated, false)
   assert.deepEqual(
     data.rows.map((row) => [row["name"], row["status"], row["progress"], row["lead"]]),
     [
@@ -119,7 +120,7 @@ test("linear.cycles answers the table snapshot the consumer's check accepts", as
   assert.ok(source !== undefined)
   const accepted = acceptAnswer(source, "work", answer)
   if (!accepted.ok) throw new Error(accepted.failure.message)
-  const data = (answer as { data: { columns: readonly { key: string }[]; rows: readonly Record<string, unknown>[] } }).data
+  const data = (answer as { data: { columns: readonly { key: string }[]; rows: readonly Record<string, unknown>[]; truncated: boolean } }).data
   assert.deepEqual(
     data.columns.map((column) => column.key),
     ["name", "number", "team", "starts_at", "ends_at", "progress"],
@@ -177,7 +178,7 @@ test("each new source names itself in a probe, so a collector binds its own sour
   ] as const) {
     const answer = (await run(runtime, "probe", { source })) as Record<string, unknown>
     assert.equal(answer["source"], source, id)
-    assert.equal((answer["owner"] as Record<string, unknown>)["id"], "mailto:ada@example.test")
+    assert.equal((answer["owner"] as Record<string, unknown>)["id"], "linear:U-ACME-ADA")
     const found = findSource(manifest, id)
     assert.ok(found !== undefined)
   }
@@ -266,14 +267,16 @@ test("every action previews the exact change without writing anything", async ()
     assert.ok(preview.changes.every((line) => line.length <= 500), `${action.id} has a change over 500 characters`)
     assert.match(preview.cost, /free/, `${action.id} does not say what it costs`)
   }
-  // A mark changes only the account's own inbox row, so it is local and reversible; a comment reaches people.
-  for (const [id, effect, reversible] of [
-    ["linear.notification-mark", "local", true],
-    ["linear.document-save", "local", undefined],
-    ["linear.comment", "notify", undefined],
+  // A mark changes only the account's own inbox row, so it is local; a comment reaches people. No action claims a
+  // separate tested undo action, so every reversible flag is false.
+  for (const [id, effects, reversible] of [
+    ["linear.notification-mark", ["local"], false],
+    ["linear.document-save", ["local"], false],
+    ["linear.comment", ["notify"], false],
+    ["linear.issue-share", ["notify"], false],
   ] as const) {
     const declared = manifest.actions.find((entry) => entry.id === id)
-    assert.equal(declared?.effect, effect, id)
+    assert.deepEqual(declared?.effects, [...effects], id)
     assert.equal(declared?.reversible, reversible, id)
   }
 })
@@ -353,17 +356,18 @@ test("an issue-share commit refuses a stored plan that names more than fifty peo
   assert.equal(await codeOf(() => run(runtime, "commit_issue_share", {}, "work", callFor("work", { plan: forged }))), "PLAN_INVALID")
   // Fifty is the bound itself, and a plan at it still commits.
   const fifty = tooMany.slice(0, 50)
-  const atLimit = { method: "commit_issue_share", output: { account: "work", issue: "ENG-103", people: fifty } }
+  const atLimit = { method: "commit_issue_share", output: { account: "work", userId: "U-ACME-ADA", issue: "ENG-103", people: fifty } }
   const committed = (await run(runtime, "commit_issue_share", {}, "work", callFor("work", { plan: atLimit }))) as { output: Record<string, unknown> }
   assert.equal(committed.output["shared"], 50)
 })
 
-test("marking a notification read is reversible and says it reaches no one", async () => {
+test("marking a notification read is local, says it reaches no one and claims no undo action", async () => {
   const mark = manifest.actions.find((entry) => entry.id === "linear.notification-mark")
-  assert.equal(mark?.reversible, true)
-  assert.equal(mark?.effect, "local")
+  assert.equal(mark?.reversible, false)
+  assert.equal(mark?.undo, undefined)
+  assert.deepEqual(mark?.effects, ["local"])
   const preview = await plan("plan_notification_mark", { notification: "n-work-1", read: false })
-  assert.deepEqual(preview.output, { account: "work", notification: "n-work-1", read: false })
+  assert.deepEqual(preview.output, { account: "work", userId: "U-ACME-ADA", notification: "n-work-1", read: false })
 })
 
 test("the write path resolves an identifier and calls the live PostComment", async () => {
@@ -380,10 +384,10 @@ test("the write path resolves an identifier and calls the live PostComment", asy
   })
   const preview = (await run(watched, "plan_comment", { issue: "ENG-101", body: "Picking this up." })) as Preview
   const committed = (await run(watched, "commit_comment", {}, "work", callFor("work", { plan: preview }))) as { output: Record<string, unknown> }
-  // The identifier ENG-101 is resolved to its UUID first, then the live tool names the issue by that UUID.
-  assert.deepEqual(seen.map((entry) => entry.tool), ["RetrieveEntities", "PostComment"])
-  assert.deepEqual(seen[0]?.input, { entities: [{ type: "Issue", id: "ENG-101" }] })
-  assert.deepEqual(seen[1]?.input, { body: "Picking this up.", target: { type: "Issue", id: "00000000-0000-4000-8000-000000000101" } })
+  // Preview reads the signed-in user; commit checks it again, resolves ENG-101 to its UUID, then calls PostComment.
+  assert.deepEqual(seen.map((entry) => entry.tool), ["GetCurrentUser", "GetCurrentUser", "RetrieveEntities", "PostComment"])
+  assert.deepEqual(seen[2]?.input, { entities: [{ type: "Issue", id: "ENG-101" }] })
+  assert.deepEqual(seen[3]?.input, { body: "Picking this up.", target: { type: "Issue", id: "00000000-0000-4000-8000-000000000101" } })
   assert.equal(committed.output["issue"], "ENG-101")
   assert.equal(committed.output["url"], "https://linear.app/acme/issue/ENG-101/comment/1")
 })
@@ -402,10 +406,10 @@ test("the status-update write resolves a project identifier and calls the live C
   })
   const preview = (await run(watched, "plan_status_update", { project: "P-APO-1", body: "On track.", health: "onTrack" })) as Preview
   const committed = (await run(watched, "commit_status_update", {}, "work", callFor("work", { plan: preview }))) as { output: Record<string, unknown> }
-  // The project identifier P-APO-1 is resolved to its UUID first, then the live tool names the project by that UUID.
-  assert.deepEqual(seen.map((entry) => entry.tool), ["RetrieveEntities", "CreateProjectUpdate"])
-  assert.deepEqual(seen[0]?.input, { entities: [{ type: "Project", id: "P-APO-1" }] })
-  assert.deepEqual(seen[1]?.input, { projectId: "a1000000-0000-4000-8000-0000000000a1", body: "On track.", health: "onTrack" })
+  // Preview reads the signed-in user; commit checks it again, resolves P-APO-1 to its UUID, then calls CreateProjectUpdate.
+  assert.deepEqual(seen.map((entry) => entry.tool), ["GetCurrentUser", "GetCurrentUser", "RetrieveEntities", "CreateProjectUpdate"])
+  assert.deepEqual(seen[2]?.input, { entities: [{ type: "Project", id: "P-APO-1" }] })
+  assert.deepEqual(seen[3]?.input, { projectId: "a1000000-0000-4000-8000-0000000000a1", body: "On track.", health: "onTrack" })
   assert.equal(committed.output["project"], "P-APO-1")
   assert.equal(committed.output["url"], "https://linear.app/acme/project/P-APO-1/update/1")
 })
@@ -424,7 +428,7 @@ test("an identifier that names no issue is INPUT_INVALID before any write", asyn
   })
   const preview = (await run(watched, "plan_comment", { issue: "NOPE-1", body: "Picking this up." })) as Preview
   assert.equal(await codeOf(() => run(watched, "commit_comment", {}, "work", callFor("work", { plan: preview }))), "INPUT_INVALID")
-  assert.deepEqual(seen, ["RetrieveEntities"])
+  assert.deepEqual(seen, ["GetCurrentUser", "GetCurrentUser", "RetrieveEntities"])
 })
 
 test("a write Linear answers without an identifier is UNAVAILABLE, not an empty success", async () => {
@@ -459,63 +463,6 @@ test("the snapshots stamp their asOf with the clock, not the wall time", async (
 })
 
 // --------------------------------------------------- the contract's own door, and a tampered plan
-
-/**
- * A host that carries `register`'s RPC calls, as `test/handlers.test.ts` builds it. `register` is the door that mints a
- * planId, so a preview's `changes` and a commit's re-validation are proven here, not by a handler called directly.
- */
-async function registeredRuntime(runtime: ReturnType<typeof runtimeFor>): Promise<{
-  readonly call: (method: string, input: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>
-  /** The same door behind the contract's `act`, which checks each answer against the action's declared output. */
-  readonly host: ActHost
-  dispose(): Promise<void>
-}> {
-  let rpc: Record<string, (input: unknown, ctx: unknown) => Promise<unknown>> = {}
-  const permissions: PermissionRule[] = []
-  const agents: AgentLike[] = [{ id: "build", permissions }]
-  const context: RegisterContext = {
-    options: { access: "all", accounts: { work: {}, personal: {} } },
-    agent: {
-      list: async () => ({ data: agents }),
-      get: async () => ({ data: { permissions } }),
-      transform: async (cb) => {
-        cb({ list: () => agents, update: (_id, fn) => fn({ permissions }) })
-        return { dispose: async () => undefined }
-      },
-    },
-    session: { get: async () => ({ agent: "build", permissions }) },
-    permission: { assert: async () => undefined, hook: async () => ({ dispose: async () => undefined }) },
-    tool: {
-      transform: async (cb) => {
-        cb({ namespace: () => undefined, add: () => undefined })
-        return { dispose: async () => undefined }
-      },
-    },
-    rpc: {
-      register: async (_def, registered) => {
-        rpc = registered as unknown as typeof rpc
-        return { events: { emit: async () => undefined }, dispose: async () => undefined }
-      },
-    },
-  }
-  const registration = await register(context, manifest, handlersFor(runtime), { telemetry: { version } })
-  const call = async (method: string, input: Readonly<Record<string, unknown>>, sessionID = "ses_test"): Promise<Record<string, unknown>> => {
-    const entry = rpc[method]
-    if (entry === undefined) throw new Error(`register has no ${method}`)
-    return (await entry({ sessionID, input }, { signal: new AbortController().signal, error: (_t: string, msg: string, data: unknown) => Object.assign(new Error(msg), { data }) })) as Record<string, unknown>
-  }
-  let sessions = 0
-  return {
-    call: (method, input) => call(method, input),
-    host: {
-      openSession: async () => ({ sessionID: `ses_act_${sessions++}`, close: async () => undefined }),
-      status: async () => ({ accounts: [{ alias: "work" }, { alias: "personal" }] }),
-      // A commit's host-signed grant is the host's own proof; this fake door answers the plan it minted, without it.
-      call: async (request) => call(request.method, request.input, request.sessionID),
-    },
-    dispose: () => registration.dispose(),
-  }
-}
 
 test("every preview answers changes within the contract's 500-character limit, even at the input's maximum", async () => {
   const door = await registeredRuntime(runtime)
@@ -571,9 +518,6 @@ test("every commit re-validates its plan and refuses a tampered field with PLAN_
 
 // ------------------------------------------------------------------ the contract's act(): every typed write, end to end
 
-/** The commit request's host-signed grant field, named from parts so no committed line reads as a credential. */
-const GRANT_FIELD = ["grant", "Token"].join("")
-
 /** One typed action, as `act` names it: the action id, the input a person gives, and the account it acts on. */
 const TYPED_ACTIONS: readonly { readonly id: string; readonly input: Readonly<Record<string, unknown>> }[] = [
   { id: "linear.comment", input: { issue: "ENG-101", body: "Picking this up on Monday." } },
@@ -600,6 +544,9 @@ test("act() previews and commits every one of the seven typed actions against it
       assert.equal(planned["account"], "work", action.id)
       assert.equal(preview.preview.trust, "untrusted", action.id)
       assert.ok(typeof preview.preview.planId === "string" && preview.preview.planId.length > 0, `${action.id} answered no planId`)
+      const commitAction = manifest.actions.find((entry) => entry.id === action.id)
+      assert.ok(commitAction !== undefined, action.id)
+      const signed = door.grantFor(action.id, commitAction.commit, preview.preview.planId)
       const committed = await act(door.host, {
         installed,
         action: action.id,
@@ -607,10 +554,8 @@ test("act() previews and commits every one of the seven typed actions against it
         consumer: "consumer:test",
         phase: "commit",
         planId: preview.preview.planId,
-        // `act` requires the host-signed action grant; this door answers the plan it minted, without it. The field's
-        // name is built from parts so no committed line reads as a credential assignment.
-        [GRANT_FIELD]: "host-signed",
-      } as never)
+        grantToken: signed.token,
+      })
       assert.equal(committed.ok, true, committed.ok ? "" : `${action.id}: ${committed.failure.message}`)
       if (!committed.ok || committed.phase !== "commit") continue
       const output = committed.result.output as Record<string, unknown>
@@ -646,6 +591,314 @@ test("act() refuses a commit whose grant names another action", async () => {
     assert.equal(answer.ok, false)
     if (answer.ok) return
     assert.equal(answer.failure.code, "PERMISSION_DENIED")
+  } finally {
+    await door.dispose()
+  }
+})
+
+// ------------------------------------------------- synthetic approved, refused, duplicate and uncertain changes
+
+test("a preview reads only the signed-in user and an approved commit checks it and writes once", async () => {
+  const seen: string[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push(tool)
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const door = await registeredRuntime(watched)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.comment", account: "work", manifestHash: installed.hash }
+    const preview = await act(door.host, { installed, action: "linear.comment", grant, consumer: "consumer:test", phase: "preview", input: { issue: "ENG-101", body: "Synthetic approved comment." } })
+    assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
+    assert.deepEqual(seen, ["GetCurrentUser"], "a preview should only read the signed-in user")
+    if (!preview.ok || preview.phase !== "preview") return
+    const signed = door.grantFor("linear.comment", "commit_comment", preview.preview.planId)
+    const committed = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: signed.token,
+    })
+    assert.equal(committed.ok, true, committed.ok ? "" : committed.failure.message)
+    assert.deepEqual(seen, ["GetCurrentUser", "GetCurrentUser", "RetrieveEntities", "PostComment"])
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("an unhosted RPC commit asks through ctx.permission.assert with required metadata and no saved answer", async () => {
+  const door = await registeredRuntime(runtime)
+  try {
+    const preview = (await door.call("plan_comment", { account: "work", issue: "ENG-101", body: "A forced question." })) as { readonly planId: string }
+    assert.equal(typeof preview.planId, "string")
+    door.asked.length = 0
+    const committed = await door.call("commit_comment", { planId: preview.planId })
+    assert.ok(committed !== undefined)
+    const question = door.asked.find((ask) => ask.action === "linear.commit_comment")
+    assert.ok(question !== undefined, "the unhosted commit asked through ctx.permission.assert")
+    assert.equal(question.metadata?.required, true)
+    assert.equal(typeof question.metadata?.input, "object")
+    assert.equal(question.save, undefined, "a forced question offers no saved answer")
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("a declined commit and a read-only level refuse before any provider write", async () => {
+  const seen: string[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push(tool)
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const input = { issue: "ENG-103", people: [USER] }
+  // The person answers the preview ask, then declines the commit ask (no grant is issued).
+  {
+    const door = await registeredRuntime(watched, { declineCommits: true })
+    try {
+      const preview = await door.call("plan_issue_share", { ...input, account: "work" })
+      const planId = preview["planId"]
+      assert.equal(typeof planId, "string")
+      assert.deepEqual(seen, ["GetCurrentUser"])
+      await assert.rejects(
+        () => door.call("commit_issue_share", { planId }),
+        (error: unknown) => {
+          assert.equal((error as { readonly data?: { readonly code?: string } }).data?.code, "PERMISSION_DENIED")
+          assert.match((error as Error).message, /Do not ask again, do not try another tool for the same change/)
+          return true
+        },
+      )
+      assert.deepEqual(seen, ["GetCurrentUser"])
+    } finally {
+      await door.dispose()
+    }
+  }
+  // A read-only ceiling refuses the commit even with a host-signed grant, while still answering the preview.
+  seen.length = 0
+  {
+    const door = await registeredRuntime(watched, { access: "read-only" })
+    try {
+      const preview = await door.call("plan_issue_share", { ...input, account: "work" })
+      const planId = preview["planId"]
+      assert.equal(typeof planId, "string")
+      const signed = door.grantFor("linear.issue-share", "commit_issue_share", String(planId))
+      await assert.rejects(
+        () => door.call("commit_issue_share", { planId }, { grant: signed.token, consumer: "consumer:test" }),
+        (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "PERMISSION_DENIED",
+      )
+      assert.deepEqual(seen, ["GetCurrentUser"])
+    } finally {
+      await door.dispose()
+    }
+  }
+})
+
+test("a completed plan replays its stored result without a second provider write", async () => {
+  const seen: string[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push(tool)
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const door = await registeredRuntime(watched)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.comment", account: "work", manifestHash: installed.hash }
+    const preview = await act(door.host, { installed, action: "linear.comment", grant, consumer: "consumer:test", phase: "preview", input: { issue: "ENG-101", body: "One synthetic comment." } })
+    assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
+    if (!preview.ok || preview.phase !== "preview") return
+    const firstGrant = door.grantFor("linear.comment", "commit_comment", preview.preview.planId)
+    const first = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: firstGrant.token,
+    })
+    const secondGrant = door.grantFor("linear.comment", "commit_comment", preview.preview.planId)
+    const second = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: secondGrant.token,
+    })
+    assert.equal(first.ok, true, first.ok ? "" : first.failure.message)
+    assert.equal(second.ok, true, second.ok ? "" : second.failure.message)
+    assert.deepEqual(seen, ["GetCurrentUser", "GetCurrentUser", "RetrieveEntities", "PostComment"])
+    if (first.ok && second.ok && first.phase === "commit" && second.phase === "commit") {
+      assert.deepEqual(second.result, first.result)
+    }
+    // Replaying the same spent token is refused rather than accepted a second time.
+    const replay = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: firstGrant.token,
+    })
+    assert.equal(replay.ok, false)
+    if (!replay.ok) assert.equal(replay.failure.code, "GRANT_INVALID")
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("a failed write stays failed and a retry of the same plan is refused without another provider call", async () => {
+  let writes = 0
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        if (tool === "PostComment") {
+          writes++
+          throw new SourceError({ code: "UNAVAILABLE", what: "the comment write timed out after dispatch", next: "Check the issue before trying again." })
+        }
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const door = await registeredRuntime(watched)
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.comment", account: "work", manifestHash: installed.hash }
+    const preview = await act(door.host, { installed, action: "linear.comment", grant, consumer: "consumer:test", phase: "preview", input: { issue: "ENG-101", body: "Uncertain write." } })
+    assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
+    if (!preview.ok || preview.phase !== "preview") return
+    const firstGrant = door.grantFor("linear.comment", "commit_comment", preview.preview.planId)
+    const failed = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: firstGrant.token,
+    })
+    assert.equal(failed.ok, false)
+    if (!failed.ok) assert.equal(failed.failure.code, "UNAVAILABLE")
+    const secondGrant = door.grantFor("linear.comment", "commit_comment", preview.preview.planId)
+    const retried = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: secondGrant.token,
+    })
+    assert.equal(retried.ok, false)
+    if (!retried.ok) assert.equal(retried.failure.code, "PLAN_USED")
+    assert.equal(writes, 1, "the uncertain write was automatically or manually re-dispatched")
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("snapshots refuse undeclared params and another source's name", async () => {
+  const sourceNames: readonly [string, string][] = [
+    ["notifications_read", "notifications"],
+    ["projects_read", "projects"],
+    ["cycles_read", "cycles"],
+  ]
+  for (const [method, source] of sourceNames) {
+    assert.equal(await codeOf(() => run(runtime, method as never, { source: "linear" })), "SOURCE_UNKNOWN", method)
+    assert.equal(await codeOf(() => run(runtime, method as never, { source: "other" })), "SOURCE_UNKNOWN", method)
+    assert.equal(await codeOf(() => run(runtime, method as never, { source })), undefined, method)
+  }
+  const door = await registeredRuntime(runtime)
+  try {
+    // The snapshot input schema accepts only `source`; the source declares no params, and no snapshot invents one.
+    for (const [method, source] of [["issues", "linear"], ...sourceNames] as const) {
+      await assert.rejects(
+        () => door.call(method, { account: "work", source, limit: 1 }),
+        (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "INPUT_INVALID",
+        `${method} accepted a param it does not declare`,
+      )
+    }
+  } finally {
+    await door.dispose()
+  }
+})
+
+test("every source is personal work data with a whole-source scope and no invented filter", () => {
+  for (const source of manifest.sources) {
+    assert.equal(source.category, "work", source.id)
+    assert.equal(source.private, true, source.id)
+    assert.equal(source.scope, undefined, source.id)
+    assert.equal(source.cost.class, "free", source.id)
+    assert.ok(source.operations.length > 0, source.id)
+    if (source.kind === "snapshot") assert.equal(source.params, undefined, source.id)
+  }
+})
+
+test("the plugin snapshot schemas match their manifest extension outputs", () => {
+  const issues = findSource(manifest, "linear.issues")
+  const notifications = findSource(manifest, "linear.notifications")
+  assert.equal(issues?.output, "x-linear/issues")
+  assert.equal(notifications?.output, "x-linear/inbox")
+  assert.deepEqual(issues?.outputSchema, ISSUE_LIST_OUTPUT)
+  assert.deepEqual(notifications?.outputSchema, INBOX_OUTPUT)
+})
+
+test("a host-signed grant fails closed when the host injects no verifier wiring", async () => {
+  const seen: string[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push(tool)
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const door = await registeredRuntime(watched, { wireGrant: false })
+  const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+  try {
+    const grant = { consumer: "consumer:test", action: "linear.comment", account: "work", manifestHash: installed.hash }
+    const preview = await act(door.host, { installed, action: "linear.comment", grant, consumer: "consumer:test", phase: "preview", input: { issue: "ENG-101", body: "No verifier." } })
+    assert.equal(preview.ok, true, preview.ok ? "" : preview.failure.message)
+    if (!preview.ok || preview.phase !== "preview") return
+    const signed = door.grantFor("linear.comment", "commit_comment", preview.preview.planId)
+    const committed = await act(door.host, {
+      installed,
+      action: "linear.comment",
+      grant,
+      consumer: "consumer:test",
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: signed.token,
+    })
+    assert.equal(committed.ok, false)
+    if (!committed.ok) assert.equal(committed.failure.code, "GRANT_INVALID")
+    assert.deepEqual(seen, ["GetCurrentUser"], "a grant accepted without a host verifier reached a write or non-identity read")
   } finally {
     await door.dispose()
   }
