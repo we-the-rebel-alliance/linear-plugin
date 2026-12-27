@@ -1,9 +1,9 @@
 /**
- * OAuth configuration for Linear's MCP servers (dynamic client registration only).
+ * OAuth configuration for Linear's MCP servers.
  *
- * Linear registers OAuth clients dynamically (DCR), and OpenCode 2.6.7 always treats a configured `client_id` as a
- * static client. Therefore `options.oauth.clientId` is accepted for host compatibility and ignored: only `redirectUri`
- * is passed to `plugin-contract`'s `oauthClientOptions` and `openCodeOAuthConfig`.
+ * When `options.oauth` is configured, validated `redirectUri` and optional `clientId` are forwarded together to
+ * `plugin-contract`'s `oauthClientOptions` and `openCodeOAuthConfig` so both `redirect_uri` and `client_id` reach
+ * OpenCode when provided.
  *
  * Existing Linear installs using `oauth.callbackPort`, per-alias `accounts.<alias>.oauth` or the
  * `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` environment pair continue to load cleanly.
@@ -30,6 +30,7 @@ const FORBIDDEN_SECRET_KEYS: ReadonlySet<string> = new Set(["clientSecret", "cli
 
 /** Resolved OAuth settings for one Linear MCP server alias. */
 export interface LinearOAuthSettings {
+  readonly clientId?: string | undefined
   readonly redirectUri?: string | undefined
   readonly callbackPort?: number | undefined
 }
@@ -69,16 +70,27 @@ function isLegacyLoopbackHttp(value: string): boolean {
 }
 
 /**
- * Validate `redirectUri` strictly via `plugin-contract`'s `oauthClientOptions` (passing only `{ redirectUri }`, never
- * `clientId` and never `callbackPort`), while preserving legacy loopback `http://localhost|127.0.0.1|[::1]` URLs.
+ * Validate `redirectUri` and optional `clientId` strictly via `plugin-contract`'s `oauthClientOptions` (never
+ * `callbackPort`), while preserving legacy loopback `http://localhost|127.0.0.1|[::1]` URLs.
  */
-function validateRedirectUri(uri: string, where: string): void {
-  if (isLegacyLoopbackHttp(uri)) {
-    const problem = redirectProblem(uri)
+function validateOAuthValues(redirectUri: string, clientId: string | undefined, where: string): void {
+  if (isLegacyLoopbackHttp(redirectUri)) {
+    const problem = redirectProblem(redirectUri)
     if (problem !== undefined) throw invalid(`${where}.redirectUri`, problem, `Set a valid redirectUri in ${where}.`)
+    if (clientId !== undefined) {
+      const checked = oauthClientOptions({ oauth: { redirectUri: "https://example.invalid/callback", clientId } })
+      if (!checked.ok) {
+        throw new Error(`OPTIONS_INVALID: ${where}: ${checked.problems.join("; ")}. Next step: fix ${where}.`)
+      }
+    }
     return
   }
-  const checked = oauthClientOptions({ oauth: { redirectUri: uri } })
+  const checked = oauthClientOptions({
+    oauth: {
+      redirectUri,
+      ...(clientId === undefined ? {} : { clientId }),
+    },
+  })
   if (!checked.ok) {
     throw new Error(`OPTIONS_INVALID: ${where}: ${checked.problems.join("; ")}. Next step: fix ${where}.`)
   }
@@ -100,11 +112,24 @@ function parseBlock(block: unknown, where: string): LinearOAuthSettings | undefi
   const rawUri = block["redirectUri"]
   const rawPort = block["callbackPort"]
   const rawClientId = block["clientId"]
-  // Reject non-string clientId if present; valid clientId values are accepted for host compatibility and ignored (DCR).
-  if (rawClientId !== undefined && typeof rawClientId !== "string") {
-    throw invalid(`${where}.clientId`, "must be a string when present", `Fix or remove ${where}.clientId.`)
+  let clientId: string | undefined
+  if (rawClientId !== undefined) {
+    if (typeof rawClientId !== "string") {
+      throw invalid(`${where}.clientId`, "must be a string when present", `Fix or remove ${where}.clientId.`)
+    }
+    const trimmedClientId = rawClientId.trim()
+    if (trimmedClientId === "") {
+      throw invalid(`${where}.clientId`, "is empty, so it names no client", `Fix or remove ${where}.clientId.`)
+    }
+    clientId = trimmedClientId
   }
-  if (absent(rawUri) && absent(rawPort)) return undefined
+  if (absent(rawUri) && absent(rawPort) && absent(rawClientId)) return undefined
+  if (clientId !== undefined && rawUri === undefined) {
+    const checked = oauthClientOptions({ oauth: { clientId } })
+    if (!checked.ok) {
+      throw new Error(`OPTIONS_INVALID: ${where}: ${checked.problems.join("; ")}. Next step: fix ${where}.`)
+    }
+  }
 
   let redirectUri: string | undefined
   if (rawUri !== undefined) {
@@ -115,7 +140,7 @@ function parseBlock(block: unknown, where: string): LinearOAuthSettings | undefi
     if (trimmed === "") {
       throw invalid(`${where}.redirectUri`, "is empty, so it names no address", `Fix or remove ${where}.redirectUri.`)
     }
-    validateRedirectUri(trimmed, where)
+    validateOAuthValues(trimmed, clientId, where)
     redirectUri = trimmed
   }
 
@@ -128,6 +153,7 @@ function parseBlock(block: unknown, where: string): LinearOAuthSettings | undefi
   }
 
   return {
+    ...(clientId === undefined ? {} : { clientId }),
     ...(redirectUri === undefined ? {} : { redirectUri }),
     ...(callbackPort === undefined ? {} : { callbackPort }),
   }
@@ -139,7 +165,7 @@ function settingsFromEnv(env: Readonly<Record<string, string | undefined>>): Lin
   if (uri === "" && portText === "") return undefined
   let redirectUri: string | undefined
   if (uri !== "") {
-    validateRedirectUri(uri, OAUTH_REDIRECT_ENV)
+    validateOAuthValues(uri, undefined, OAUTH_REDIRECT_ENV)
     redirectUri = uri
   }
   let callbackPort: number | undefined
@@ -167,7 +193,7 @@ function profileOf(options: Readonly<Record<string, unknown>> | undefined, alias
 /**
  * Resolve validated OAuth settings for one alias in precedence order:
  * `accounts.<alias>.oauth`, top-level `options.oauth`, then legacy `LINEAR_OAUTH_REDIRECT_URI` /
- * `LINEAR_OAUTH_CALLBACK_PORT` environment variables. Always ignores `clientId` (DCR-only) and refuses `client_secret`.
+ * `LINEAR_OAUTH_CALLBACK_PORT` environment variables. Always refuses `client_secret`.
  */
 export function parseOAuthOptions(
   options: Readonly<Record<string, unknown>> | undefined,
@@ -185,18 +211,33 @@ export function parseOAuthOptions(
 /**
  * Build the `oauth` object for OpenCode's MCP server configuration.
  *
- * Always includes `scope: "read write"`. Passes **only** `{ redirectUri }` to `plugin-contract`'s
- * `openCodeOAuthConfig` (never `clientId` and never `callbackPort`), and omits `client_secret` and `client_id`.
+ * Always includes `scope: "read write"`. Forwards the validated value to `plugin-contract`'s
+ * `openCodeOAuthConfig(checked.value)` (so both `redirect_uri` and optional `client_id` reach OpenCode when
+ * configured, never `callbackPort`), and always omits `client_secret`.
  * Legacy `callback_port` is attached separately when configured.
  */
 export function oauthConfigFor(oauth?: LinearOAuthSettings): { readonly scope: string; readonly callback_port?: number } & Partial<OAuthClientConfig> {
   if (oauth === undefined) return { scope: OAUTH_SCOPE }
-  const contractConfig: Partial<OAuthClientConfig> =
-    oauth.redirectUri === undefined
-      ? {}
-      : isLegacyLoopbackHttp(oauth.redirectUri)
-        ? { redirect_uri: oauth.redirectUri }
-        : openCodeOAuthConfig({ redirectUri: oauth.redirectUri })
+  let contractConfig: Partial<OAuthClientConfig> = {}
+  if (oauth.redirectUri !== undefined) {
+    if (isLegacyLoopbackHttp(oauth.redirectUri)) {
+      contractConfig = {
+        redirect_uri: oauth.redirectUri,
+        ...(oauth.clientId === undefined ? {} : { client_id: oauth.clientId }),
+      }
+    } else {
+      const checked = oauthClientOptions({
+        oauth: {
+          redirectUri: oauth.redirectUri,
+          ...(oauth.clientId === undefined ? {} : { clientId: oauth.clientId }),
+        },
+      })
+      if (!checked.ok || checked.value === undefined) {
+        throw new Error(`OPTIONS_INVALID: oauth: ${checked.ok ? "options.oauth is required" : checked.problems.join("; ")}. Next step: fix oauth.`)
+      }
+      contractConfig = openCodeOAuthConfig(checked.value)
+    }
+  }
   return {
     scope: OAUTH_SCOPE,
     ...contractConfig,

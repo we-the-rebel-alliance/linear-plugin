@@ -25,7 +25,7 @@ npm run check
 | --- | --- |
 | `test/accounts.test.ts` | one MCP server per alias, the default server and a bad-alias refusal |
 | `test/dynamic-accounts.test.ts` | quiet skill gating transitions, dynamic `accounts_add` and `accounts_remove` handlers without restart while preserving sibling accounts, owner-swap and cross-account cursor refusals, and `retryAfterSec` preservation |
-| `test/oauth-redirect.test.ts` | DCR-only forwarding (ignoring `clientId`), omission of `client_secret`, legacy `callbackPort`, per-alias `oauth` and `"LINEAR_OAUTH_*"` environment compatibility, and rejection of secrets and invalid URLs |
+| `test/oauth-redirect.test.ts` | Forwarding validated `redirectUri` and optional `clientId` via `openCodeOAuthConfig`, omission of `client_secret`, legacy `callbackPort`, per-alias `oauth` and `"LINEAR_OAUTH_*"` environment compatibility, and rejection of secrets and invalid URLs |
 | `test/brand.test.ts` | the brand guard catches a compound token, an underscored name, a plural, a path and an extensionless file, and the tree is clean |
 | `test/provider.test.ts` | the pages, owner/workspace/consent-principal-bound cursors (with seen hashes preserved on failure), overlaps, refusals, exact-id labelled actors, sanitized provider labels, sparse-identity probe and paginated/truncated snapshots including a stuck count-0 page |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |
@@ -65,7 +65,7 @@ The plugin has no test Linear workspace. Once one exists, record from two real a
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.4`, and moves the pin with the contract's
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.5`, and moves the pin with the contract's
 release. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH

@@ -7,7 +7,7 @@ The options and their defaults, generated from `capabilities.options`.
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do. |
 | `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it may set oauth for redirect or callback settings, and the sign-in chooses the workspace. |
-| `oauth` | object | none | OAuth settings for Linear sign-in: redirectUri (HTTPS URL with no explicit port, or a legacy loopback http URL), optional callbackPort (1 to 65535), and optional clientId (accepted and ignored because Linear uses dynamic client registration). Leave it out and OpenCode uses its own loopback callback or discovery; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill legacy values when absent. |
+| `oauth` | object | none | OAuth settings for Linear sign-in: redirectUri (HTTPS URL with no explicit port, or a legacy loopback http URL), optional callbackPort (1 to 65535), and optional clientId (HTTPS Client ID Metadata Document URL forwarded as client_id alongside redirectUri). Leave it out and OpenCode uses its own loopback callback or discovery; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill legacy values when absent. |
 | `allowUntestedHost` | boolean | `false` | Accepted and has no effect. The plugin starts on other OpenCode versions, and status reports them as untested. |
 <!-- /generated:configuration -->
 
@@ -17,7 +17,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.6",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.7",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }
@@ -33,9 +33,9 @@ The options and their defaults, generated from `capabilities.options`.
 - `accounts` is one entry per alias; it may carry an optional `oauth` block for redirect or callback settings. Sign each
   alias's MCP server in to the workspace it should read. Without the option there is one `default` account, whose server
   is `linear`.
-- `oauth` passes only `redirectUri` to `openCodeOAuthConfig` and ignores `clientId` (Linear uses dynamic client
-  registration). Legacy `callbackPort` and `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` continue to work.
-  Client secrets are always refused and omitted.
+- `oauth` forwards the validated `redirectUri` and optional `clientId` to `openCodeOAuthConfig` (emitting `redirect_uri`
+  and, when set, `client_id`). Legacy `callbackPort` and `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT`
+  continue to work. Client secrets are always refused and omitted.
 - `allowUntestedHost` is accepted and has no effect. Any host other than `2.6.7` still starts and `status` reports it
   as untested; only a missing required host function refuses, with `UNAVAILABLE` naming it.
 
