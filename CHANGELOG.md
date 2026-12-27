@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.0-beta.4 (2026-12-27)
+
+- **Linear activity pagination and backfill:** `events_list` requests `ListIssues` ordered ascending by `updatedAt` with verified same-UTC-day skip bookmarks, so paged 90-day catch-up scales linearly instead of re-fetching newer items on every call. A newest-first server falls back cleanly to a higher safety page cap without dropping items across feeds or emitting an inverted `gap.since`.
+- **Broader personal activity:** `events_list` reads issues created by the signed-in user alongside assigned issues and inbox notifications, deduplicating by `external_id` and tagging issue labels with `assigned`, `created` or both.
+- **Burst deduplication and cursor budget:** raises the per-feed seen-hash cap within the 1024-character cursor limit and records an exact overflow boundary when a burst exceeds cursor space, preventing duplicate loops on >24 updates at the same timestamp.
+- **Rate limits and error isolation:** maps HTTP 429, `Retry-After`, Linear reset headers and complexity-limit errors (thrown or returned via MCP `isError: true`) to `SourceError` with `RATE_LIMITED` and `retryAfterSec`. Wraps unexpected per-feed errors into `failed[]` (preserving `retryAfterSec`) instead of aborting unaffected feeds.
+
 ## 0.0.0-beta.3 (2026-12-27)
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.3, commit `adf52f959f68bab604d8a28c457f7d60a1517986`.

@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/linear-plugin 0.0.0-beta.3. Built by scripts/bundle.mjs; do not edit.
+// @we-the-rebel-alliance/linear-plugin 0.0.0-beta.4. Built by scripts/bundle.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -28813,9 +28813,13 @@ var SNAPSHOT_TRUNCATED_NOTICE = "Incomplete snapshot: more Linear data exists th
 var LOOKBACK_MS = 12e4;
 var ISSUE_PAGE = 50;
 var ISSUE_PAGES = 20;
+var ISSUE_FEED_MAX_PAGES = 200;
 var NOTIFICATION_PAGE = 50;
 var NOTIFICATION_PAGES = 10;
-var SEEN_MAX = 24;
+var NOTIFICATION_FEED_MAX_PAGES = 200;
+var DAY_MS = 864e5;
+var SEEN_MAX = 80;
+var MAX_RETRY_AFTER_SEC = 86400;
 var TOOLS = {
   user: "GetCurrentUser",
   issues: "ListIssues",
@@ -28863,6 +28867,247 @@ var unreadable = (tool, method) => new SourceError({
   what: `${method} could not read Linear's ${tool} answer`,
   next: `Call Linear's ${tool} directly to see its answer, then read status.`
 });
+var LINEAR_SECRET = /lin_(?:api|oauth)_[A-Za-z0-9_-]+/i;
+function safeErrorHint(value) {
+  if (typeof value !== "string") return void 0;
+  const sample = printable(value.slice(0, 1024)).replace(/\s+/g, " ").trim();
+  if (sample === "" || LINEAR_SECRET.test(sample) || secretKinds(sample).length > 0) return void 0;
+  return clamp(sample, 160);
+}
+function readHeader2(headers, name) {
+  if (typeof headers !== "object" || headers === null) return void 0;
+  let get;
+  try {
+    get = headers.get;
+  } catch {
+    return void 0;
+  }
+  if (typeof get === "function") {
+    try {
+      return get.call(headers, name);
+    } catch {
+      return void 0;
+    }
+  }
+  const target = name.toLowerCase();
+  try {
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === target) return value;
+    }
+  } catch {
+    return void 0;
+  }
+  return void 0;
+}
+var MONTHS = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11
+};
+var IMF_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$/;
+var RFC850_DATE = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\d{2})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(\d{2}) (\d{2}):(\d{2}):(\d{2}) GMT$/;
+var ASCTIME_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([ \d]\d) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/;
+var ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|([+-])(\d{2}):?(\d{2}))$/;
+function strictUtcMs(year, monthIndex, day, hour, minute, second, ms = 0) {
+  if (monthIndex < 0 || monthIndex > 11 || day < 1 || day > 31) return void 0;
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return void 0;
+  const epoch = Date.UTC(year, monthIndex, day, hour, minute, second, ms);
+  if (!Number.isFinite(epoch)) return void 0;
+  const check2 = new Date(epoch);
+  if (check2.getUTCFullYear() !== year || check2.getUTCMonth() !== monthIndex || check2.getUTCDate() !== day || check2.getUTCHours() !== hour || check2.getUTCMinutes() !== minute || check2.getUTCSeconds() !== second) {
+    return void 0;
+  }
+  return epoch;
+}
+function parseHttpOrIsoUtc(trimmed) {
+  const imf = IMF_DATE.exec(trimmed);
+  if (imf !== null) {
+    const month = MONTHS[imf[2] ?? ""];
+    if (month === void 0) return void 0;
+    return strictUtcMs(Number(imf[3]), month, Number(imf[1]), Number(imf[4]), Number(imf[5]), Number(imf[6]));
+  }
+  const rfc850 = RFC850_DATE.exec(trimmed);
+  if (rfc850 !== null) {
+    const month = MONTHS[rfc850[2] ?? ""];
+    if (month === void 0) return void 0;
+    const shortYear = Number(rfc850[3]);
+    const year = shortYear < 50 ? 2e3 + shortYear : 1900 + shortYear;
+    return strictUtcMs(year, month, Number(rfc850[1]), Number(rfc850[4]), Number(rfc850[5]), Number(rfc850[6]));
+  }
+  const asctime = ASCTIME_DATE.exec(trimmed);
+  if (asctime !== null) {
+    const month = MONTHS[asctime[1] ?? ""];
+    if (month === void 0) return void 0;
+    return strictUtcMs(Number(asctime[6]), month, Number((asctime[2] ?? "").trim()), Number(asctime[3]), Number(asctime[4]), Number(asctime[5]));
+  }
+  const iso = ISO_DATE_TIME.exec(trimmed);
+  if (iso !== null) {
+    const ms = iso[7] === void 0 ? 0 : Number(iso[7].slice(0, 3).padEnd(3, "0"));
+    const base = strictUtcMs(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6]), ms);
+    if (base === void 0) return void 0;
+    if (iso[8] === "Z") return base;
+    const offsetHour = Number(iso[10]);
+    const offsetMinute = Number(iso[11]);
+    if (offsetHour > 23 || offsetMinute > 59) return void 0;
+    const sign2 = iso[9] === "-" ? -1 : 1;
+    return base - sign2 * (offsetHour * 60 + offsetMinute) * 6e4;
+  }
+  return void 0;
+}
+function parseRetryAfter(value, now = Date.now(), options = {}) {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || value < 0) return void 0;
+    let seconds;
+    if (value >= 1e12) {
+      seconds = (value - now) / 1e3;
+    } else if (options.isResetHeader === true && value >= 1e9) {
+      seconds = value - now / 1e3;
+    } else {
+      seconds = value;
+    }
+    return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil(seconds)));
+  }
+  if (typeof value !== "string") return void 0;
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.startsWith("-")) return void 0;
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) return parseRetryAfter(Number(trimmed), now, options);
+  const parsedDate = parseHttpOrIsoUtc(trimmed);
+  if (parsedDate === void 0) return void 0;
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil((parsedDate - now) / 1e3)));
+}
+var RETRY_UNIT = "(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d)\\b";
+var RETRY_EXPLICIT = new RegExp(`retry[- _]?after[:= \\t]+(\\d+(?:\\.\\d+)?)[ \\t]*(?:${RETRY_UNIT}|(?=$|[.,;!?)]))`, "i");
+var RETRY_PHRASE = new RegExp(`(?:try again|resets?)[ \\t]+in[ \\t]+(\\d+(?:\\.\\d+)?)[ \\t]*(?:${RETRY_UNIT}|(?=$|[.,;!?)]))`, "i");
+function retryAfterFromMessage(message2) {
+  const sample = message2.slice(0, 4096);
+  const match = RETRY_EXPLICIT.exec(sample) ?? RETRY_PHRASE.exec(sample);
+  if (match?.[1] === void 0) return void 0;
+  if (message2.length > sample.length && match.index + match[0].length + 1 >= sample.length) return void 0;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount < 0) return void 0;
+  const unit = (match[2] ?? "s").toLowerCase();
+  let seconds;
+  if (unit === "ms" || unit.startsWith("msec") || unit.startsWith("millisecond")) seconds = amount / 1e3;
+  else if (unit === "d" || unit.startsWith("day")) seconds = amount * 86400;
+  else if (unit === "h" || unit.startsWith("hr") || unit.startsWith("hour")) seconds = amount * 3600;
+  else if (unit === "m" || unit.startsWith("min")) seconds = amount * 60;
+  else seconds = amount;
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil(seconds)));
+}
+function statusOf(error2, response, cause) {
+  for (const candidate of [error2["status"], error2["statusCode"], response["status"], response["statusCode"], cause["status"], cause["statusCode"], error2["code"]]) {
+    if (typeof candidate === "number" && Number.isFinite(candidate)) return candidate;
+    if (typeof candidate === "string" && /^\d{3}$/.test(candidate)) return Number(candidate);
+  }
+  return void 0;
+}
+function messageOf(error2) {
+  if (typeof error2 === "string") return error2;
+  if (error2 instanceof Error) return error2.message;
+  const data = record3(error2);
+  const direct = text3(data["message"]) ?? text3(record3(data["error"])["message"]);
+  if (direct !== void 0) return direct;
+  const nested = record3(data["data"]);
+  const errors = Array.isArray(data["errors"]) ? data["errors"] : Array.isArray(nested["errors"]) ? nested["errors"] : void 0;
+  if (errors !== void 0 && errors.length > 0) {
+    const first = record3(errors[0]);
+    return text3(first["message"]) ?? "";
+  }
+  return "";
+}
+function retryAfterOf(error2, message2, now = Date.now()) {
+  const data = record3(error2);
+  const response = record3(data["response"]);
+  const cause = record3(data["cause"]);
+  const nestedError = record3(data["error"]);
+  const extensions = record3(data["extensions"]);
+  const firstError = Array.isArray(data["errors"]) ? record3(data["errors"][0]) : {};
+  const firstExt = record3(firstError["extensions"]);
+  const relativeCandidates = [
+    data["retryAfterSec"],
+    data["retryAfter"],
+    nestedError["retryAfterSec"],
+    nestedError["retryAfter"],
+    extensions["retryAfterSec"],
+    extensions["retryAfter"],
+    extensions["retry-after"],
+    firstExt["retryAfterSec"],
+    firstExt["retryAfter"],
+    firstExt["retry-after"],
+    readHeader2(data["headers"], "retry-after"),
+    readHeader2(response["headers"], "retry-after"),
+    readHeader2(cause["headers"], "retry-after")
+  ];
+  for (const candidate of relativeCandidates) {
+    const parsed = parseRetryAfter(candidate, now);
+    if (parsed !== void 0) return parsed;
+  }
+  const resetCandidates = [
+    readHeader2(data["headers"], "x-ratelimit-requests-reset"),
+    readHeader2(response["headers"], "x-ratelimit-requests-reset"),
+    readHeader2(data["headers"], "x-ratelimit-complexity-reset"),
+    readHeader2(response["headers"], "x-ratelimit-complexity-reset"),
+    extensions["reset"],
+    firstExt["reset"]
+  ];
+  for (const candidate of resetCandidates) {
+    const parsed = parseRetryAfter(candidate, now, { isResetHeader: true });
+    if (parsed !== void 0) return parsed;
+  }
+  return retryAfterFromMessage(message2);
+}
+var AUTH_TEXT = /(?:http|status|code|error)[:\s]+401\b|\b401\s+unauthoriz|\bunauthoriz(?:ed|ation)\b|\bunauthenticated\b|\bauthentication required\b|\binvalid[_ -]?token\b|\btoken expired\b|\bneeds[_ -]?auth\b/i;
+var AUTH_CODE = /^(?:401|UNAUTHENTICATED|UNAUTHORIZED|INVALID_TOKEN|TOKEN_EXPIRED|NEEDS_AUTH)$/i;
+var RATE_LIMIT_TEXT = /(?:http|status|code|error)[:\s]+429\b|\b429\s+too many|\btoo many requests\b|\brate[ _-]?limit|\brequests? limit|\bcomplexity[ _-]?limit|\bquery (?:is )?too complex|\bquery complexity\b|\bquota exceeded\b/i;
+var RATE_LIMIT_CODE = /^(?:429|RATE_LIMITED|RATELIMITED|TOO_MANY_REQUESTS|COMPLEXITY_LIMIT|QUERY_COMPLEXITY_LIMIT)$/i;
+function classifyToolError(tool, server, error2, now = Date.now()) {
+  if (error2 instanceof SourceError) return error2;
+  const data = record3(error2);
+  const response = record3(data["response"]);
+  const cause = record3(data["cause"]);
+  const nestedError = record3(data["error"]);
+  const extensions = record3(data["extensions"]);
+  const firstError = Array.isArray(data["errors"]) ? record3(data["errors"][0]) : {};
+  const firstExt = record3(firstError["extensions"]);
+  const message2 = messageOf(error2);
+  const status = statusOf(data, response, cause);
+  const codeText = [data["code"], nestedError["code"], extensions["code"], firstExt["code"]].find((value) => typeof value === "string");
+  const isAuth = status === 401 || codeText !== void 0 && AUTH_CODE.test(codeText) || AUTH_TEXT.test(message2);
+  if (isAuth) {
+    return new SourceError({
+      code: "NEEDS_SIGN_IN",
+      what: `Linear refused ${tool} for ${server}: sign-in is missing or expired`,
+      next: `Open /mcps, choose ${server} and sign in, or run: opencode mcp auth ${server}.`
+    });
+  }
+  const isRateLimit = status === 429 || codeText !== void 0 && RATE_LIMIT_CODE.test(codeText) || RATE_LIMIT_TEXT.test(message2);
+  if (isRateLimit) {
+    const retryAfterSec = retryAfterOf(error2, message2, now);
+    const hint2 = safeErrorHint(message2);
+    const detail2 = hint2 === void 0 ? "" : ` (${hint2})`;
+    return new SourceError({
+      code: "RATE_LIMITED",
+      what: `Linear's ${tool} reached a rate or complexity limit${detail2}`,
+      next: retryAfterSec === void 0 ? "Wait before reading Linear again." : `Wait ${retryAfterSec} seconds before reading Linear again.`,
+      ...retryAfterSec === void 0 ? {} : { retryAfterSec }
+    });
+  }
+  const hint = safeErrorHint(message2);
+  return new SourceError({
+    code: "UNAVAILABLE",
+    what: `Linear's ${tool} failed${hint === void 0 ? "" : ` (${hint})`}`,
+    next: `Try reading ${tool} again shortly, or check status for ${server}.`
+  });
+}
 function createToolRead(options) {
   return async (account, tool, input, call) => {
     const server = accountName(options.plugin, account);
@@ -28880,11 +29125,34 @@ function createToolRead(options) {
     let result;
     try {
       result = await entry.execute(input, { ...call, id: innerId });
+    } catch (error2) {
+      throw classifyToolError(tool, server, error2);
     } finally {
       release?.();
     }
-    if (result.output !== void 0) return result.output;
     const content = typeof result.content === "string" ? result.content : (result.content ?? []).flatMap((part) => part.type === "text" && part.text !== void 0 ? [part.text] : []).join("\n");
+    if (result.isError === true) {
+      let parsedContent;
+      if (content !== "" && /^\s*\{/.test(content)) {
+        try {
+          parsedContent = JSON.parse(content);
+        } catch {
+          parsedContent = void 0;
+        }
+      }
+      const outputRecord = result.output !== void 0 && typeof result.output === "object" && result.output !== null ? record3(result.output) : void 0;
+      const contentMessage = content === "" ? void 0 : messageOf(parsedContent ?? content);
+      const outputMessage = outputRecord === void 0 ? void 0 : text3(messageOf(outputRecord));
+      const mergedMessage = contentMessage === void 0 || contentMessage === "" ? outputMessage : outputMessage === void 0 || outputMessage === contentMessage ? contentMessage : `${outputMessage}; ${contentMessage}`;
+      const parsedRecord = parsedContent !== void 0 && typeof parsedContent === "object" && parsedContent !== null ? record3(parsedContent) : void 0;
+      const payload = outputRecord !== void 0 ? {
+        ...parsedRecord ?? {},
+        ...outputRecord,
+        ...mergedMessage === void 0 ? {} : { message: mergedMessage }
+      } : result.output !== void 0 ? result.output : parsedContent ?? content;
+      throw classifyToolError(tool, server, payload);
+    }
+    if (result.output !== void 0) return result.output;
     try {
       return JSON.parse(content);
     } catch {
@@ -28894,7 +29162,9 @@ function createToolRead(options) {
 }
 var after = (a, b) => a.t > b.t || a.t === b.t && a.k > b.k;
 var byPosition = (a, b) => a.t - b.t || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+var dayNumberOf = (at) => Math.floor(Math.max(0, at) / DAY_MS);
 var positionOf = (value) => Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && typeof value[1] === "string" ? { t: value[0], k: value[1] } : void 0;
+var skipBookmarkOf = (value) => Array.isArray(value) && value.length === 2 && Number.isSafeInteger(value[0]) && Number.isSafeInteger(value[1]) && value[1] >= 0 ? { day: value[0], skip: value[1] } : void 0;
 var seenHash = (externalId) => createHash7("sha256").update(externalId).digest("base64url").slice(0, 6);
 var hashesOf = (value) => new Set(typeof value === "string" ? value.match(/.{6}/g) ?? [] : []);
 var bindingOf = (plugin2, account) => ({ plugin: plugin2, source: SOURCE2, account });
@@ -28950,13 +29220,36 @@ function stateOf(plugin2, cursor, account, ownerBinding) {
       next: "Read again without the cursor, with since, to start a fresh window."
     });
   }
+  const created = decoded.state["c"] === void 0 ? { t: floor, k: "" } : positionOf(decoded.state["c"]);
+  const createdSeenText = decoded.state["sc"] === void 0 ? "" : typeof decoded.state["sc"] === "string" ? decoded.state["sc"] : void 0;
+  const badOptional = decoded.state["oi"] !== void 0 && positionOf(decoded.state["oi"]) === void 0 || decoded.state["oc"] !== void 0 && positionOf(decoded.state["oc"]) === void 0 || decoded.state["on"] !== void 0 && positionOf(decoded.state["on"]) === void 0 || decoded.state["is"] !== void 0 && skipBookmarkOf(decoded.state["is"]) === void 0 || decoded.state["cs"] !== void 0 && skipBookmarkOf(decoded.state["cs"]) === void 0;
+  if (created === void 0 || createdSeenText === void 0 || badOptional) {
+    throw new SourceError({
+      code: "CURSOR_INVALID",
+      what: "the cursor holds no position this source issued",
+      next: "Read again without the cursor, with since, to start a fresh window."
+    });
+  }
+  const issuesOverflow = decoded.state["oi"] === void 0 ? void 0 : positionOf(decoded.state["oi"]);
+  const createdOverflow = decoded.state["oc"] === void 0 ? void 0 : positionOf(decoded.state["oc"]);
+  const notificationsOverflow = decoded.state["on"] === void 0 ? void 0 : positionOf(decoded.state["on"]);
+  const issuesSkip = decoded.state["is"] === void 0 ? void 0 : skipBookmarkOf(decoded.state["is"]);
+  const createdSkip = decoded.state["cs"] === void 0 ? void 0 : skipBookmarkOf(decoded.state["cs"]);
   return {
     issues,
+    created,
     notifications,
     issuesSeen: hashesOf(issuesSeenText),
+    createdSeen: hashesOf(createdSeenText),
     notificationsSeen: hashesOf(notificationsSeenText),
     issuesSeenText,
+    createdSeenText,
     notificationsSeenText,
+    ...issuesOverflow === void 0 ? {} : { issuesOverflow },
+    ...createdOverflow === void 0 ? {} : { createdOverflow },
+    ...notificationsOverflow === void 0 ? {} : { notificationsOverflow },
+    ...issuesSkip === void 0 ? {} : { issuesSkip },
+    ...createdSkip === void 0 ? {} : { createdSkip },
     floor
   };
 }
@@ -28967,7 +29260,7 @@ function person(value, id) {
 }
 var actorsFor = (role, who) => who.id === void 0 ? [] : [{ role, id: `linear:${who.id}`, kind: "person", ...who.name === void 0 ? {} : { name: who.name } }];
 var names = (value) => Array.isArray(value) ? value.flatMap((item2) => text3(item2) ?? text3(record3(item2)["name"]) ?? []) : [];
-function issueChange(account, item2) {
+function issueChange(account, item2, feed, currentUserId) {
   const data = record3(item2);
   const uuid3 = text3(data["id"]);
   const identifier = text3(data["identifier"]) ?? uuid3;
@@ -28980,6 +29273,14 @@ function issueChange(account, item2) {
   const facts = [state === void 0 ? void 0 : `State: ${state}`, priority === void 0 ? void 0 : `Priority: ${priority}`].filter((fact) => fact !== void 0).join(". ");
   const title = text3(data["title"]) ?? "";
   const external = `${identifier}@${new Date(updated).toISOString()}`;
+  const assignee = person(data["assignee"], data["assigneeId"]);
+  const creator = person(data["creator"] ?? data["createdBy"], data["createdById"]);
+  const relationLabels = [];
+  if (currentUserId !== void 0) {
+    if (assignee.id === currentUserId) relationLabels.push("assigned");
+    if (creator.id === currentUserId) relationLabels.push("created");
+  }
+  if (relationLabels.length === 0) relationLabels.push(feed === "created" ? "created" : "assigned");
   const event = makeEvent({
     source: SOURCE2,
     account,
@@ -28987,14 +29288,14 @@ function issueChange(account, item2) {
     kind: "issue",
     occurred_at: updated,
     thread: `linear-issue:${text3(data["uuid"]) ?? uuid3 ?? identifier}`,
-    actors: [...actorsFor("assignee", person(data["assignee"], data["assigneeId"])), ...actorsFor("creator", person(data["creator"] ?? data["createdBy"], data["createdById"]))],
+    actors: [...actorsFor("assignee", assignee), ...actorsFor("creator", creator)],
     title: title === "" ? identifier : `${identifier}: ${title}`,
     text: [facts === "" ? void 0 : `${facts}.`, text3(data["description"])].filter((part) => part !== void 0).join("\n\n"),
     url: text3(data["url"]) ?? null,
-    labels: ["assigned", ...names([data["statusType"]]), ...names(data["labels"])],
+    labels: [...relationLabels, ...names([data["statusType"]]), ...names(data["labels"])],
     ids: { issueId: identifier, ...uuid3 === void 0 || uuid3 === identifier ? {} : { issueUuid: uuid3 }, ...teamId === void 0 ? {} : { teamId } }
   });
-  return { feed: "issues", pos: { t: updated, k: external }, event };
+  return { feed, pos: { t: updated, k: external }, event };
 }
 function notificationChange(account, item2) {
   const data = record3(item2);
@@ -29084,12 +29385,37 @@ async function walk(tool, pages, since, page, change2) {
   }
   return { changes };
 }
-function readIssues(read, account, since, call) {
-  return walk(
-    TOOLS.issues,
-    ISSUE_PAGES,
-    since,
-    async (skip) => listOf(
+async function readIssues(options) {
+  const { read, account, feed, since, floor, from, seen, overflow, savedSkip, targetCount, currentUserId, call } = options;
+  const queryFloor = Math.max(0, since - 1);
+  const queryDay = dayNumberOf(queryFloor);
+  const filterKey = feed === "created" ? "creator" : "assignee";
+  let skip = savedSkip?.day === queryDay ? savedSkip.skip : 0;
+  let mode = skip > 0 ? "asc" : "unknown";
+  let startSkip = skip;
+  let ordered = [];
+  let changes = [];
+  let oldest = Number.POSITIVE_INFINITY;
+  let freshCount = 0;
+  let prevTime;
+  let hasMore = false;
+  let cut2;
+  let pagesRead = 0;
+  let backtracks = 0;
+  const maxPages = Math.max(ISSUE_FEED_MAX_PAGES, Math.ceil((targetCount + ISSUE_PAGE) / ISSUE_PAGE) + 20);
+  const maxBacktracks = Math.min(Math.ceil(skip / ISSUE_PAGE) + 2, maxPages - 1);
+  const isFreshCountable = (found) => {
+    if (found.pos.t < floor) return false;
+    if (!after(found.pos, from)) {
+      if (found.pos.t < since) return false;
+      if (seen.has(seenHash(found.event.external_id))) return false;
+      if (overflow !== void 0 && !after(found.pos, overflow)) return false;
+    }
+    return screenEvents([found.event]).refused.length === 0;
+  };
+  while (pagesRead < maxPages) {
+    pagesRead++;
+    const answer = listOf(
       await read(
         account,
         TOOLS.issues,
@@ -29097,26 +29423,115 @@ function readIssues(read, account, since, call) {
           view: { type: "All" },
           // A live filter takes a calendar date or a signed duration, never an ISO date-time, and `current` is the
           // signed-in user rather than a literal string.
-          filter: { assignee: { $is: "current" }, updatedAt: { $after: calendarDate(since) } },
+          filter: { [filterKey]: { $is: "current" }, updatedAt: { $after: calendarDate(queryFloor) } },
           orderBy: "updatedAt",
-          orderDirection: "DESC",
+          orderDirection: "ASC",
           archiveMode: "all",
           limit: ISSUE_PAGE,
           select: selectOf(ISSUE_FIELDS),
-          ...skip === void 0 ? {} : { skip }
+          ...skip === 0 ? {} : { skip }
         },
         call
       ),
       "issues",
       TOOLS.issues
-    ),
-    (item2) => issueChange(account, item2)
-  );
+    );
+    const parsed = [];
+    for (const item2 of answer.items) {
+      const found = issueChange(account, item2, feed, currentUserId);
+      if (found === void 0) throw unreadable(TOOLS.issues, "the read");
+      parsed.push(found);
+    }
+    if (mode !== "desc") {
+      let sawDecrease = false;
+      let checkTime = prevTime;
+      for (const found of parsed) {
+        if (checkTime !== void 0 && found.pos.t < checkTime) {
+          sawDecrease = true;
+          break;
+        }
+        checkTime = found.pos.t;
+      }
+      if (sawDecrease) {
+        mode = "desc";
+        if (startSkip > 0) {
+          if (pagesRead >= maxPages) {
+            hasMore = true;
+            cut2 = Number.isFinite(oldest) ? oldest : since;
+            break;
+          }
+          skip = 0;
+          startSkip = 0;
+          ordered = [];
+          changes = [];
+          oldest = Number.POSITIVE_INFINITY;
+          freshCount = 0;
+          prevTime = void 0;
+          continue;
+        }
+      } else if (parsed.length > 0) {
+        mode = "asc";
+      }
+    }
+    if (mode === "asc" && ordered.length === 0 && skip > 0) {
+      const first = parsed[0];
+      if (first === void 0 || first.pos.t >= since) {
+        if (pagesRead >= maxPages || backtracks >= maxBacktracks) {
+          hasMore = true;
+          cut2 = Number.isFinite(oldest) ? oldest : since;
+          break;
+        }
+        backtracks++;
+        skip = pagesRead >= maxPages - 1 ? 0 : Math.max(0, skip - ISSUE_PAGE);
+        startSkip = skip;
+        prevTime = void 0;
+        continue;
+      }
+    }
+    const baseOffset = skip;
+    for (const [offset, found] of parsed.entries()) {
+      ordered.push({ index: baseOffset + offset, change: found });
+      changes.push(found);
+      oldest = Math.min(oldest, found.pos.t);
+      prevTime = found.pos.t;
+      if (isFreshCountable(found)) freshCount++;
+    }
+    if (answer.incomplete === true) throw unreadable(TOOLS.issues, "the read");
+    if (answer.skip === void 0) {
+      hasMore = false;
+      break;
+    }
+    if (mode === "desc") {
+      if (oldest < since) {
+        hasMore = false;
+        break;
+      }
+      if (pagesRead >= maxPages) {
+        cut2 = oldest;
+        break;
+      }
+    } else if (freshCount >= targetCount + 1) {
+      hasMore = true;
+      break;
+    }
+    if (pagesRead >= maxPages) {
+      hasMore = true;
+      if (freshCount === 0) cut2 = oldest;
+      break;
+    }
+    skip = answer.skip;
+  }
+  return {
+    changes,
+    hasMore,
+    ...cut2 === void 0 ? {} : { cut: cut2 },
+    ...mode === "asc" ? { queryDay, ordered } : {}
+  };
 }
 function readNotifications(read, account, since, call) {
   return walk(
     TOOLS.notifications,
-    NOTIFICATION_PAGES,
+    NOTIFICATION_FEED_MAX_PAGES,
     since,
     async (skip) => listOf(
       await read(
@@ -29132,17 +29547,143 @@ function readNotifications(read, account, since, call) {
     (item2) => notificationChange(account, item2)
   );
 }
-function fresh(changes, from, line, seen, cut2, floor) {
+function fresh(changes, from, line, seen, overflow, floor) {
   return changes.filter((change2) => {
     if (change2.pos.t < floor) return false;
-    if (cut2 !== void 0 && change2.pos.t <= cut2) return false;
     if (after(change2.pos, from)) return true;
     if (change2.pos.t < line) return false;
-    return !seen.has(seenHash(change2.event.external_id));
+    if (seen.has(seenHash(change2.event.external_id))) return false;
+    if (overflow !== void 0 && !after(change2.pos, overflow)) return false;
+    return true;
   });
 }
-function seenFor(changes, at) {
-  return changes.filter((change2) => change2.pos.t >= at.t - LOOKBACK_MS && !after(change2.pos, at)).sort((left, right) => byPosition(right.pos, left.pos)).slice(0, SEEN_MAX).map((change2) => seenHash(change2.event.external_id)).join("");
+function seenEntriesFor(changes, at) {
+  const unique = /* @__PURE__ */ new Map();
+  const sorted = changes.filter((change2) => change2.pos.t >= at.t - LOOKBACK_MS && !after(change2.pos, at)).sort((left, right) => byPosition(right.pos, left.pos));
+  for (const change2 of sorted) {
+    if (!unique.has(change2.event.external_id)) {
+      unique.set(change2.event.external_id, { pos: change2.pos, hash: seenHash(change2.event.external_id) });
+    }
+  }
+  return [...unique.values()];
+}
+function bookmarkFor(read, at, floor) {
+  if (read.queryDay === void 0 || read.ordered === void 0 || read.ordered.length === 0) return void 0;
+  const nextLine = Math.max(at.t - LOOKBACK_MS, floor);
+  const nextDay = dayNumberOf(Math.max(0, nextLine - 1));
+  if (nextDay !== read.queryDay) return void 0;
+  const hit = read.ordered.find((entry) => entry.change.pos.t >= nextLine);
+  const last = read.ordered[read.ordered.length - 1];
+  const index = hit !== void 0 ? hit.index : last?.index ?? 0;
+  const nextSkip = Math.max(0, index - 1);
+  return nextSkip > 0 ? { day: nextDay, skip: nextSkip } : void 0;
+}
+var maxOverflow = (current, candidate) => {
+  if (candidate === void 0) return current;
+  if (current === void 0) return candidate;
+  return after(candidate, current) ? candidate : current;
+};
+function encodeCursorWithBudget(binding, input) {
+  const initBucket = (entries, prevOverflow, at) => {
+    const kept = entries.slice(0, SEEN_MAX);
+    const dropped = entries.length > SEEN_MAX ? entries[SEEN_MAX] : void 0;
+    const activePrev = prevOverflow !== void 0 && prevOverflow.t >= at.t - LOOKBACK_MS && !after(prevOverflow, at) ? prevOverflow : void 0;
+    return { kept, overflow: maxOverflow(activePrev, dropped?.pos) };
+  };
+  const issues = input.issuesFrozen === void 0 ? initBucket(input.issuesEntries, input.prevIssuesOverflow, input.issues) : void 0;
+  const created = input.createdFrozen === void 0 ? initBucket(input.createdEntries, input.prevCreatedOverflow, input.created) : void 0;
+  const notifications = input.notificationsFrozen === void 0 ? initBucket(input.notificationsEntries, input.prevNotificationsOverflow, input.notifications) : void 0;
+  const issuesFrozen = input.issuesFrozen === void 0 ? void 0 : { seenText: input.issuesFrozen.seenText, overflow: input.issuesFrozen.overflow };
+  const createdFrozen = input.createdFrozen === void 0 ? void 0 : { seenText: input.createdFrozen.seenText, overflow: input.createdFrozen.overflow };
+  const notificationsFrozen = input.notificationsFrozen === void 0 ? void 0 : { seenText: input.notificationsFrozen.seenText, overflow: input.notificationsFrozen.overflow };
+  let issuesPos = input.issues;
+  let createdPos = input.created;
+  let notificationsPos = input.notifications;
+  let issuesSkip = input.issuesSkip;
+  let createdSkip = input.createdSkip;
+  const buildState = () => {
+    const issuesSeenText = issuesFrozen?.seenText ?? issues?.kept.map((entry) => entry.hash).join("") ?? "";
+    const createdSeenText = createdFrozen?.seenText ?? created?.kept.map((entry) => entry.hash).join("") ?? "";
+    const notificationsSeenText = notificationsFrozen?.seenText ?? notifications?.kept.map((entry) => entry.hash).join("") ?? "";
+    const issuesOverflow = issuesFrozen !== void 0 ? issuesFrozen.overflow : issues?.overflow;
+    const createdOverflow = createdFrozen !== void 0 ? createdFrozen.overflow : created?.overflow;
+    const notificationsOverflow = notificationsFrozen !== void 0 ? notificationsFrozen.overflow : notifications?.overflow;
+    return {
+      i: [issuesPos.t, issuesPos.k],
+      n: [notificationsPos.t, notificationsPos.k],
+      ...createdPos.t > input.floor || createdPos.k !== "" ? { c: [createdPos.t, createdPos.k] } : {},
+      si: issuesSeenText,
+      sn: notificationsSeenText,
+      ...createdSeenText === "" ? {} : { sc: createdSeenText },
+      ...issuesOverflow === void 0 ? {} : { oi: [issuesOverflow.t, issuesOverflow.k] },
+      ...createdOverflow === void 0 ? {} : { oc: [createdOverflow.t, createdOverflow.k] },
+      ...notificationsOverflow === void 0 ? {} : { on: [notificationsOverflow.t, notificationsOverflow.k] },
+      ...issuesSkip === void 0 ? {} : { is: [issuesSkip.day, issuesSkip.skip] },
+      ...createdSkip === void 0 ? {} : { cs: [createdSkip.day, createdSkip.skip] },
+      f: input.floor,
+      o: input.ownerBinding
+    };
+  };
+  const encodedLen = (state) => Buffer.from(JSON.stringify({ v: 2, s: binding.source, b: "0".repeat(16), ...state }), "utf8").toString("base64url").length;
+  const mutableBuckets = [issues, created, notifications].filter(
+    (bucket) => bucket !== void 0
+  );
+  const frozenBuckets = [issuesFrozen, createdFrozen, notificationsFrozen].filter(
+    (bucket) => bucket !== void 0
+  );
+  for (; ; ) {
+    const state = buildState();
+    const currentLen = encodedLen(state);
+    if (currentLen <= MAX_CURSOR_LENGTH) return encodeBoundCursor(binding, state);
+    const shrinkable = mutableBuckets.filter((bucket) => bucket.kept.length > 0 && (bucket.kept.length > 1 || bucket.overflow !== void 0)).sort((left, right) => right.kept.length - left.kept.length)[0];
+    if (shrinkable !== void 0) {
+      const popped = shrinkable.kept.pop();
+      if (popped !== void 0) shrinkable.overflow = maxOverflow(shrinkable.overflow, popped.pos);
+      continue;
+    }
+    if (createdSkip !== void 0) {
+      createdSkip = void 0;
+      continue;
+    }
+    if (issuesSkip !== void 0) {
+      issuesSkip = void 0;
+      continue;
+    }
+    const lastMutable = mutableBuckets.filter((bucket) => bucket.kept.length > 0).sort((left, right) => right.kept.length - left.kept.length)[0];
+    if (lastMutable !== void 0) {
+      const popped = lastMutable.kept.pop();
+      if (popped !== void 0) {
+        const prev = lastMutable.overflow;
+        lastMutable.overflow = maxOverflow(prev, popped.pos);
+        if (encodedLen(buildState()) >= currentLen) lastMutable.overflow = prev;
+      }
+      continue;
+    }
+    const longestFrozen = frozenBuckets.filter((bucket) => bucket.seenText.length >= 6).sort((left, right) => right.seenText.length - left.seenText.length)[0];
+    if (longestFrozen !== void 0) {
+      longestFrozen.seenText = longestFrozen.seenText.slice(0, -6);
+      continue;
+    }
+    const overflowHolder = [notifications, created, issues, notificationsFrozen, createdFrozen, issuesFrozen].find((bucket) => bucket?.overflow !== void 0);
+    if (overflowHolder !== void 0) {
+      overflowHolder.overflow = void 0;
+      continue;
+    }
+    const candidates = [
+      ["i", issuesPos],
+      ["c", createdPos],
+      ["n", notificationsPos]
+    ];
+    const longest = candidates.sort((left, right) => right[1].k.length - left[1].k.length)[0];
+    if (longest !== void 0 && longest[1].k.length > 16) {
+      const shortened = { t: longest[1].t, k: longest[1].k.slice(0, Math.max(16, longest[1].k.length - 64)) };
+      if (longest[0] === "i") issuesPos = shortened;
+      else if (longest[0] === "c") createdPos = shortened;
+      else notificationsPos = shortened;
+      continue;
+    }
+    return encodeBoundCursor(binding, state);
+  }
 }
 function unwrap(answer, keys) {
   const data = record3(answer);
@@ -29192,6 +29733,7 @@ async function resolveIdentity(read, account, call) {
       label: clamp(label, 200),
       ...details.orgs === void 0 ? {} : { orgs: details.orgs }
     },
+    userId: details.userId,
     ...details.workspaceId === void 0 ? {} : { workspaceId: details.workspaceId }
   };
 }
@@ -29416,42 +29958,118 @@ function createProvider(options) {
       return probeResult({ source: SOURCE2, account, owner: who });
     },
     async page({ account, request, now, call }) {
+      const server = accountName(options.plugin, account);
       const identityNow = await resolveIdentity(options.read, account, call);
       const ownerBinding = cursorOwnerBinding(options.plugin, identityNow, call.principal);
       const from = request.cursor === void 0 ? void 0 : stateOf(options.plugin, request.cursor, account, ownerBinding);
       const since = request.since ?? now - FIRST_RUN_HOURS * 36e5;
       const floor = from?.floor ?? since;
       const fromIssues = from?.issues ?? { t: floor, k: "" };
+      const fromCreated = from?.created ?? { t: floor, k: "" };
       const fromNotifications = from?.notifications ?? { t: floor, k: "" };
       const lineIssues = Math.max(fromIssues.t - LOOKBACK_MS, floor);
+      const lineCreated = Math.max(fromCreated.t - LOOKBACK_MS, floor);
       const lineNotifications = Math.max(fromNotifications.t - LOOKBACK_MS, floor);
+      const issuesSeen = from?.issuesSeen ?? /* @__PURE__ */ new Set();
+      const createdSeen = from?.createdSeen ?? /* @__PURE__ */ new Set();
+      const notificationsSeen = from?.notificationsSeen ?? /* @__PURE__ */ new Set();
+      const catchResult = (promise2) => promise2.then(
+        (value) => ({ status: "fulfilled", value }),
+        (reason) => ({ status: "rejected", reason })
+      );
+      const [issuesSettled, createdSettled, notificationsSettled] = await Promise.all([
+        catchResult(
+          readIssues({
+            read: options.read,
+            account,
+            feed: "issues",
+            since: lineIssues,
+            floor,
+            from: fromIssues,
+            seen: issuesSeen,
+            overflow: from?.issuesOverflow,
+            savedSkip: from?.issuesSkip,
+            targetCount: request.limit,
+            currentUserId: identityNow.userId,
+            call
+          })
+        ),
+        catchResult(
+          readIssues({
+            read: options.read,
+            account,
+            feed: "created",
+            since: lineCreated,
+            floor,
+            from: fromCreated,
+            seen: createdSeen,
+            overflow: from?.createdOverflow,
+            savedSkip: from?.createdSkip,
+            targetCount: request.limit,
+            currentUserId: identityNow.userId,
+            call
+          })
+        ),
+        catchResult(readNotifications(options.read, account, lineNotifications, call))
+      ]);
+      const errorFor = (tool, reason) => classifyToolError(tool, server, reason, now);
       const failed = [];
       const failedFeeds = /* @__PURE__ */ new Set();
-      const settle2 = (feed, result) => {
-        if (result.status === "fulfilled") return result.value;
-        if (!(result.reason instanceof SourceError)) throw result.reason;
-        failedFeeds.add(feed);
-        failed.push({ external_id: `feed:${feed}`, code: result.reason.code });
-        return { changes: [] };
-      };
-      const [issuesSettled, notificationsSettled] = await Promise.all([
-        readIssues(options.read, account, lineIssues, call).then(
-          (value) => ({ status: "fulfilled", value }),
-          (reason) => ({ status: "rejected", reason })
-        ),
-        readNotifications(options.read, account, lineNotifications, call).then(
-          (value) => ({ status: "fulfilled", value }),
-          (reason) => ({ status: "rejected", reason })
-        )
-      ]);
-      if (issuesSettled.status === "rejected" && notificationsSettled.status === "rejected") throw issuesSettled.reason;
-      const issuesRead = settle2("issues", issuesSettled);
-      const notificationsRead = settle2("notifications", notificationsSettled);
-      const cut2 = [issuesRead.cut, notificationsRead.cut].filter((value) => value !== void 0);
-      const edge = cut2.length === 0 ? void 0 : Math.min(...cut2);
+      const issuesError = issuesSettled.status === "rejected" ? errorFor(TOOLS.issues, issuesSettled.reason) : void 0;
+      const createdError = createdSettled.status === "rejected" ? errorFor(TOOLS.issues, createdSettled.reason) : void 0;
+      const notificationsError = notificationsSettled.status === "rejected" ? errorFor(TOOLS.notifications, notificationsSettled.reason) : void 0;
+      const toFailedEvent = (external_id, error2) => ({
+        external_id,
+        code: error2.code,
+        ...error2.retryAfterSec === void 0 ? {} : { retryAfterSec: error2.retryAfterSec }
+      });
+      if (issuesError !== void 0 && createdError !== void 0 && notificationsError !== void 0) {
+        const errors = [issuesError, createdError, notificationsError];
+        const auth = errors.find((error2) => error2.code === "NEEDS_SIGN_IN");
+        const rateLimited = errors.filter((error2) => error2.code === "RATE_LIMITED").sort((left, right) => (right.retryAfterSec ?? -1) - (left.retryAfterSec ?? -1))[0];
+        throw auth ?? rateLimited ?? issuesError;
+      }
+      if (issuesError !== void 0) failedFeeds.add("issues");
+      if (createdError !== void 0) failedFeeds.add("created");
+      if (notificationsError !== void 0) failedFeeds.add("notifications");
+      if (issuesError !== void 0 && createdError !== void 0 && issuesError.code === createdError.code) {
+        const retryAfterSec = Math.max(issuesError.retryAfterSec ?? -1, createdError.retryAfterSec ?? -1);
+        failed.push({
+          external_id: "feed:issues",
+          code: issuesError.code,
+          ...retryAfterSec < 0 ? {} : { retryAfterSec }
+        });
+      } else {
+        if (issuesError !== void 0) failed.push(toFailedEvent("feed:issues", issuesError));
+        if (createdError !== void 0) failed.push(toFailedEvent("feed:created", createdError));
+      }
+      if (notificationsError !== void 0) failed.push(toFailedEvent("feed:notifications", notificationsError));
+      const issuesRead = issuesSettled.status === "fulfilled" ? issuesSettled.value : { changes: [] };
+      const createdRead = createdSettled.status === "fulfilled" ? createdSettled.value : { changes: [] };
+      const notificationsRead = notificationsSettled.status === "fulfilled" ? notificationsSettled.value : { changes: [] };
+      const hasGap = issuesRead.cut !== void 0 || createdRead.cut !== void 0 || notificationsRead.cut !== void 0;
+      const issuesFresh = fresh(issuesRead.changes, fromIssues, lineIssues, issuesSeen, from?.issuesOverflow, floor);
+      const createdFreshRaw = fresh(createdRead.changes, fromCreated, lineCreated, createdSeen, from?.createdOverflow, floor);
+      const issuesFreshIds = new Set(issuesFresh.map((change2) => change2.event.external_id));
+      const issuesKnownIds = new Set(issuesRead.changes.map((change2) => change2.event.external_id));
+      const selfActorId = `linear:${identityNow.userId}`;
+      const isAssignedToSelf = (change2) => change2.event.actors.some((actor) => actor.role === "assignee" && actor.id === selfActorId);
+      const canDeduplicateCreated = !failedFeeds.has("issues") && !failedFeeds.has("created") && issuesRead.cut === void 0;
+      const createdFresh = [];
+      const createdSuppressed = [];
+      for (const change2 of createdFreshRaw) {
+        const id = change2.event.external_id;
+        const coveredByIssues = canDeduplicateCreated && !issuesFreshIds.has(id) && (issuesKnownIds.has(id) || change2.pos.t < lineIssues && isAssignedToSelf(change2));
+        if (coveredByIssues) {
+          createdSuppressed.push(change2);
+        } else {
+          createdFresh.push(change2);
+        }
+      }
       const changes = [
-        ...fresh(issuesRead.changes, fromIssues, lineIssues, from?.issuesSeen ?? /* @__PURE__ */ new Set(), edge, floor),
-        ...fresh(notificationsRead.changes, fromNotifications, lineNotifications, from?.notificationsSeen ?? /* @__PURE__ */ new Set(), edge, floor)
+        ...issuesFresh,
+        ...createdFresh,
+        ...fresh(notificationsRead.changes, fromNotifications, lineNotifications, notificationsSeen, from?.notificationsOverflow, floor)
       ];
       const unique = /* @__PURE__ */ new Map();
       for (const change2 of changes) if (!unique.has(change2.event.external_id)) unique.set(change2.event.external_id, change2);
@@ -29462,38 +30080,60 @@ function createProvider(options) {
       const kept = [];
       const consumed = [];
       let keptCount = 0;
-      let more = false;
+      let moreFromMerge = false;
+      let firstUncutPos;
       for (const change2 of merged) {
         if (refusedIds.has(change2.event.external_id)) {
           consumed.push(change2);
           continue;
         }
         if (keptCount >= fits) {
-          more = true;
+          moreFromMerge = true;
+          firstUncutPos = change2.pos;
           break;
         }
         kept.push(change2);
         consumed.push(change2);
         keptCount++;
       }
-      const lastOf = (feed, fallback) => {
-        const held = consumed.filter((change2) => change2.feed === feed);
-        return held.reduce((ahead, change2) => after(change2.pos, ahead) ? change2.pos : ahead, fallback);
+      const more = moreFromMerge || issuesRead.hasMore === true || createdRead.hasMore === true || notificationsRead.hasMore === true;
+      const consumedIds = new Set(consumed.map((change2) => change2.event.external_id));
+      const createdAccountedIds = new Set(consumedIds);
+      for (const change2 of createdSuppressed) {
+        if (firstUncutPos === void 0 || byPosition(change2.pos, firstUncutPos) < 0) {
+          createdAccountedIds.add(change2.event.external_id);
+        }
+      }
+      const lastOf = (feedChanges, ids, fallback) => {
+        let ahead = fallback;
+        for (const change2 of feedChanges) if (ids.has(change2.event.external_id) && after(change2.pos, ahead)) ahead = change2.pos;
+        return ahead;
       };
-      const issuesAt = lastOf("issues", fromIssues);
-      const notificationsAt = lastOf("notifications", fromNotifications);
-      const accounted = (changes2, at) => changes2.filter((change2) => !after(change2.pos, at));
-      const issuesSeenText = failedFeeds.has("issues") ? from?.issuesSeenText ?? "" : seenFor(accounted(issuesRead.changes, issuesAt), issuesAt);
-      const notificationsSeenText = failedFeeds.has("notifications") ? from?.notificationsSeenText ?? "" : seenFor(accounted(notificationsRead.changes, notificationsAt), notificationsAt);
-      const cursor = encodeBoundCursor(bindingOf(options.plugin, account), {
-        i: [issuesAt.t, issuesAt.k],
-        n: [notificationsAt.t, notificationsAt.k],
-        si: issuesSeenText,
-        sn: notificationsSeenText,
-        f: floor,
-        o: ownerBinding
+      const issuesAt = failedFeeds.has("issues") ? fromIssues : lastOf(issuesRead.changes, consumedIds, fromIssues);
+      const createdAt = failedFeeds.has("created") ? fromCreated : lastOf(createdRead.changes, createdAccountedIds, fromCreated);
+      const notificationsAt = failedFeeds.has("notifications") ? fromNotifications : lastOf(notificationsRead.changes, consumedIds, fromNotifications);
+      const accounted = (feedChanges, at) => feedChanges.filter((change2) => !after(change2.pos, at));
+      const issuesSkip = failedFeeds.has("issues") ? from?.issuesSkip : bookmarkFor(issuesRead, issuesAt, floor);
+      const createdSkip = failedFeeds.has("created") ? from?.createdSkip : bookmarkFor(createdRead, createdAt, floor);
+      const cursor = encodeCursorWithBudget(bindingOf(options.plugin, account), {
+        floor,
+        ownerBinding,
+        issues: issuesAt,
+        created: createdAt,
+        notifications: notificationsAt,
+        ...issuesSkip === void 0 ? {} : { issuesSkip },
+        ...createdSkip === void 0 ? {} : { createdSkip },
+        ...failedFeeds.has("issues") ? { issuesFrozen: { seenText: from?.issuesSeenText ?? "", ...from?.issuesOverflow === void 0 ? {} : { overflow: from.issuesOverflow } } } : {},
+        ...failedFeeds.has("created") ? { createdFrozen: { seenText: from?.createdSeenText ?? "", ...from?.createdOverflow === void 0 ? {} : { overflow: from.createdOverflow } } } : {},
+        ...failedFeeds.has("notifications") ? { notificationsFrozen: { seenText: from?.notificationsSeenText ?? "", ...from?.notificationsOverflow === void 0 ? {} : { overflow: from.notificationsOverflow } } } : {},
+        issuesEntries: failedFeeds.has("issues") ? [] : seenEntriesFor(accounted(issuesRead.changes, issuesAt), issuesAt),
+        createdEntries: failedFeeds.has("created") ? [] : seenEntriesFor(accounted(createdRead.changes, createdAt), createdAt),
+        notificationsEntries: failedFeeds.has("notifications") ? [] : seenEntriesFor(accounted(notificationsRead.changes, notificationsAt), notificationsAt),
+        ...from?.issuesOverflow === void 0 ? {} : { prevIssuesOverflow: from.issuesOverflow },
+        ...from?.createdOverflow === void 0 ? {} : { prevCreatedOverflow: from.createdOverflow },
+        ...from?.notificationsOverflow === void 0 ? {} : { prevNotificationsOverflow: from.notificationsOverflow }
       });
-      const refused = screened.refused.filter((entry) => consumed.some((change2) => change2.event.external_id === entry.external_id));
+      const refused = screened.refused.filter((entry) => consumedIds.has(entry.external_id));
       return eventsListResult(
         { source: SOURCE2, account, owner: identityNow.owner },
         kept.map((change2) => change2.event),
@@ -29502,7 +30142,7 @@ function createProvider(options) {
         {
           ...refused.length === 0 ? {} : { refused },
           ...failed.length === 0 ? {} : { failed },
-          ...edge === void 0 ? {} : { gap: { reason: request.cursor === void 0 ? "window-truncated" : "expired", since: new Date(edge + 1).toISOString() } },
+          ...hasGap ? { gap: { reason: request.cursor === void 0 ? "window-truncated" : "expired", since: new Date(floor).toISOString() } } : {},
           plugin: options.package,
           asOf: new Date(now).toISOString()
         }
@@ -30174,7 +30814,7 @@ function accountsListHandler(runtime) {
 // src/handlers/events-list.ts
 function eventsListHandler(runtime) {
   return {
-    description: "List Linear activity for one account alias: assigned-issue changes and notifications, oldest first. Inputs: optional account, source (linear), cursor, since and limit; pass the returned cursor for the next page. Linear only (not Jira/GitHub/Notion).",
+    description: "List Linear activity for one account alias: assigned and created issue changes and notifications, oldest first. Inputs: optional account, source (linear), cursor, since and limit; pass the returned cursor for the next page. Linear only (not Jira/GitHub/Notion).",
     input: EVENTS_LIST_INPUT_SCHEMA,
     output: PAGE_SCHEMA,
     async run(input, call) {
