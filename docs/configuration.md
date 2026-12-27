@@ -6,8 +6,8 @@ The options and their defaults, generated from `capabilities.options`.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do. |
-| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it may set oauth to name the redirect a proxy forwards, and the sign-in chooses the workspace. |
-| `oauth` | object | none | The OAuth redirect a sign-in uses when a proxy forwards the callback to this machine. Leave it out and OpenCode uses its own loopback callback or Linear's client ID metadata document; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill both when it is absent. |
+| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it may set oauth for redirect or callback settings, and the sign-in chooses the workspace. |
+| `oauth` | object | none | OAuth settings for Linear sign-in: redirectUri (HTTPS URL with no explicit port, or a legacy loopback http URL), optional callbackPort (1 to 65535), and optional clientId (accepted and ignored because Linear uses dynamic client registration). Leave it out and OpenCode uses its own loopback callback or discovery; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill legacy values when absent. |
 | `allowUntestedHost` | boolean | `false` | Accepted and has no effect. The plugin starts on other OpenCode versions, and status reports them as untested. |
 <!-- /generated:configuration -->
 
@@ -17,7 +17,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.5",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.6",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }
@@ -30,9 +30,12 @@ The options and their defaults, generated from `capabilities.options`.
 - `access` is the ceiling. `all` runs reads and local action commits, while `revoke`, nonlocal action commits and raw
   MCP mutations still ask; `ask-changes` asks before any non-read; `read-only` refuses every non-read. No `mcp:*`
   wildcard row is declared; a tool outside the reviewed concrete expansion matches no rule and asks by default.
-- `accounts` is one entry per alias. An alias has one optional field, `oauth`, which names the redirect it signs in
-  with; sign the alias's MCP server in to the workspace it should read. Without the option there is one `default`
-  account, whose server is `linear`.
+- `accounts` is one entry per alias; it may carry an optional `oauth` block for redirect or callback settings. Sign each
+  alias's MCP server in to the workspace it should read. Without the option there is one `default` account, whose server
+  is `linear`.
+- `oauth` passes only `redirectUri` to `openCodeOAuthConfig` and ignores `clientId` (Linear uses dynamic client
+  registration). Legacy `callbackPort` and `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` continue to work.
+  Client secrets are always refused and omitted.
 - `allowUntestedHost` is accepted and has no effect. Any host other than `2.6.7` still starts and `status` reports it
   as untested; only a missing required host function refuses, with `UNAVAILABLE` naming it.
 

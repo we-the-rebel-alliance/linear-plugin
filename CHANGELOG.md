@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.0-beta.6 (2026-12-27)
+
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.4, commit `df67af905f984eb7d88ec2eae63bedfa25e61bc2`.
+- **OAuth (DCR-only with legacy compatibility):** passes only `redirectUri` to `plugin-contract`'s `oauthClientOptions` and `openCodeOAuthConfig` and ignores `options.oauth.clientId`, because Linear registers clients dynamically. Always refuses and omits `client_secret`. Keeps existing `callbackPort`, per-alias `accounts.<alias>.oauth` and `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` configurations working without failing contract validation.
+- **Quiet skills:** gates skill registration with `createQuietSurface` and `hasConnectedAccount`, keeping `linear` and `linear-write` unregistered until at least one account is ready, updating on status and account changes, and disposing on teardown.
+- **Dynamic accounts:** manages runtime accounts with `createDynamicAccountsManager` backed by `ctx.storage` (`accounts.dynamic.v1`), syncs at startup, declares `accounts_add` and `accounts_remove` methods in the manifest and on the primary `linear` RPC door using `ACCOUNTS_ADD_SCHEMA` and `ACCOUNTS_REMOVE_SCHEMA`, passes `getAccounts: () => accounts.profiles()` to `register`, and keeps the MCP action allowance and handler account list aligned with live aliases without a restart. Removing a dynamic account removes only that alias's server entry and preserves sibling accounts.
+- **Rate-limit metadata:** relies on `plugin-contract` `0.0.0-beta.4` to preserve `retryAfterSec` across `SourceError`, `parseSourceError`, `refusal`, `refusalOf` and RPC failures.
+
 ## 0.0.0-beta.5 (2026-12-27)
 
 - **Action bindings and safety:** removes `promptField` from `linear.issue-update` so free-form text cannot overwrite an issue title, clarifies that `assignee` expects a user UUID (not a display name, email or `"me"`), binds `linear.issue-share` to `linear.activity` and `linear.issues` (`issue` events via `ids.issueId`), and scopes `linear.notification-mark` to `linear.notifications` with no event binding so it does not match plain issue events that lack `ids.notificationId`.

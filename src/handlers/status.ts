@@ -51,6 +51,7 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
         signals[account.alias] = signalFor(server)
       }
       const accounts = accountStatuses(runtime.accounts, signals)
+      await runtime.onStatuses?.(accounts)
       // Do not emit account events for servers that are still connecting.
       const reportable = accounts.filter((account) => !pendingAliases.has(account.alias))
       accountEvents.record(reportable, {

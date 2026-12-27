@@ -24,13 +24,14 @@ npm run check
 | Suite | Proves |
 | --- | --- |
 | `test/accounts.test.ts` | one MCP server per alias, the default server and a bad-alias refusal |
-| `test/oauth-redirect.test.ts` | the OAuth redirect precedence (alias, top-level, `"LINEAR_OAUTH_*"` environment pair), the URL and port refusals, the `callback_port` forwarding and the discovery preservation when no redirect is set |
+| `test/dynamic-accounts.test.ts` | quiet skill gating transitions, dynamic `accounts_add` and `accounts_remove` handlers without restart while preserving sibling accounts, owner-swap and cross-account cursor refusals, and `retryAfterSec` preservation |
+| `test/oauth-redirect.test.ts` | DCR-only forwarding (ignoring `clientId`), omission of `client_secret`, legacy `callbackPort`, per-alias `oauth` and `"LINEAR_OAUTH_*"` environment compatibility, and rejection of secrets and invalid URLs |
 | `test/brand.test.ts` | the brand guard catches a compound token, an underscored name, a plural, a path and an extensionless file, and the tree is clean |
 | `test/provider.test.ts` | the pages, owner/workspace/consent-principal-bound cursors (with seen hashes preserved on failure), overlaps, refusals, exact-id labelled actors, sanitized provider labels, sparse-identity probe and paginated/truncated snapshots including a stuck count-0 page |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |
 | `test/sources-actions.test.ts` | the five personal sources, whole-source scope, extension output schema match and snapshot parameter bounds, the eight actions' effect-free previews and commits through `register` and `act` with real synthetic host-signed grants (never stripped), fail-closed absent verifier, explicit approval and decline, duplicate replay and token refusal, uncertain failure, the contract's 500-character change limit, every commit's re-validation, their nudges and their refusals |
 | `test/fixture.test.ts` | every recorded conformance answer replays through the handlers without drift |
-| `test/manifest.test.ts` | the package name and beta version, the 177-method table, the pinned 153-tool concrete expansion, the five `work` sources and their categories, privacy, backed signals and extension output schemas, exact-id owner scheme, the eight actions' effects and reversibility declarations, the aliases and the handler table |
+| `test/manifest.test.ts` | the package name and beta version, the 179-method table, the pinned 153-tool concrete expansion, the five `work` sources and their categories, privacy, backed signals and extension output schemas, exact-id owner scheme, the eight actions' effects and reversibility declarations, the aliases and the handler table |
 | `test/permissions.test.ts` | the generated rules give each declared tool its class and effect: raw non-read MCP mutations, nonlocal action commits and local `revoke` ask even under `all`, unknown tools take the default ask, and declared reads and the other local action commits keep their access |
 | `test/presentation.test.ts` | neutral and alternate-brand connection screens, requested versus limited scopes, escaped unknown scope text and a wrong-account refusal |
 | `test/tool-read.test.ts` | the host tool executor's mapping, its JSON content and its sign-in refusal |
@@ -38,7 +39,7 @@ npm run check
 | `test/repairs.test.ts` | the 16 admin, merge-delete and Slack channel classes, `UpdateDocument` workspace classification, signed-in user-id binding between preview and commit, and workspace document confirmation without asking more often for private documents |
 | `test/host/tool-read.test.ts` | a tool's answer through the embedded OpenCode 2.6.7 host and a loopback MCP server |
 | `test/skills.test.ts` | the two shipped skills, every YAML block form, a malformed file's refusal and freshness of every named tool |
-| `test/host/skills.test.ts` | every skill is registered on the embedded OpenCode 2.6.7 host with its YAML description |
+| `test/host/skills.test.ts` | the embedded OpenCode 2.6.7 host keeps skills unregistered while disconnected and registers every skill with its YAML description once connected |
 | `test/account-telemetry.test.ts` | the account and status events status emits, against the fixture's catalogue |
 | `test/lockfile.test.ts` | every `cross-spawn` the lockfile resolves is past GHSA-ghv9-86vm-4v8m |
 | `test/unit/notice.test.ts` | every package the bundle inlines has its verbatim licence in `NOTICE` |
@@ -64,7 +65,7 @@ The plugin has no test Linear workspace. Once one exists, record from two real a
 ## The contract pin
 
 `package.json` pins the contract to the release tag
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.3`, and moves the pin with the contract's
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.4`, and moves the pin with the contract's
 release. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH

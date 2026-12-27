@@ -1,26 +1,37 @@
 /**
- * The OAuth redirect an install may supply: `accounts.<alias>.oauth` first, then top-level `oauth`, then the
- * `LINEAR_OAUTH_REDIRECT_URI` and `LINEAR_OAUTH_CALLBACK_PORT` environment pair.
+ * OAuth configuration for Linear's MCP servers (dynamic client registration only).
  *
- * Linear's authorization server publishes a client ID metadata document and a registration endpoint, so a sign-in with
- * no redirect of its own keeps the host's own callback and discovery. Each value a person sets is forwarded to
- * `Mcp.RemoteConfig.oauth` as `redirect_uri` and `callback_port`, and nothing is forwarded unless it was set.
+ * Linear registers OAuth clients dynamically (DCR), and OpenCode 2.6.7 always treats a configured `client_id` as a
+ * static client. Therefore `options.oauth.clientId` is accepted for host compatibility and ignored: only `redirectUri`
+ * is passed to `plugin-contract`'s `oauthClientOptions` and `openCodeOAuthConfig`.
+ *
+ * Existing Linear installs using `oauth.callbackPort`, per-alias `accounts.<alias>.oauth` or the
+ * `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` environment pair continue to load cleanly.
+ * `callbackPort` is never sent to `plugin-contract`'s `oauthClientOptions` or `openCodeOAuthConfig`, and
+ * `client_secret` is always rejected and omitted.
  */
+import { oauthClientOptions, openCodeOAuthConfig, type OAuthClientConfig } from "@we-the-rebel-alliance/plugin-contract/accounts"
 
-/** Hosts that may be reached over plain http, because they are this machine. */
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"])
+/** The scopes a Linear sign-in asks for: Linear's own read and write pair, which the MCP server advertises. */
+export const OAUTH_SCOPE = "read write"
 
-/** The environment variables a host sets instead of writing `oauth.redirectUri` and `oauth.callbackPort` in a file. */
+/** Legacy environment variables kept for backwards compatibility with existing installs. */
 export const OAUTH_REDIRECT_ENV = "LINEAR_OAUTH_REDIRECT_URI"
 export const OAUTH_PORT_ENV = "LINEAR_OAUTH_CALLBACK_PORT"
 
-/** The keys `oauth` may carry. */
-const OAUTH_KEYS: readonly string[] = ["redirectUri", "callbackPort"]
+/** Hosts that may be reached over plain http for legacy loopback redirects. */
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"])
 
-/** One sign-in's redirect settings, as the host takes them. */
-export interface OAuthRedirect {
-  readonly redirectUri: string
-  readonly callbackPort: number
+/** Allowed keys inside a Linear `oauth` block. */
+const OAUTH_KEYS: readonly string[] = ["clientId", "redirectUri", "callbackPort"]
+
+/** Secret keys that are always refused. */
+const FORBIDDEN_SECRET_KEYS: ReadonlySet<string> = new Set(["clientSecret", "client_secret"])
+
+/** Resolved OAuth settings for one Linear MCP server alias. */
+export interface LinearOAuthSettings {
+  readonly redirectUri?: string | undefined
+  readonly callbackPort?: number | undefined
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
@@ -29,12 +40,11 @@ const isPort = (value: unknown): value is number => typeof value === "number" &&
 
 const absent = (value: unknown): boolean => value === undefined || value === null || value === ""
 
-/** A refusal in the contract's form; setup throws it, so a bad option registers no server. */
 function invalid(where: string, message: string, next: string): Error {
   return new Error(`OPTIONS_INVALID: ${where} ${message}. Next step: ${next}`)
 }
 
-/** Why a redirect URI is unusable, or undefined when it is fine. Never echoes the value. */
+/** Validate a legacy loopback HTTP redirect URI; returns a problem string or undefined. */
 export function redirectProblem(value: string): string | undefined {
   let url: URL
   try {
@@ -45,66 +55,109 @@ export function redirectProblem(value: string): string | undefined {
   if (url.protocol !== "https:" && url.protocol !== "http:") return "must use https: or http:"
   if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname)) return "must use https: unless it points at localhost, 127.0.0.1 or [::1]"
   if (url.username !== "" || url.password !== "") return "must not carry a user name or password"
-  // A bare trailing `?` or `#` carries nothing to `URL`, but the authorization server still matches it against a
-  // registered redirect, so it is refused rather than trimmed away.
   if (value.includes("?") || value.includes("#")) return "must not carry a query or a fragment"
   return undefined
 }
 
+function isLegacyLoopbackHttp(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 /**
- * One `oauth` block as a checked pair, or undefined when it sets neither value. Both values travel together: a
- * `redirectUri` without the local port, or a port without the address a proxy forwards, is half a redirect.
+ * Validate `redirectUri` strictly via `plugin-contract`'s `oauthClientOptions` (passing only `{ redirectUri }`, never
+ * `clientId` and never `callbackPort`), while preserving legacy loopback `http://localhost|127.0.0.1|[::1]` URLs.
  */
-function redirectOf(block: unknown, where: string): OAuthRedirect | undefined {
+function validateRedirectUri(uri: string, where: string): void {
+  if (isLegacyLoopbackHttp(uri)) {
+    const problem = redirectProblem(uri)
+    if (problem !== undefined) throw invalid(`${where}.redirectUri`, problem, `Set a valid redirectUri in ${where}.`)
+    return
+  }
+  const checked = oauthClientOptions({ oauth: { redirectUri: uri } })
+  if (!checked.ok) {
+    throw new Error(`OPTIONS_INVALID: ${where}: ${checked.problems.join("; ")}. Next step: fix ${where}.`)
+  }
+}
+
+function parseBlock(block: unknown, where: string): LinearOAuthSettings | undefined {
   if (block === undefined) return undefined
   if (!isRecord(block)) {
-    throw invalid(where, "must be an object with redirectUri and callbackPort", `Set ${where} to { "redirectUri": "https://host/callback", "callbackPort": 8765 }, or remove it.`)
+    throw invalid(where, "must be an object", `Set ${where} to an object with redirectUri and/or callbackPort, or remove it.`)
   }
-  const unknown = Object.keys(block).find((key) => !OAUTH_KEYS.includes(key))
-  if (unknown !== undefined) {
-    throw invalid(`${where}.${unknown}`, "is not an oauth redirect option", `Remove it: ${where} accepts redirectUri and callbackPort.`)
+  for (const key of Object.keys(block)) {
+    if (FORBIDDEN_SECRET_KEYS.has(key)) {
+      throw invalid(`${where}.${key}`, "is not supported; client_secret must be omitted", `Remove ${key} from ${where}.`)
+    }
+    if (!OAUTH_KEYS.includes(key)) {
+      throw invalid(`${where}.${key}`, "is not an oauth option", `Remove it: ${where} accepts redirectUri, callbackPort and optional clientId.`)
+    }
   }
   const rawUri = block["redirectUri"]
   const rawPort = block["callbackPort"]
+  const rawClientId = block["clientId"]
+  // Reject non-string clientId if present; valid clientId values are accepted for host compatibility and ignored (DCR).
+  if (rawClientId !== undefined && typeof rawClientId !== "string") {
+    throw invalid(`${where}.clientId`, "must be a string when present", `Fix or remove ${where}.clientId.`)
+  }
   if (absent(rawUri) && absent(rawPort)) return undefined
-  const next = `Set both redirectUri and callbackPort in ${where}, or neither.`
-  // Each refusal names the value that is wrong, so a wrong type or a blank value is never reported as a missing pair.
-  if (rawUri !== undefined && typeof rawUri !== "string") {
-    throw invalid(`${where}.redirectUri`, "must be an absolute URL string", next)
+
+  let redirectUri: string | undefined
+  if (rawUri !== undefined) {
+    if (typeof rawUri !== "string") {
+      throw invalid(`${where}.redirectUri`, "must be an absolute URL string", `Fix or remove ${where}.redirectUri.`)
+    }
+    const trimmed = rawUri.trim()
+    if (trimmed === "") {
+      throw invalid(`${where}.redirectUri`, "is empty, so it names no address", `Fix or remove ${where}.redirectUri.`)
+    }
+    validateRedirectUri(trimmed, where)
+    redirectUri = trimmed
   }
-  if (typeof rawUri === "string" && rawUri.trim() === "") {
-    throw invalid(`${where}.redirectUri`, "is empty, so it names no address", next)
+
+  let callbackPort: number | undefined
+  if (rawPort !== undefined) {
+    if (!isPort(rawPort)) {
+      throw invalid(`${where}.callbackPort`, "must be a whole number from 1 to 65535", `Set ${where}.callbackPort to an integer from 1 to 65535.`)
+    }
+    callbackPort = rawPort
   }
-  if (typeof rawUri !== "string") {
-    throw invalid(where, "sets callbackPort without redirectUri", next)
+
+  return {
+    ...(redirectUri === undefined ? {} : { redirectUri }),
+    ...(callbackPort === undefined ? {} : { callbackPort }),
   }
-  const uri = rawUri.trim()
-  const problem = redirectProblem(uri)
-  if (problem !== undefined) throw invalid(`${where}.redirectUri`, problem, next)
-  if (!isPort(rawPort)) {
-    throw invalid(`${where}.callbackPort`, "must be a whole number from 1 to 65535, set beside redirectUri", next)
-  }
-  return { redirectUri: uri, callbackPort: rawPort }
 }
 
-/** The pair the environment names, or undefined when neither variable is set. */
-function redirectFromEnv(env: Readonly<Record<string, string | undefined>>): OAuthRedirect | undefined {
+function settingsFromEnv(env: Readonly<Record<string, string | undefined>>): LinearOAuthSettings | undefined {
   const uri = env[OAUTH_REDIRECT_ENV]?.trim() ?? ""
   const portText = env[OAUTH_PORT_ENV]?.trim() ?? ""
   if (uri === "" && portText === "") return undefined
-  const next = `Set both ${OAUTH_REDIRECT_ENV} and ${OAUTH_PORT_ENV}, or unset both.`
-  if (uri === "") throw invalid("options", `reads ${OAUTH_PORT_ENV} without ${OAUTH_REDIRECT_ENV}`, next)
-  if (portText === "") throw invalid("options", `reads ${OAUTH_REDIRECT_ENV} without ${OAUTH_PORT_ENV}`, next)
-  const problem = redirectProblem(uri)
-  if (problem !== undefined) throw invalid(`the ${OAUTH_REDIRECT_ENV} value`, problem, next)
-  const port = /^\d{1,5}$/u.test(portText) ? Number(portText) : undefined
-  if (port === undefined || !isPort(port)) throw invalid(`the ${OAUTH_PORT_ENV} value`, "must be a whole number from 1 to 65535", next)
-  return { redirectUri: uri, callbackPort: port }
+  let redirectUri: string | undefined
+  if (uri !== "") {
+    validateRedirectUri(uri, OAUTH_REDIRECT_ENV)
+    redirectUri = uri
+  }
+  let callbackPort: number | undefined
+  if (portText !== "") {
+    const port = /^\d{1,5}$/u.test(portText) ? Number(portText) : undefined
+    if (port === undefined || !isPort(port)) {
+      throw invalid(`the ${OAUTH_PORT_ENV} value`, "must be a whole number from 1 to 65535", `Set ${OAUTH_PORT_ENV} to an integer from 1 to 65535, or unset it.`)
+    }
+    callbackPort = port
+  }
+  return {
+    ...(redirectUri === undefined ? {} : { redirectUri }),
+    ...(callbackPort === undefined ? {} : { callbackPort }),
+  }
 }
 
-/** One alias's profile, when the options declare `accounts` and it holds an object for that alias. */
-function profileOf(options: Readonly<Record<string, unknown>>, alias: string | undefined): Readonly<Record<string, unknown>> | undefined {
-  if (alias === undefined) return undefined
+function profileOf(options: Readonly<Record<string, unknown>> | undefined, alias: string | undefined): Readonly<Record<string, unknown>> | undefined {
+  if (options === undefined || alias === undefined) return undefined
   const accounts = options["accounts"]
   if (!isRecord(accounts)) return undefined
   const profile = accounts[alias]
@@ -112,19 +165,41 @@ function profileOf(options: Readonly<Record<string, unknown>>, alias: string | u
 }
 
 /**
- * The redirect one alias's sign-in carries, in precedence order: the alias's `accounts.<alias>.oauth`, the top-level
- * `oauth`, then the environment pair. Undefined when none is set, which is what keeps the host's own discovery and a
- * client ID metadata document available.
+ * Resolve validated OAuth settings for one alias in precedence order:
+ * `accounts.<alias>.oauth`, top-level `options.oauth`, then legacy `LINEAR_OAUTH_REDIRECT_URI` /
+ * `LINEAR_OAUTH_CALLBACK_PORT` environment variables. Always ignores `clientId` (DCR-only) and refuses `client_secret`.
  */
-export function oauthRedirectFrom(
-  options: Readonly<Record<string, unknown>>,
+export function parseOAuthOptions(
+  options: Readonly<Record<string, unknown>> | undefined,
   alias?: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
-): OAuthRedirect | undefined {
+): LinearOAuthSettings | undefined {
   const profile = profileOf(options, alias)
-  const fromAlias = profile === undefined ? undefined : redirectOf(profile["oauth"], `accounts.${alias}.oauth`)
+  const fromAlias = profile === undefined ? undefined : parseBlock(profile["oauth"], `accounts.${alias}.oauth`)
   if (fromAlias !== undefined) return fromAlias
-  const fromTop = redirectOf(options["oauth"], "oauth")
+  const fromTop = options === undefined ? undefined : parseBlock(options["oauth"], "oauth")
   if (fromTop !== undefined) return fromTop
-  return redirectFromEnv(env)
+  return settingsFromEnv(env)
+}
+
+/**
+ * Build the `oauth` object for OpenCode's MCP server configuration.
+ *
+ * Always includes `scope: "read write"`. Passes **only** `{ redirectUri }` to `plugin-contract`'s
+ * `openCodeOAuthConfig` (never `clientId` and never `callbackPort`), and omits `client_secret` and `client_id`.
+ * Legacy `callback_port` is attached separately when configured.
+ */
+export function oauthConfigFor(oauth?: LinearOAuthSettings): { readonly scope: string; readonly callback_port?: number } & Partial<OAuthClientConfig> {
+  if (oauth === undefined) return { scope: OAUTH_SCOPE }
+  const contractConfig: Partial<OAuthClientConfig> =
+    oauth.redirectUri === undefined
+      ? {}
+      : isLegacyLoopbackHttp(oauth.redirectUri)
+        ? { redirect_uri: oauth.redirectUri }
+        : openCodeOAuthConfig({ redirectUri: oauth.redirectUri })
+  return {
+    scope: OAUTH_SCOPE,
+    ...contractConfig,
+    ...(oauth.callbackPort === undefined ? {} : { callback_port: oauth.callbackPort }),
+  }
 }
