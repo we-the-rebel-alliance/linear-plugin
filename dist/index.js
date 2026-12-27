@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/linear-plugin 0.0.0-beta.1. Built by scripts/bundle.mjs; do not edit.
+// @we-the-rebel-alliance/linear-plugin 0.0.0-beta.2. Built by scripts/bundle.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -28648,8 +28648,8 @@ function createToolRead(options) {
     if (entry === void 0) {
       throw new SourceError({
         code: "NEEDS_SIGN_IN",
-        what: `OpenCode lists no ${tool} tool for the ${server} server, so the account is not signed in`,
-        next: `Sign in to the ${server} MCP server in OpenCode, then try again.`
+        what: `OpenCode lists no ${tool} tool for the ${server} server: the account is not signed in, or the server is still connecting`,
+        next: `Open /mcps, choose ${server} and sign in, or run: opencode mcp auth ${server}. If status says it is still connecting, ask again.`
       });
     }
     const innerId = `call_${randomUUID5()}`;
@@ -29443,8 +29443,8 @@ function signalFor(server) {
   if (server === void 0) return { state: "needs_sign_in", reason: "OpenCode lists no MCP server for this alias." };
   const state = server.status.status;
   if (state === "connected") return { state: "ready" };
-  if (state === "needs_auth") return { state: "needs_sign_in", reason: "The Linear sign-in needs renewal." };
-  if (state === "pending") return { state: "needs_sign_in", reason: "The Linear server has not connected yet." };
+  if (state === "needs_auth") return { state: "needs_sign_in", reason: "Linear needs a sign-in." };
+  if (state === "pending") return { state: "error", reason: "the server is still connecting" };
   if (state === "disabled") return { state: "error", reason: "The Linear server is disabled." };
   return { state: "error", reason: server.status.error ?? "The Linear server failed." };
 }
@@ -29458,15 +29458,21 @@ function statusHandler(runtime) {
       const servers = await runtime.servers();
       const byName = new Map(servers.map((server) => [server.name, server]));
       const signals = {};
-      for (const account of runtime.accounts) signals[account.alias] = signalFor(byName.get(runtime.accountName(account.alias)));
+      const pendingAliases = /* @__PURE__ */ new Set();
+      for (const account of runtime.accounts) {
+        const server = byName.get(runtime.accountName(account.alias));
+        if (server?.status.status === "pending") pendingAliases.add(account.alias);
+        signals[account.alias] = signalFor(server);
+      }
       const accounts = accountStatuses(runtime.accounts, signals);
-      accountEvents.record(accounts, {
+      const reportable = accounts.filter((account) => !pendingAliases.has(account.alias));
+      accountEvents.record(reportable, {
         traceparent: call.traceparent,
         ...call.tracestate === void 0 ? {} : { tracestate: call.tracestate }
       });
-      for (const account of accounts) if (account.state !== "ready") await call.bus.emit("account", { account: account.alias, state: account.state });
+      for (const account of reportable) if (account.state !== "ready") await call.bus.emit("account", { account: account.alias, state: account.state });
       const problems = [...runtime.problems(), ...accounts.filter((account) => account.state === "error").map((account) => `${account.alias}: ${account.reason ?? "the account failed"}`)];
-      return statusAnswer({
+      const answer = statusAnswer({
         manifest: runtime.manifest,
         version: runtime.version,
         hostVersion: runtime.hostVersion,
@@ -29474,6 +29480,10 @@ function statusHandler(runtime) {
         ...problems.length === 0 ? {} : { problems },
         unguardedAgents: await unguarded(call)
       });
+      if (runtime.problems().length === 0 && pendingAliases.size > 0 && accounts.every((account) => account.state === "ready" || pendingAliases.has(account.alias))) {
+        return { ...answer, nextStep: "Ask again in a few seconds." };
+      }
+      return answer;
     }
   };
 }

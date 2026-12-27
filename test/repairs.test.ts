@@ -10,7 +10,7 @@ import { classifyLinearMcpCall } from "../src/mcp-classify.ts"
 import { manifest, packageName } from "../src/manifest.ts"
 import plugin from "../src/index.ts"
 import { createProvider } from "../src/provider/client.ts"
-import { callFor, fakeRead, run, runtimeFor } from "./support/handlers.ts"
+import { callFor, fakeRead, run, runtimeFor, recordingBus } from "./support/handlers.ts"
 
 const ADMIN_TOOLS = [
   "AddTeamMember",
@@ -233,4 +233,55 @@ test("workspace document commits ask even under allow * while private documents 
     await dispose?.()
   }
   assert.ok(SourceError !== undefined)
+})
+
+test("status reports needs_auth without claiming renewal and pending as connecting with no account event", async () => {
+  const bus = recordingBus()
+  const rt = runtimeFor(undefined, {
+    servers: async () => [
+      { name: "linear-work", status: { status: "needs_auth" } },
+      { name: "linear-personal", status: { status: "pending" } },
+    ],
+  })
+  const answer = (await run(rt, "status", {}, "work", callFor("work", { bus }))) as {
+    accounts: { alias: string; state: string; reason?: string }[]
+    nextStep: string | null
+  }
+  const work = answer.accounts.find((a) => a.alias === "work")
+  const personal = answer.accounts.find((a) => a.alias === "personal")
+  assert.equal(work?.state, "needs_sign_in")
+  assert.equal(work?.reason, "Linear needs a sign-in.")
+  assert.equal(personal?.state, "error")
+  assert.equal(personal?.reason, "the server is still connecting")
+  assert.equal(bus.emitted.some((e) => e.event === "account" && e.data["account"] === "personal"), false)
+
+  // When only pending servers are not ready, nextStep advises asking again in a few seconds.
+  const onlyPendingBus = recordingBus()
+  const onlyPending = runtimeFor(undefined, {
+    servers: async () => [
+      { name: "linear-work", status: { status: "connected" } },
+      { name: "linear-personal", status: { status: "pending" } },
+    ],
+  })
+  const pendingAnswer = (await run(
+    onlyPending,
+    "status",
+    {},
+    "work",
+    callFor("work", { bus: onlyPendingBus }),
+  )) as { nextStep: string | null }
+  assert.equal(pendingAnswer.nextStep, "Ask again in a few seconds.")
+  assert.deepEqual(onlyPendingBus.emitted, [])
+})
+
+test("src never sends a person to /connect for Linear's MCP server", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs")
+  const { join } = await import("node:path")
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name)
+      return statSync(full).isDirectory() ? walk(full) : full.endsWith(".ts") ? [full] : []
+    })
+  const hits = walk(new URL("../src", import.meta.url).pathname).filter((file) => readFileSync(file, "utf8").includes("/connect"))
+  assert.deepEqual(hits, [])
 })

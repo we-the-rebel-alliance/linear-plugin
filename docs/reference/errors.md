@@ -8,8 +8,8 @@ The full table of codes is generated from the contract into the
 
 ## The common ones
 
-- **`NEEDS_SIGN_IN`**: the alias's MCP server has no sign-in. Run `/connect` and choose that server (`linear`,
-  `linear-work`, ...), or run `opencode mcp auth linear-work`, then call again.
+- **`NEEDS_SIGN_IN`**: the alias's MCP server has no sign-in. Open `/mcps`, choose that server (`linear`,
+  `linear-work`, ...) and sign in, or run: `opencode mcp auth linear-work`.
 - **`ACCOUNT_REQUIRED`**: more than one alias is configured and the call named none. Pass `account`; the refusal's next
   step lists the aliases. `ACCOUNT_UNKNOWN` means the alias is not one `options.accounts` declares.
 - **`ACCOUNT_MISMATCH`**: the item belongs to another account. Read it with the account that owns it.

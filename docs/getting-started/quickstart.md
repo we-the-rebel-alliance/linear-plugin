@@ -1,6 +1,6 @@
 # Quickstart
 
-After [installation](installation.md) and the `/connect` sign-in, ask OpenCode for something only Linear knows:
+After [installation](installation.md) and the `/mcps` sign-in, ask OpenCode for something only Linear knows:
 
 ```text
 What is assigned to me in Linear this week?

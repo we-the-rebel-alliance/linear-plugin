@@ -26,8 +26,8 @@ function signalFor(server: PluginServer | undefined): AccountSignal {
   if (server === undefined) return { state: "needs_sign_in", reason: "OpenCode lists no MCP server for this alias." }
   const state = server.status.status
   if (state === "connected") return { state: "ready" }
-  if (state === "needs_auth") return { state: "needs_sign_in", reason: "The Linear sign-in needs renewal." }
-  if (state === "pending") return { state: "needs_sign_in", reason: "The Linear server has not connected yet." }
+  if (state === "needs_auth") return { state: "needs_sign_in", reason: "Linear needs a sign-in." }
+  if (state === "pending") return { state: "error", reason: "the server is still connecting" }
   if (state === "disabled") return { state: "error", reason: "The Linear server is disabled." }
   return { state: "error", reason: server.status.error ?? "The Linear server failed." }
 }
@@ -44,16 +44,22 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
       const servers = await runtime.servers()
       const byName = new Map(servers.map((server) => [server.name, server]))
       const signals: Record<string, AccountSignal> = {}
-      for (const account of runtime.accounts) signals[account.alias] = signalFor(byName.get(runtime.accountName(account.alias)))
+      const pendingAliases = new Set<string>()
+      for (const account of runtime.accounts) {
+        const server = byName.get(runtime.accountName(account.alias))
+        if (server?.status.status === "pending") pendingAliases.add(account.alias)
+        signals[account.alias] = signalFor(server)
+      }
       const accounts = accountStatuses(runtime.accounts, signals)
-      accountEvents.record(accounts, {
+      // Do not emit account events for servers that are still connecting.
+      const reportable = accounts.filter((account) => !pendingAliases.has(account.alias))
+      accountEvents.record(reportable, {
         traceparent: call.traceparent,
         ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate }),
       })
-      // A nudge for every alias whose sign-in state a person may need to act on; the answer carries the same states.
-      for (const account of accounts) if (account.state !== "ready") await call.bus.emit("account", { account: account.alias, state: account.state })
+      for (const account of reportable) if (account.state !== "ready") await call.bus.emit("account", { account: account.alias, state: account.state })
       const problems = [...runtime.problems(), ...accounts.filter((account) => account.state === "error").map((account) => `${account.alias}: ${account.reason ?? "the account failed"}`)]
-      return statusAnswer({
+      const answer = statusAnswer({
         manifest: runtime.manifest,
         version: runtime.version,
         hostVersion: runtime.hostVersion,
@@ -61,6 +67,10 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
         ...(problems.length === 0 ? {} : { problems }),
         unguardedAgents: await unguarded(call),
       })
+      if (runtime.problems().length === 0 && pendingAliases.size > 0 && accounts.every((account) => account.state === "ready" || pendingAliases.has(account.alias))) {
+        return { ...answer, nextStep: "Ask again in a few seconds." }
+      }
+      return answer
     },
   }
 }
