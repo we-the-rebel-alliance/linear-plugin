@@ -4,11 +4,20 @@
  * A handler says what one method looks like and does the work; `register` adds the account selector, the doors, the
  * permission assertions and the answer checks. The provider is the only layer that talks to Linear.
  */
-import type { AccountProfile } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import type {
+  AccountProfile,
+  AccountStatus,
+  DynamicAccountAddInput,
+  DynamicAccountAddOutput,
+  DynamicAccountRemoveInput,
+  DynamicAccountRemoveOutput,
+  DynamicAccountResult,
+} from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { HandlerTable, MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
 import { actionHandlers } from "./actions.ts"
 import { accountsListHandler } from "./accounts-list.ts"
+import { accountsAddHandler, accountsRemoveHandler } from "./accounts-manage.ts"
 import { eventsListHandler } from "./events-list.ts"
 import { issuesHandler } from "./issues.ts"
 import { notificationsHandler } from "./notifications.ts"
@@ -50,6 +59,14 @@ export interface HandlerRuntime {
   readonly servers: () => Promise<readonly PluginServer[]>
   /** Why the plugin is not ready before any account is asked, one line each. */
   problems(): readonly string[]
+  /** Called whenever `status` computes fresh account states, so quiet skills track connection changes. */
+  readonly onStatuses?: ((statuses: readonly AccountStatus[]) => void | Promise<void>) | undefined
+  /** Add a dynamic account alias at runtime via `createDynamicAccountsManager`. */
+  readonly addAccount?: ((input: DynamicAccountAddInput) => Promise<DynamicAccountResult<DynamicAccountAddOutput>>) | undefined
+  /** Remove one dynamic account alias at runtime via `createDynamicAccountsManager`. */
+  readonly removeAccount?: ((input: DynamicAccountRemoveInput) => Promise<DynamicAccountResult<DynamicAccountRemoveOutput>>) | undefined
+  /** Called after a dynamic account is added or removed so quiet skills refresh immediately. */
+  readonly onAccountsChanged?: (() => Promise<void>) | undefined
   /** Revoke one alias's MCP sign-in state without affecting other aliases; true only when a connection was cleared. */
   readonly revokeAccount?: ((alias: string, signal: AbortSignal) => Promise<boolean>) | undefined
   /** Ask the person before saving a workspace-visible document when the host has not already asked. */
@@ -61,6 +78,8 @@ export function handlersFor(runtime: HandlerRuntime): HandlerTable {
   return {
     status: statusHandler(runtime),
     accounts_list: accountsListHandler(runtime),
+    accounts_add: accountsAddHandler(runtime),
+    accounts_remove: accountsRemoveHandler(runtime),
     probe: probeHandler(runtime),
     events_list: eventsListHandler(runtime),
     issues: issuesHandler(runtime),

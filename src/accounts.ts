@@ -4,21 +4,51 @@
  *
  * OpenCode holds the credentials and keys OAuth per MCP server. Every server points at Linear's one MCP endpoint; the
  * server name, `linear` for `default` and `linear-<alias>` otherwise, is what keeps two workspaces' sign-ins apart.
+ * Dynamic accounts are persisted in `ctx.storage` under `accounts.dynamic.v1` and managed without a plugin restart.
  */
 import type { Mcp, Plugin } from "@opencode/plugin"
-import { accountsOf, registerAccounts, type AccountsRegistration } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import {
+  accountName,
+  accountsOf,
+  createDynamicAccountsManager,
+  registerAccounts,
+  type AccountProfile,
+  type AccountStorage,
+  type AccountsRegistration,
+  type DynamicAccountsManager,
+} from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import { oauthRedirectFrom, type OAuthRedirect } from "./oauth.ts"
+import { oauthConfigFor, parseOAuthOptions, type LinearOAuthSettings } from "./oauth.ts"
 import { MCP_URL } from "./provider/client.ts"
 
-/** The context part registration needs: the two transforms a plugin's setup context has. */
-export type AccountsContext = Pick<Plugin.Context, "integration" | "mcp">
+/** The context part static registration needs, with optional host reload hooks. */
+export interface AccountsContext {
+  readonly integration: {
+    readonly transform: (callback: (editor: unknown) => void) => Promise<unknown>
+    readonly reload?: (() => Promise<unknown>) | undefined
+  }
+  readonly mcp: {
+    readonly transform: (callback: (editor: unknown) => void) => Promise<unknown>
+    readonly reload?: (() => Promise<unknown>) | undefined
+  }
+}
+
+/** The context part dynamic registration needs: transforms, optional reloads, and `ctx.storage`. */
+export interface DynamicLinearAccountsContext extends AccountsContext {
+  readonly storage: AccountStorage
+}
 
 /** OpenCode 2.6.7's remote server config, so the `oauth` shape below is checked against the host's own types. */
 type RemoteConfig = Extract<Mcp.ServerConfig, { type: "remote" }>
 
-/** The scopes a Linear sign-in asks for: Linear's own read and write pair, which the MCP server advertises. */
-const OAUTH_SCOPE = "read write"
+/** Live account registration returned by `createLinearAccounts`. */
+export interface LinearAccounts {
+  readonly manager: DynamicAccountsManager
+  readonly registration: AccountsRegistration
+  profiles(): readonly AccountProfile[]
+  aliases(): readonly string[]
+  serverToAlias(): ReadonlyMap<string, string>
+}
 
 /**
  * Every alias's server: Linear's one endpoint, with OAuth. The contract names it `linear` or `linear-<alias>`, which
@@ -27,30 +57,62 @@ const OAUTH_SCOPE = "read write"
  * `oauth` is an OAuth config, never `true`: the host decodes this with `Mcp.RemoteConfig`, whose `oauth` is
  * `OAuthConfig | false | undefined`, so `oauth: true` is refused and the server never reaches `mcp.list`.
  *
- * `redirect_uri` and `callback_port` are forwarded only when the person set them. A sign-in with neither keeps OpenCode's
- * own loopback callback and Linear's client ID metadata document available, so a managed deployment signs in with no
- * redirect written anywhere.
+ * Linear uses dynamic client registration (DCR), so `client_id` and `client_secret` are always omitted. Only
+ * `redirect_uri` (via `openCodeOAuthConfig({ redirectUri })`) and optional legacy `callback_port` are forwarded beside
+ * `scope`.
  */
-export function serverConfig(oauth?: OAuthRedirect): RemoteConfig {
+export function serverConfig(oauth?: LinearOAuthSettings): RemoteConfig {
   return {
     type: "remote",
     url: MCP_URL,
-    oauth: {
-      scope: OAUTH_SCOPE,
-      ...(oauth === undefined ? {} : { redirect_uri: oauth.redirectUri, callback_port: oauth.callbackPort }),
-    },
+    oauth: oauthConfigFor(oauth),
   }
 }
 
 /**
- * Register one MCP server per alias and return what was registered, with any problem for `status`. An `oauth` pair that
- * is not a usable redirect is refused before anything registers, so a bad value leaves no half-configured server
- * behind. A profile key the manifest does not declare is refused by the contract before this runs.
- *
- * The aliases come from `accountsOf`, exactly as `registerAccounts` derives them, so the pre-check covers the same
- * accounts the registration will: one `default` account when `accounts` is omitted or empty, and every alias it names
- * otherwise. Without that, a top-level `oauth` or a `LINEAR_OAUTH_*` pair on a single-account install would only fail
- * inside `registerAccounts`, after the contract had begun registering.
+ * Create and sync the dynamic accounts manager backed by `ctx.storage` (`accounts.dynamic.v1`). Validates every
+ * static alias's OAuth settings (and top-level/env fallback) before registering any server so invalid options fail
+ * fast without touching host entries.
+ */
+export async function createLinearAccounts(
+  context: DynamicLinearAccountsContext,
+  manifest: Manifest,
+  options: Readonly<Record<string, unknown>>,
+): Promise<LinearAccounts> {
+  const plan = accountsOf(manifest, options)
+  if (!plan.ok) {
+    throw new Error(`OPTIONS_INVALID: ${plan.problems.join("; ")}. Next step: fix the plugin's accounts option.`)
+  }
+  const perAlias = new Map<string, LinearOAuthSettings | undefined>()
+  for (const account of plan.value.accounts) {
+    perAlias.set(account.alias, parseOAuthOptions(options, account.alias))
+  }
+  const fallbackOAuth = parseOAuthOptions(options)
+  const manager = createDynamicAccountsManager(context, {
+    manifest,
+    options,
+    server: (account, _name) => {
+      if (perAlias.has(account.alias)) return serverConfig(perAlias.get(account.alias))
+      const profileOAuth =
+        account.profile !== undefined && Object.hasOwn(account.profile, "oauth")
+          ? parseOAuthOptions({ oauth: account.profile["oauth"] }, undefined, {})
+          : undefined
+      return serverConfig(profileOAuth ?? fallbackOAuth)
+    },
+  })
+  const registration = await manager.sync()
+  return {
+    manager,
+    registration,
+    profiles: () => manager.profiles(),
+    aliases: () => manager.profiles().map((account) => account.alias),
+    serverToAlias: () => new Map(manager.profiles().map((account) => [accountName(manifest.plugin.name, account.alias), account.alias])),
+  }
+}
+
+/**
+ * Register one MCP server per static alias and return what was registered, with any problem for `status`. An invalid
+ * `oauth` value is refused before anything registers, leaving no half-configured server behind.
  */
 export function registerMcpAccounts(
   context: AccountsContext,
@@ -59,17 +121,18 @@ export function registerMcpAccounts(
 ): Promise<AccountsRegistration> {
   const plan = accountsOf(manifest, options)
   if (!plan.ok) return Promise.resolve({ mechanism: "mcp", accounts: [], problems: plan.problems })
-  // Read every alias's redirect before registering, so one bad value registers no server at all.
-  const redirects = new Map<string, OAuthRedirect | undefined>()
+  const perAlias = new Map<string, LinearOAuthSettings | undefined>()
   try {
-    for (const account of plan.value.accounts) redirects.set(account.alias, oauthRedirectFrom(options, account.alias))
+    for (const account of plan.value.accounts) {
+      perAlias.set(account.alias, parseOAuthOptions(options, account.alias))
+    }
   } catch (error) {
     return Promise.resolve({ mechanism: "mcp", accounts: [], problems: [error instanceof Error ? error.message : String(error)] })
   }
   return registerAccounts(context, {
     manifest,
     options,
-    server: (account) => serverConfig(redirects.get(account.alias)),
+    server: (account, _name) => serverConfig(perAlias.get(account.alias)),
   })
 }
 

@@ -26,7 +26,7 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 
 ## Publishes
 
-`v0.0.0-beta.5` is a beta release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
+`v0.0.0-beta.6` is a beta release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
 `.github/workflows/release.yml`.
 
 | Artefact | What it is |
@@ -35,7 +35,7 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 | `conformance.json` | `plugin-kit check --json`, the contract's conformance report |
 | `SHA256SUMS` | the SHA-256 digest of each release payload |
 
-A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.5`. Nothing is
+A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.6`. Nothing is
 published to npm.
 
 The tarball's API surface:
@@ -48,7 +48,7 @@ The tarball's API surface:
 
 ## Consumes
 
-- `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.3` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.3`), at commit `adf52f959f68bab604d8a28c457f7d60a1517986` (development
+- `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.4` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.4`), at commit `df67af905f984eb7d88ec2eae63bedfa25e61bc2` (development
   dependency and `plugin-kit` conformance gate).
 - **`@opencode/plugin` and `@opencode/sdk`** at `2.6.7`, each with its `sha512` integrity in
   `package-lock.json`, development dependencies for types and tests. At run time the OpenCode host provides the same
@@ -63,6 +63,6 @@ the pin's rules.
 ## Run by
 
 - **A person's OpenCode `2.6.7`**, which adds the release with
-  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.5`. Another OpenCode version is not refused:
+  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.6`. Another OpenCode version is not refused:
   the plugin starts and `status` reports it as untested; only a missing required host function refuses, with
   `UNAVAILABLE` naming it.

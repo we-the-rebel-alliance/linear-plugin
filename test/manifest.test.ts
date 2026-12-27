@@ -26,7 +26,7 @@ const classes = (): Record<string, number> => {
 test("the package and the manifest share one name, version and hash", () => {
   assert.equal(manifest.plugin.name, "linear")
   assert.equal(packageName, "@we-the-rebel-alliance/linear-plugin")
-  assert.equal(version, "0.0.0-beta.5")
+  assert.equal(version, "0.0.0-beta.6")
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
   assert.deepEqual(manifest.plugin.host, { opencode: "2.6.7", tested: [] })
@@ -45,9 +45,9 @@ test("an untested host starts and reports untested status while a missing API re
   )
 })
 
-test("the methods table classifies all 177 callables and no method is pinned", () => {
-  assert.equal(Object.keys(manifest.methods).length, 177)
-  assert.deepEqual(classes(), { read: 65, send: 8, write: 64, delete: 26, share: 2, admin: 12 })
+test("the methods table classifies all 179 callables and no method is pinned", () => {
+  assert.equal(Object.keys(manifest.methods).length, 179)
+  assert.deepEqual(classes(), { read: 65, send: 8, write: 64, delete: 26, share: 2, admin: 14 })
   for (const [name, item] of Object.entries(manifest.methods)) {
     assert.equal(item.pinned, undefined, `${name} is pinned`)
     if (name.startsWith("mcp:Delete")) assert.equal(item.class, "delete", name)
@@ -59,11 +59,13 @@ test("the methods table classifies all 177 callables and no method is pinned", (
   }
   assert.equal(manifest.methods["status"]?.accounts, "none")
   assert.equal(manifest.methods["accounts_list"]?.accounts, "none")
+  assert.equal(manifest.methods["accounts_add"]?.accounts, "none")
+  assert.equal(manifest.methods["accounts_remove"]?.accounts, "none")
   // A commit takes only the planId the register mints, and the register names the plan's account: no commit takes one.
   const commitNames = ["commit_comment", "commit_issue_create", "commit_issue_update", "commit_status_update", "commit_document_save", "commit_notification_mark", "commit_issue_share", "revoke"]
   for (const name of commitNames) assert.equal(manifest.methods[name]?.accounts, "none", name)
   for (const [name, item] of Object.entries(manifest.methods)) {
-    if (name === "status" || name === "accounts_list" || commitNames.includes(name)) continue
+    if (name === "status" || name === "accounts_list" || name === "accounts_add" || name === "accounts_remove" || commitNames.includes(name)) continue
     assert.equal(item.accounts, "optional", name)
   }
 })
@@ -98,7 +100,9 @@ test("the handler table declares exactly the manifest's own methods", () => {
   const entries = methodEntries(manifest, handlersFor(runtimeFor()))
   const own = entries.map((entry) => entry.name).sort()
   assert.deepEqual(own, [
+    "accounts_add",
     "accounts_list",
+    "accounts_remove",
     "commit_comment",
     "commit_document_save",
     "commit_issue_create",
@@ -249,7 +253,7 @@ test("the manifest declares every bus event, every action, and an action for eac
   const writing = Object.entries(manifest.methods).filter(([, item]) => item.class !== "read")
   assert.notDeepEqual(writing, [])
   for (const [name] of writing) {
-    if (!name.startsWith("mcp:")) {
+    if (!name.startsWith("mcp:") && name !== "accounts_add" && name !== "accounts_remove") {
       assert.ok(manifest.actions.some((action) => action.commit === name), `${name} is a plugin-owned write and needs an action`)
     }
   }

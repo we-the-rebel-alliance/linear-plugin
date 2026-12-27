@@ -26,35 +26,41 @@ sign-ins apart; the workspace is chosen during that server's sign-in.
 
 ## Profiles
 
-An alias has one optional field, `oauth`, and no other: the sign-in decides the workspace. `accounts` maps each alias to
-a profile, `{ "work": {}, "personal": {} }`. An unknown field is refused with `OPTIONS_INVALID`, so a typo cannot
-silently read the wrong workspace.
+An alias profile has one optional field, `oauth`, and no other: the sign-in decides the workspace. `accounts` maps each
+alias to a profile, `{ "work": {}, "personal": {} }`. An unknown field is refused with `OPTIONS_INVALID`, so a typo
+cannot silently read the wrong workspace.
 
-## A hosted sign-in behind a reverse proxy
+## Dynamic accounts
 
-OpenCode listens on this machine, so a browser elsewhere cannot reach a loopback callback. A host that serves OpenCode
-behind an HTTPS proxy sets the address the browser is redirected to, and the local port that address forwards to:
+Additional accounts can be added and removed at runtime without restarting the plugin. Records are stored in host
+storage under `accounts.dynamic.v1` and synced at startup. The plugin declares `accounts_add` and `accounts_remove` on
+the `linear` RPC id (`class: "admin"`, `accounts: "none"`, `effect: "ask"`) using the contract's strict JSON schemas. Static accounts declared in `options.accounts`
+cannot be removed dynamically; removing a dynamic account removes only that alias's MCP server entry and leaves sibling
+accounts running.
+
+## OAuth client options
+
+Linear registers OAuth clients dynamically (DCR). When `options.oauth` (or `accounts.<alias>.oauth`) sets `redirectUri`,
+only `redirectUri` is forwarded to OpenCode via `openCodeOAuthConfig({ redirectUri })`. An optional `clientId` field is
+accepted for host compatibility and ignored so `client_id` is never sent.
 
 ```json
 {
-  "oauth": { "redirectUri": "https://vm.example.test/oauth/linear/callback", "callbackPort": 8765 }
+  "oauth": {
+    "redirectUri": "https://app.example.test/connected"
+  }
 }
 ```
 
-The same block is accepted under `accounts.<alias>.oauth` for one alias, and the pair must be set together: a
-`redirectUri` without `callbackPort`, or the reverse, is half a redirect and is refused. A redirect is an `https:` URL,
-or an `http:` URL on `localhost`, `127.0.0.1` or `[::1]`; a user name, a password, a query and a fragment are refused.
-
-An environment pair fills both settings for a managed deployment:
-
-| Variable | Holds |
-|---|---|
-| `LINEAR_OAUTH_REDIRECT_URI` | The address the browser is redirected to. |
-| `LINEAR_OAUTH_CALLBACK_PORT` | The local port that address forwards to, from 1 to 65535. |
-
-Precedence is `accounts.<alias>.oauth`, then top-level `oauth`, then the environment pair. When none is set, the plugin
-forwards no redirect at all and OpenCode keeps its own loopback callback or Linear's client ID metadata document, so
-Linear's discovery is never overridden by a value nobody chose.
+- `redirectUri` must use `https://` with no explicit port, user name, password, query string or fragment (legacy loopback
+  `http://localhost`, `http://127.0.0.1` and `http://[::1]` URLs remain supported).
+- `callbackPort` (1 to 65535) remains supported for existing proxy-forwarded OpenCode installs and is preserved as
+  `callback_port` without passing it to `openCodeOAuthConfig`.
+- `LINEAR_OAUTH_REDIRECT_URI` and `LINEAR_OAUTH_CALLBACK_PORT` remain supported as fallbacks when no `oauth` option is
+  configured.
+- Client secrets (`clientSecret`, `client_secret`) are refused and never sent.
+- Precedence is `accounts.<alias>.oauth`, then top-level `options.oauth`, then the legacy environment pair. When none is
+  set, OpenCode uses its own discovery and callback behaviour alongside `scope: "read write"`.
 
 ## Picking an account
 

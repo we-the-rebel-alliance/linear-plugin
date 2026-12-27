@@ -4,8 +4,7 @@ import { manifest } from "../src/manifest.ts"
 import { registerMcpAccounts, type AccountsContext } from "../src/accounts.ts"
 import { OAUTH_PORT_ENV, OAUTH_REDIRECT_ENV } from "../src/oauth.ts"
 
-// The environment a person's shell happens to carry must never reach these tests: the options reader takes the OAuth
-// environment pair from `process.env`, so it is saved, cleared and restored around every test.
+// The environment a person's shell happens to carry must never reach these tests: save, clear and restore around each test.
 const AMBIENT: Record<string, string | undefined> = {}
 beforeEach(() => {
   for (const key of [OAUTH_REDIRECT_ENV, OAUTH_PORT_ENV]) {
@@ -23,19 +22,19 @@ afterEach(() => {
 /** A context with the two transforms, capturing the MCP servers a plugin registers. */
 function context() {
   const servers = new Map<string, Record<string, unknown>>()
-  const fake = {
+  const fake: AccountsContext = {
     integration: {
       transform: async () => {
         throw new Error("the mcp mechanism must not touch the integration transform")
       },
     },
     mcp: {
-      transform: async (callback: (editor: { set(name: string, config: Record<string, unknown>): void }) => void) => {
-        callback({ set: (name, config) => void servers.set(name, config) })
+      transform: async (callback) => {
+        callback({ set: (name: string, config: Record<string, unknown>) => void servers.set(name, config) })
         return { dispose: async () => undefined }
       },
     },
-  } as unknown as AccountsContext
+  }
   return { fake, servers }
 }
 

@@ -58,9 +58,9 @@ scripts/        bundle.mjs, brand-guard.mjs, check-pack.mjs, check-presentation.
 
 ## Tests
 
-- `test/accounts.test.ts`, `test/oauth-redirect.test.ts`, `test/account-telemetry.test.ts`, `test/provider.test.ts`: aliases, OAuth redirect rules, telemetry, pages, cursors, refusals, probe and snapshot mapping.
+- `test/accounts.test.ts`, `test/dynamic-accounts.test.ts`, `test/oauth-redirect.test.ts`, `test/account-telemetry.test.ts`, `test/provider.test.ts`: aliases, dynamic account RPC and storage, quiet skill gating, owner-swap refusal, options-based OAuth validation, telemetry, pages, cursors, refusals, probe and snapshot mapping.
 - `test/handlers.test.ts`, `test/sources-actions.test.ts`, `test/tool-read.test.ts`, `test/raw-writes.test.ts`, `test/repairs.test.ts`: handlers, inbox/projects/cycles snapshots, all eight actions through `register` and `act` with approval, decline, replay and uncertain failure, executor mapping, the shared raw-write allowance, and strict class, workspace-document and signed-in user-id checks.
-- `test/fixture.test.ts`, `test/manifest.test.ts`: recorded answers, grants, 177 methods (153 pinned MCP specifics, 24 own), five category `work` personal sources with backed signals, and eight actions with effects and reversibility declarations.
+- `test/fixture.test.ts`, `test/manifest.test.ts`: recorded answers, grants, 179 methods (153 pinned MCP specifics, 26 own), five category `work` personal sources with backed signals, and eight actions with effects and reversibility declarations.
 - `test/presentation.test.ts`: neutral and alternate-brand connection screens, limited scopes, escaped scope text and a wrong-account refusal.
 - `test/permissions.test.ts`, `test/lockfile.test.ts`, `test/unit/notice.test.ts`, `test/skills.test.ts`, `test/brand.test.ts`, `test/repository-style.test.ts`: fail-closed rules, `cross-spawn`, `NOTICE`, skill freshness and vendor tool references, brand guard and house style.
 - `test/host/mcp.test.ts`, `test/host/permissions.test.ts`, `test/host/rpc-events-list.test.ts`, `test/host/tool-read.test.ts`, `test/host/skills.test.ts`, plus `npm run pack`: real host integration and tarball checks.
