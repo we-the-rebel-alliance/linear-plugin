@@ -6,7 +6,7 @@ The options and their defaults, generated from `capabilities.options`.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do. |
-| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it may set oauth for redirect or callback settings, and the sign-in chooses the workspace. |
+| `accounts` | object | none | One profile per account alias. An alias is one Linear workspace; it accepts no profile fields, and sign-in settings live in top-level options.oauth. |
 | `oauth` | object | none | OAuth settings for Linear sign-in: redirectUri (HTTPS URL with no explicit port, or a legacy loopback http URL), optional callbackPort (1 to 65535), and optional clientId (HTTPS Client ID Metadata Document URL forwarded as client_id alongside redirectUri). Leave it out and OpenCode uses its own loopback callback or discovery; LINEAR_OAUTH_REDIRECT_URI and LINEAR_OAUTH_CALLBACK_PORT fill legacy values when absent. |
 | `allowUntestedHost` | boolean | `false` | Accepted and has no effect. The plugin starts on other OpenCode versions, and status reports them as untested. |
 <!-- /generated:configuration -->
@@ -17,7 +17,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.8",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.12",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }

@@ -5,10 +5,9 @@
  * `plugin-contract`'s `oauthClientOptions` and `openCodeOAuthConfig` so both `redirect_uri` and `client_id` reach
  * OpenCode when provided.
  *
- * Existing Linear installs using `oauth.callbackPort`, per-alias `accounts.<alias>.oauth` or the
- * `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` environment pair continue to load cleanly.
- * `callbackPort` is never sent to `plugin-contract`'s `oauthClientOptions` or `openCodeOAuthConfig`, and
- * `client_secret` is always rejected and omitted.
+ * Existing Linear installs using `oauth.callbackPort` or the `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT`
+ * environment pair continue to load cleanly. `callbackPort` is never sent to `plugin-contract`'s `oauthClientOptions`
+ * or `openCodeOAuthConfig`, and `client_secret` is always rejected and omitted.
  */
 import { oauthClientOptions, openCodeOAuthConfig, type OAuthClientConfig } from "@we-the-rebel-alliance/plugin-contract/accounts"
 
@@ -182,27 +181,15 @@ function settingsFromEnv(env: Readonly<Record<string, string | undefined>>): Lin
   }
 }
 
-function profileOf(options: Readonly<Record<string, unknown>> | undefined, alias: string | undefined): Readonly<Record<string, unknown>> | undefined {
-  if (options === undefined || alias === undefined) return undefined
-  const accounts = options["accounts"]
-  if (!isRecord(accounts)) return undefined
-  const profile = accounts[alias]
-  return isRecord(profile) ? profile : undefined
-}
-
 /**
- * Resolve validated OAuth settings for one alias in precedence order:
- * `accounts.<alias>.oauth`, top-level `options.oauth`, then legacy `LINEAR_OAUTH_REDIRECT_URI` /
- * `LINEAR_OAUTH_CALLBACK_PORT` environment variables. Always refuses `client_secret`.
+ * Resolve validated OAuth settings from top-level `options.oauth`, falling back to the legacy
+ * `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` environment variables. Always refuses `client_secret`.
  */
 export function parseOAuthOptions(
   options: Readonly<Record<string, unknown>> | undefined,
-  alias?: string,
+  _alias?: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): LinearOAuthSettings | undefined {
-  const profile = profileOf(options, alias)
-  const fromAlias = profile === undefined ? undefined : parseBlock(profile["oauth"], `accounts.${alias}.oauth`)
-  if (fromAlias !== undefined) return fromAlias
   const fromTop = options === undefined ? undefined : parseBlock(options["oauth"], "oauth")
   if (fromTop !== undefined) return fromTop
   return settingsFromEnv(env)

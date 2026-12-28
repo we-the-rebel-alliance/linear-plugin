@@ -219,7 +219,7 @@
                 "hash": "sha256:243ca08b3beae7bb443347c3a939315a14db4406148b46dc0749755d717c796a"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6Ii1MNUxRRE04UExNMHNPYzcxYi1sQk0ifQ",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ",
             "more": false,
             "trust": "untrusted",
             "refused": [
@@ -315,7 +315,7 @@
                 "hash": "sha256:21ab9a28c7342bb3cb0c8b72ab5aff7444722b9aa593d173968cd394acb5f063"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6ImFhMzBiMmFjOTdkN2QzMjUiLCJpIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sIm4iOlsxNzk1NDYwNDAwMDAwLCJub3RpZmljYXRpb246bi1zdHVkaW8tMSJdLCJjIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sInNpIjoiRlNjWFJVIiwic24iOiJISG1fd18iLCJzYyI6IkZTY1hSVSIsImYiOjE3OTM0OTEyMDAwMDAsIm8iOiJPY3Nyc25LYzZhRU1OaW5OR1liNnAzIn0",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6ImFhMzBiMmFjOTdkN2QzMjUiLCJpIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sIm4iOlsxNzk1NDYwNDAwMDAwLCJub3RpZmljYXRpb246bi1zdHVkaW8tMSJdLCJjIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sInNpIjoiRlNjWFJVIiwic24iOiJISG1fd18iLCJzYyI6IkZTY1hSVSIsImYiOjE3OTM0OTEyMDAwMDAsIm8iOiJVOVB4dmpFUWJiQ194Q01xaVpMc21uIn0",
             "more": false,
             "trust": "untrusted",
             "plugin": "@we-the-rebel-alliance/linear-plugin",
@@ -327,7 +327,7 @@
           "input": {
             "source": "linear",
             "account": "work",
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6Ii1MNUxRRE04UExNMHNPYzcxYi1sQk0ifQ"
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ"
           },
           "expect": "empty",
           "answer": {
@@ -344,7 +344,7 @@
               ]
             },
             "events": [],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6Ii1MNUxRRE04UExNMHNPYzcxYi1sQk0ifQ",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ",
             "more": false,
             "trust": "untrusted",
             "plugin": "@we-the-rebel-alliance/linear-plugin",
@@ -373,7 +373,7 @@
               ]
             },
             "events": [],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTU2NDgwMDAwMCwiIl0sIm4iOlsxNzk1NTY0ODAwMDAwLCIiXSwic2kiOiIiLCJzbiI6IiIsImYiOjE3OTU1NjQ4MDAwMDAsIm8iOiItTDVMUURNOFBMTTBzT2M3MWItbEJNIn0",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTU2NDgwMDAwMCwiIl0sIm4iOlsxNzk1NTY0ODAwMDAwLCIiXSwic2kiOiIiLCJzbiI6IiIsImYiOjE3OTU1NjQ4MDAwMDAsIm8iOiJZVEVJN3hiYWxpZ2JpQmJ3RzlzV2dSIn0",
             "more": false,
             "trust": "untrusted",
             "plugin": "@we-the-rebel-alliance/linear-plugin",
@@ -385,7 +385,7 @@
           "input": {
             "source": "linear",
             "account": "personal",
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6Ii1MNUxRRE04UExNMHNPYzcxYi1sQk0ifQ"
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ"
           },
           "expect": "CURSOR_INVALID",
           "refuses": "CURSOR_INVALID: the cursor belongs to another plugin, source or account. Next step: Read again without the cursor, with since, to start a fresh window."
@@ -717,7 +717,7 @@
     ],
     "status": {
       "name": "linear",
-      "version": "0.0.0-beta.8",
+      "version": "0.0.12",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

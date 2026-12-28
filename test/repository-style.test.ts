@@ -150,7 +150,7 @@ test("the package is private, its description fits, and the contract resolves ov
   assert.ok(description.length > 0 && description.length <= 120, `the description is ${description.length} characters`)
   assert.doesNotMatch(description, /\.$/, "the description ends with a full stop")
   const contract = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
-  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.8", "the package pins the contract at v0.0.0-beta.8")
+  assert.equal(contract, "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1", "the package pins the contract at v0.8.1")
   assert.match(contract, /^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "the contract pin is a release tag, with an optional prerelease")
   for (const page of ["README.md", "docs/reference/contract.md", "docs/development/testing.md", "CONTRIBUTING.md"]) {
     assert.ok(read(page).includes(contract), `${page} names the contract pin`)
@@ -491,8 +491,8 @@ test("AGENTS.md names every suite the testing page names", () => {
 
 test("every install snippet pins the beta tag this tree is, and no page calls an old tag latest", () => {
   const version = (JSON.parse(read("package.json")) as { readonly version: string }).version
-  assert.equal(version, "0.0.0-beta.8")
-  const expectedTag = "v0.0.0-beta.8"
+  assert.equal(version, "0.0.12")
+  const expectedTag = "v0.0.12"
   const pages = ["README.md", ...markdownFiles("docs")]
   const hits: string[] = []
   let snippets = 0

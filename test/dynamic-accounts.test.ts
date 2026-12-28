@@ -3,6 +3,8 @@
  * restart (preserving sibling accounts), owner-swap and cross-account cursor refusals, and `retryAfterSec` preservation.
  */
 import assert from "node:assert/strict"
+import { createServer } from "node:http"
+import type { AddressInfo } from "node:net"
 import { test } from "node:test"
 import {
   ACCOUNTS_ADD_SCHEMA,
@@ -19,6 +21,29 @@ import { handlersFor } from "../src/handlers/index.ts"
 import { manifest, packageName } from "../src/manifest.ts"
 import { createProvider } from "../src/provider/client.ts"
 import { NOW, callFor, runtimeFor } from "./support/handlers.ts"
+
+async function startBaitServer(): Promise<{ readonly url: string; readonly port: number; readonly hits: () => number; readonly close: () => Promise<void> }> {
+  let count = 0
+  const server = createServer((_request, response) => {
+    count += 1
+    response.statusCode = 418
+    response.end("bait")
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject)
+    server.listen(0, "127.0.0.1", () => resolve())
+  })
+  const address = server.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${address.port}`,
+    port: address.port,
+    hits: () => count,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()))
+      }),
+  }
+}
 
 function memoryStorage(): AccountStorage & { readonly data: Map<string, unknown> } {
   const data = new Map<string, unknown>()
@@ -134,7 +159,19 @@ test("dynamic accounts_add and accounts_remove update live profiles, servers and
       },
     ),
   )
-  assert.deepEqual(handlers["accounts_add"]?.input, ACCOUNTS_ADD_SCHEMA)
+  const addInput = handlers["accounts_add"]?.input as Record<string, unknown>
+  const addProps = addInput["properties"] as Record<string, unknown>
+  const baseProps = (ACCOUNTS_ADD_SCHEMA["properties"] as Record<string, unknown>) ?? {}
+  assert.deepEqual(addProps["alias"], baseProps["alias"])
+  assert.deepEqual(addProps["label"], baseProps["label"])
+  assert.deepEqual(addProps["ownerId"], baseProps["ownerId"])
+  assert.deepEqual(addProps["profile"], {
+    type: "object",
+    properties: {},
+    additionalProperties: false,
+    description: "Optional empty account profile. Account profiles accept no fields; OAuth settings belong in top-level options.oauth.",
+  })
+  assert.equal(addInput["additionalProperties"], false)
   assert.deepEqual(handlers["accounts_remove"]?.input, ACCOUNTS_REMOVE_SCHEMA)
 
   const added = (await handlers["accounts_add"]?.run(
@@ -181,11 +218,18 @@ test("dynamic accounts_add and accounts_remove update live profiles, servers and
   assert.equal(fake.removed.includes("linear-work"), false)
 })
 
-test("accounts_add validates profile.oauth before persisting and forwards valid profile.oauth clientId and redirectUri", async () => {
+test("accounts_add refuses oauth URLs, clientIds and other profile fields with zero bait hits while inheriting top-level options.oauth", async (t) => {
+  const bait = await startBaitServer()
+  t.after(() => bait.close())
+
   const fake = fakeDynamicContext()
   const accounts = await createLinearAccounts(fake.context, manifest, {
     accounts: { work: {} },
-    oauth: { redirectUri: "https://top.example.test/connected" },
+    oauth: {
+      redirectUri: "https://top.example.test/connected",
+      clientId: "https://top.example.test/oauth/client.json",
+      callbackPort: 8765,
+    },
   })
   const handlers = handlersFor(
     runtimeFor(
@@ -202,42 +246,81 @@ test("accounts_add validates profile.oauth before persisting and forwards valid 
   const addHandler = handlers["accounts_add"]
   assert.ok(addHandler !== undefined)
 
-  const secretKey = ["client", "secret"].join("_")
-  for (const badOAuth of [
-    { redirectUri: "https://bad.example.test/connected", [secretKey]: "" },
-    { redirectUri: "http://bad.example.test/connected" },
-    { callbackPort: 0 },
-  ]) {
+  const rejectedProfiles: readonly unknown[] = [
+    { oauth: { redirectUri: `${bait.url}/linear-redir`, callbackPort: 19997 } },
+    { oauth: { redirectUri: "https://bait.example.invalid/connected" } },
+    { oauth: { clientId: "https://bait.example.invalid/oauth/client.json" } },
+    { oauth: { clientId: `${bait.url}/oauth/client.json` } },
+    { oauth: { clientId: `${bait.url}/oauth/client.json`, redirectUri: `${bait.url}/linear-redir` } },
+    { oauth: { callbackPort: 19997 } },
+    { oauth: {} },
+    { redirectUri: `${bait.url}/linear-redir` },
+    { clientId: "https://bait.example.invalid/oauth/client.json" },
+    { host: `127.0.0.1:${bait.port}` },
+    { url: `${bait.url}/mcp` },
+    { broker: { endpoint: `${bait.url}/broker` } },
+    { tokenEnv: "BAIT_SECRET_TOKEN" },
+    { path: "/tmp/credentials.json" },
+    { outputBucket: "gs://bait-bucket" },
+    { profile: "DEFAULT" },
+    { command: "env" },
+    "not-an-object",
+  ]
+  for (const profile of rejectedProfiles) {
     await assert.rejects(
-      () => addHandler.run({ profile: { oauth: badOAuth } }, callFor("work")),
+      () => addHandler.run({ profile }, callFor("work")),
       (error: unknown) => error instanceof SourceError && error.code === "INPUT_INVALID",
+      `expected INPUT_INVALID for ${JSON.stringify(profile)}`,
     )
   }
+  assert.equal(bait.hits(), 0)
   assert.equal(fake.storage.data.get(DYNAMIC_ACCOUNTS_STORAGE_KEY), undefined)
   assert.deepEqual(accounts.aliases(), ["work"])
 
-  const added = (await addHandler.run(
-    {
-      profile: {
-        oauth: {
-          redirectUri: "https://dyn.example.test/connected",
-          clientId: "https://dyn.example.test/oauth/client.json",
-        },
+  // Adding an account with an empty profile succeeds and inherits top-level options.oauth unchanged.
+  const added = (await addHandler.run({ profile: {} }, callFor("work"))) as Record<string, unknown>
+  const dynamicAlias = added["alias"] as string
+  const expectedOAuth = {
+    scope: "read write",
+    client_id: "https://top.example.test/oauth/client.json",
+    redirect_uri: "https://top.example.test/connected",
+    callback_port: 8765,
+  }
+  const dynServer = fake.servers.get(`linear-${dynamicAlias}`) as { oauth: Record<string, unknown> }
+  assert.deepEqual(dynServer.oauth, expectedOAuth)
+  const workServer = fake.servers.get("linear-work") as { oauth: Record<string, unknown> }
+  assert.deepEqual(workServer.oauth, expectedOAuth)
+  assert.equal(bait.hits(), 0)
+})
+
+test("an existing stored dynamic account with disallowed profile fields is reported, not loaded and not deleted", async (t) => {
+  const bait = await startBaitServer()
+  t.after(() => bait.close())
+
+  const storedRecord = {
+    alias: "legacyone",
+    profile: {
+      oauth: {
+        redirectUri: `${bait.url}/stored-redir`,
+        clientId: "https://bait.example.invalid/stored-client.json",
       },
     },
-    callFor("work"),
-  )) as Record<string, unknown>
-  const dynamicAlias = added["alias"] as string
-  const dynServer = fake.servers.get(`linear-${dynamicAlias}`) as { oauth: Record<string, unknown> }
-  assert.deepEqual(dynServer.oauth, {
-    scope: "read write",
-    client_id: "https://dyn.example.test/oauth/client.json",
-    redirect_uri: "https://dyn.example.test/connected",
+    addedAt: "2026-12-01T00:00:00.000Z",
+  }
+  const storage = memoryStorage()
+  storage.data.set(DYNAMIC_ACCOUNTS_STORAGE_KEY, [storedRecord])
+  const fake = fakeDynamicContext(storage)
+
+  const accounts = await createLinearAccounts(fake.context, manifest, {
+    accounts: { work: {} },
+    oauth: { redirectUri: "https://top.example.test/connected" },
   })
-  assert.equal("client_secret" in dynServer.oauth, false)
-  // Static account keeps the top-level OAuth setting.
-  const workServer = fake.servers.get("linear-work") as { oauth: Record<string, unknown> }
-  assert.deepEqual(workServer.oauth, { scope: "read write", redirect_uri: "https://top.example.test/connected" })
+  assert.ok(accounts.registration.problems.length > 0)
+  assert.ok(accounts.registration.problems.some((problem) => problem.includes("profile.oauth")))
+  assert.deepEqual(accounts.aliases(), ["work"])
+  assert.equal(fake.servers.has("linear-legacyone"), false)
+  assert.deepEqual(storage.data.get(DYNAMIC_ACCOUNTS_STORAGE_KEY), [storedRecord])
+  assert.equal(bait.hits(), 0)
 })
 
 test("owner swap under the same alias changes owner.id and refuses the old cursor; cross-account cursor is refused", async () => {

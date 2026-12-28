@@ -12,9 +12,24 @@ import {
 import { SourceError, type ErrorCode } from "@we-the-rebel-alliance/plugin-contract/events"
 import type { JsonSchema } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
-import { parseOAuthOptions } from "../oauth.ts"
 import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import type { HandlerRuntime } from "./index.ts"
+
+const ACCOUNTS_ADD_PROFILE_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {},
+  additionalProperties: false,
+  description: "Optional empty account profile. Account profiles accept no fields; OAuth settings belong in top-level options.oauth.",
+}
+
+const ACCOUNTS_ADD_INPUT: JsonSchema = {
+  ...ACCOUNTS_ADD_SCHEMA,
+  properties: {
+    ...((ACCOUNTS_ADD_SCHEMA["properties"] as Readonly<Record<string, JsonSchema>> | undefined) ?? {}),
+    profile: ACCOUNTS_ADD_PROFILE_SCHEMA,
+  },
+  additionalProperties: false,
+}
 
 const ACCOUNTS_ADD_OUTPUT: JsonSchema = {
   type: "object",
@@ -48,12 +63,39 @@ function errorCodeFor(code: DynamicAccountErrorCode): ErrorCode {
   return "INPUT_INVALID"
 }
 
+function assertClosedProfile(profile: unknown): void {
+  if (profile === undefined) return
+  if (typeof profile !== "object" || profile === null || Array.isArray(profile)) {
+    throw new SourceError({
+      code: "INPUT_INVALID",
+      what: "profile must be an empty object",
+      next: "Omit profile or pass an empty object.",
+    })
+  }
+  const proto = Object.getPrototypeOf(profile)
+  if (proto !== Object.prototype && proto !== null) {
+    throw new SourceError({
+      code: "INPUT_INVALID",
+      what: "profile must be a plain empty object",
+      next: "Omit profile or pass an empty object.",
+    })
+  }
+  const keys = Object.getOwnPropertyNames(profile)
+  if (keys.length === 0) return
+  const label = keys.length === 1 ? `profile field "${keys[0]}" is not accepted` : `profile fields ${keys.map((key) => `"${key}"`).join(", ")} are not accepted`
+  throw new SourceError({
+    code: "INPUT_INVALID",
+    what: `${label} for added accounts`,
+    next: "Remove profile fields before adding the account. Configure OAuth settings in top-level options.oauth.",
+  })
+}
+
 /** Add a dynamic Linear account alias at runtime and reload its MCP server registration. */
 export function accountsAddHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description:
-      "Add a dynamic Linear account alias at runtime without restarting the plugin. Inputs: optional alias, profile, label and ownerId. Persists to storage, registers the alias MCP server and leaves existing accounts untouched. Linear only (not Jira/GitHub/Notion).",
-    input: ACCOUNTS_ADD_SCHEMA,
+      "Add a dynamic Linear account alias at runtime without restarting the plugin. Inputs: optional alias, empty profile, label and ownerId. Persists to storage, registers the alias MCP server and leaves existing accounts untouched. Linear only (not Jira/GitHub/Notion).",
+    input: ACCOUNTS_ADD_INPUT,
     output: ACCOUNTS_ADD_OUTPUT,
     async run(input) {
       if (runtime.addAccount === undefined) {
@@ -64,23 +106,7 @@ export function accountsAddHandler(runtime: HandlerRuntime): MethodHandler {
         })
       }
       const rawInput = (input ?? {}) as DynamicAccountAddInput
-      if (
-        typeof rawInput.profile === "object" &&
-        rawInput.profile !== null &&
-        !Array.isArray(rawInput.profile) &&
-        Object.hasOwn(rawInput.profile, "oauth")
-      ) {
-        try {
-          parseOAuthOptions({ oauth: rawInput.profile["oauth"] }, undefined, {})
-        } catch (error) {
-          const message = error instanceof Error ? error.message.replace(/^OPTIONS_INVALID:\s*/u, "").replace(/\.\s*Next step:.*$/u, "") : String(error)
-          throw new SourceError({
-            code: "INPUT_INVALID",
-            what: message,
-            next: "Fix or remove profile.oauth before adding the account.",
-          })
-        }
-      }
+      assertClosedProfile(rawInput.profile)
       const result = await runtime.addAccount(rawInput)
       if (!result.ok) {
         throw new SourceError({

@@ -1,10 +1,10 @@
 /**
  * OAuth configuration for Linear's MCP servers:
- * - Forwards the validated `options.oauth` value via `openCodeOAuthConfig(checked.value)` so both `client_id` and
- *   `redirect_uri` reach OpenCode when configured, and only `redirect_uri` when `clientId` is omitted.
- * - Preserves backwards compatibility for legacy `callbackPort`, per-alias `accounts.<alias>.oauth` and
- *   `LINEAR_OAUTH_REDIRECT_URI` / `LINEAR_OAUTH_CALLBACK_PORT` environment variables without failing the contract check.
- * - Always rejects and omits `client_secret`.
+ * - Forwards the validated top-level `options.oauth` value via `openCodeOAuthConfig(checked.value)` so both `client_id`
+ *   and `redirect_uri` reach OpenCode when configured, and only `redirect_uri` when `clientId` is omitted.
+ * - Preserves backwards compatibility for legacy `callbackPort` and `LINEAR_OAUTH_REDIRECT_URI` /
+ *   `LINEAR_OAUTH_CALLBACK_PORT` environment variables without failing the contract check.
+ * - Refuses per-alias `accounts.<alias>.oauth`, `client_secret` and invalid URLs.
  */
 import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
@@ -178,28 +178,52 @@ test("backwards compatibility: legacy redirectUri + callbackPort and LINEAR_OAUT
     })
   }
 
-  // Legacy env vars fill when options.oauth is absent; per-alias oauth wins over top-level and env vars.
+  // Top-level redirectUri, clientId and callbackPort all forward together.
+  {
+    const { fake, servers } = context()
+    const registration = await registerMcpAccounts(fake, manifest, {
+      oauth: { redirectUri: REDIRECT_URI, clientId: CLIENT_ID, callbackPort: 8765 },
+      accounts: { org: {}, plain: {} },
+    })
+    assert.deepEqual(registration.problems, [])
+    const expected = {
+      type: "remote",
+      url: MCP_URL,
+      oauth: { scope: OAUTH_SCOPE, client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, callback_port: 8765 },
+    }
+    assert.deepEqual(servers.get("linear-org"), expected)
+    assert.deepEqual(servers.get("linear-plain"), expected)
+  }
+
+  // Legacy env vars fill when top-level options.oauth is absent; per-alias profile oauth is refused.
   process.env[OAUTH_REDIRECT_ENV] = "https://env.example.test/callback"
   process.env[OAUTH_PORT_ENV] = "7777"
   {
     const { fake, servers } = context()
     const registration = await registerMcpAccounts(fake, manifest, {
       accounts: {
-        org: { oauth: { redirectUri: "https://org.example.test/cb", callbackPort: 9001 } },
+        org: {},
         plain: {},
       },
     })
     assert.deepEqual(registration.problems, [])
-    assert.deepEqual(servers.get("linear-org"), {
-      type: "remote",
-      url: MCP_URL,
-      oauth: { scope: OAUTH_SCOPE, redirect_uri: "https://org.example.test/cb", callback_port: 9001 },
-    })
-    assert.deepEqual(servers.get("linear-plain"), {
+    const expected = {
       type: "remote",
       url: MCP_URL,
       oauth: { scope: OAUTH_SCOPE, redirect_uri: "https://env.example.test/callback", callback_port: 7777 },
+    }
+    assert.deepEqual(servers.get("linear-org"), expected)
+    assert.deepEqual(servers.get("linear-plain"), expected)
+  }
+  {
+    const { fake, servers } = context()
+    const registration = await registerMcpAccounts(fake, manifest, {
+      accounts: {
+        org: { oauth: { redirectUri: "https://org.example.test/cb", callbackPort: 9001 } },
+      },
     })
+    assert.equal(servers.size, 0)
+    assert.ok(registration.problems.some((problem) => problem.includes("options.accounts.org.oauth")))
   }
 })
 
