@@ -1,4 +1,8 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { act } from "@we-the-rebel-alliance/plugin-contract/act"
 import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
@@ -8,7 +12,9 @@ import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { announceStatus } from "../src/handlers/status.ts"
 import { revokeMcpAccount } from "../src/accounts.ts"
 import { manifest, packageName, version } from "../src/manifest.ts"
-import { NOW, callFor, recordingBus, run, runtimeFor } from "./support/handlers.ts"
+import { createOwnerStore, ownerStateDir } from "../src/owners.ts"
+import { createProvider } from "../src/provider/client.ts"
+import { NOW, callFor, fakeRead, recordingBus, run, runtimeFor } from "./support/handlers.ts"
 import { registeredRuntime } from "./support/registered-door.ts"
 
 const runtime = runtimeFor()
@@ -23,7 +29,7 @@ function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
 test("status names the plugin, its host, both accounts and the access rules' agents", async () => {
   const answer = (await run(runtime, "status", {})) as Record<string, unknown>
   assert.equal(answer["name"], "linear")
-  assert.equal(answer["version"], "0.0.0-beta.7")
+  assert.equal(answer["version"], "0.0.0-beta.8")
   assert.equal(answer["state"], "ready")
   assert.equal(answer["nextStep"], null)
   assert.deepEqual(answer["host"], {
@@ -323,4 +329,234 @@ test("revoke action refuses a commit without a verified grant when the host decl
   } finally {
     await door.dispose()
   }
+})
+
+test("persisted owners survive restart across fresh instances with zero MCP calls in status", async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "linear-owners-"))
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+
+  const instanceA = runtimeFor(undefined, { stateDir })
+  const probed = (await run(instanceA, "probe", {}, "work")) as { owner: { id: string; label: string } }
+  const listed = (await run(instanceA, "events_list", { source: "linear", since: "2026-11-01T00:00:00.000Z" }, "personal")) as {
+    owner: { id: string; label: string }
+  }
+
+  // Fresh instance whose provider fails if status ever tries to call Linear.
+  const noCalls = createProvider({
+    plugin: manifest.plugin.name,
+    package: packageName,
+    read: async () => {
+      throw new Error("status must not call the provider")
+    },
+  })
+  const instanceB = runtimeFor(undefined, { stateDir, provider: noCalls })
+  const answer = (await run(instanceB, "status", {})) as { accounts: Record<string, unknown>[] }
+  const work = answer.accounts.find((account) => account["alias"] === "work")
+  const personal = answer.accounts.find((account) => account["alias"] === "personal")
+
+  assert.deepEqual(work?.["owner"], { id: probed.owner.id, label: probed.owner.label })
+  assert.deepEqual(personal?.["owner"], { id: listed.owner.id, label: listed.owner.label })
+
+  // Files are strictly { id, label } with mode 0600 inside <stateDir>/owners/.
+  const ownersDir = join(stateDir, "owners")
+  const files = readdirSync(ownersDir)
+  assert.equal(files.length, 2)
+  for (const file of files) {
+    const full = join(ownersDir, file)
+    assert.equal(statSync(full).mode & 0o777, 0o600)
+    const parsed = JSON.parse(readFileSync(full, "utf8")) as Record<string, unknown>
+    assert.deepEqual(Object.keys(parsed).sort(), ["id", "label"])
+  }
+})
+
+test("accounts_list identity reads persist the exact display slug label used by probe", async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "linear-owners-list-"))
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+
+  const owners = createOwnerStore({ stateDir })
+  const provider = createProvider({
+    plugin: manifest.plugin.name,
+    package: packageName,
+    read: fakeRead,
+    onOwner: (alias, owner) => owners.set(alias, owner),
+  })
+  const instanceA = runtimeFor(undefined, { owners, provider })
+  await run(instanceA, "accounts_list", {})
+
+  const instanceB = runtimeFor(undefined, { stateDir })
+  const answer = (await run(instanceB, "status", {})) as { accounts: Record<string, unknown>[] }
+  const work = answer.accounts.find((account) => account["alias"] === "work")
+  assert.deepEqual(work?.["owner"], { id: "linear:U-ACME-ADA", label: "Ada Lane (acme)" })
+})
+
+test("status omits owner when not ready, preserves it on transient pending or absent server, and clears it on needs_auth, revoke and accounts_remove", async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "linear-owners-clear-"))
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+
+  const seed = runtimeFor(undefined, { stateDir })
+  await run(seed, "probe", {}, "work")
+  await run(seed, "probe", {}, "personal")
+
+  // Transient pending hides owner during the transition but keeps the persisted record.
+  const pending = runtimeFor(undefined, {
+    stateDir,
+    servers: async () => [
+      { name: "linear-work", status: { status: "pending" } },
+      { name: "linear-personal", status: { status: "connected" } },
+    ],
+  })
+  const pendingAnswer = (await run(pending, "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.equal(pendingAnswer.accounts.find((account) => account["alias"] === "work")?.["owner"], undefined)
+  assert.deepEqual(pendingAnswer.accounts.find((account) => account["alias"] === "personal")?.["owner"], {
+    id: "linear:U-HOME-ADA",
+    label: "Ada Lane (studio)",
+  })
+  const recovered = (await run(runtimeFor(undefined, { stateDir }), "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.deepEqual(recovered.accounts.find((account) => account["alias"] === "work")?.["owner"], {
+    id: "linear:U-ACME-ADA",
+    label: "Ada Lane (acme)",
+  })
+
+  // needs_auth omits and clears only the affected alias.
+  const needsAuth = runtimeFor(undefined, {
+    stateDir,
+    servers: async () => [
+      { name: "linear-work", status: { status: "needs_auth" } },
+      { name: "linear-personal", status: { status: "connected" } },
+    ],
+  })
+  const needsAuthAnswer = (await run(needsAuth, "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.equal(needsAuthAnswer.accounts.find((account) => account["alias"] === "work")?.["owner"], undefined)
+  assert.deepEqual(needsAuthAnswer.accounts.find((account) => account["alias"] === "personal")?.["owner"], {
+    id: "linear:U-HOME-ADA",
+    label: "Ada Lane (studio)",
+  })
+  const afterNeedsAuth = (await run(runtimeFor(undefined, { stateDir }), "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.equal(afterNeedsAuth.accounts.find((account) => account["alias"] === "work")?.["owner"], undefined)
+  assert.deepEqual(afterNeedsAuth.accounts.find((account) => account["alias"] === "personal")?.["owner"], {
+    id: "linear:U-HOME-ADA",
+    label: "Ada Lane (studio)",
+  })
+
+  // Transiently absent server omits owner during the transition but keeps the persisted record.
+  await run(seed, "probe", {}, "work")
+  const absent = runtimeFor(undefined, {
+    stateDir,
+    servers: async () => [{ name: "linear-personal", status: { status: "connected" } }],
+  })
+  const absentAnswer = (await run(absent, "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.equal(absentAnswer.accounts.find((account) => account["alias"] === "work")?.["owner"], undefined)
+  assert.deepEqual(absentAnswer.accounts.find((account) => account["alias"] === "personal")?.["owner"], {
+    id: "linear:U-HOME-ADA",
+    label: "Ada Lane (studio)",
+  })
+  const afterAbsent = (await run(runtimeFor(undefined, { stateDir }), "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.deepEqual(afterAbsent.accounts.find((account) => account["alias"] === "work")?.["owner"], {
+    id: "linear:U-ACME-ADA",
+    label: "Ada Lane (acme)",
+  })
+
+  // revoke clears only the revoked alias.
+  await run(seed, "probe", {}, "work")
+  const withRevoke = runtimeFor(undefined, { stateDir, revokeAccount: async () => true })
+  const preview = await run(withRevoke, "plan_revoke", {}, "work")
+  await run(withRevoke, "revoke", { planId: "plan_revoke_1" }, "work", callFor("work", { plan: preview }))
+  const afterRevoke = (await run(runtimeFor(undefined, { stateDir }), "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.equal(afterRevoke.accounts.find((account) => account["alias"] === "work")?.["owner"], undefined)
+  assert.deepEqual(afterRevoke.accounts.find((account) => account["alias"] === "personal")?.["owner"], {
+    id: "linear:U-HOME-ADA",
+    label: "Ada Lane (studio)",
+  })
+
+  // accounts_remove clears only the removed alias.
+  await run(seed, "probe", {}, "work")
+  const withRemove = runtimeFor(undefined, {
+    stateDir,
+    removeAccount: async (input) => ({
+      ok: true,
+      value: { alias: input.alias, name: `linear-${input.alias}`, removed: true, problems: [] },
+    }),
+  })
+  await run(withRemove, "accounts_remove", { alias: "work" })
+  const afterRemove = (await run(runtimeFor(undefined, { stateDir }), "status", {})) as { accounts: Record<string, unknown>[] }
+  assert.equal(afterRemove.accounts.find((account) => account["alias"] === "work")?.["owner"], undefined)
+  assert.deepEqual(afterRemove.accounts.find((account) => account["alias"] === "personal")?.["owner"], {
+    id: "linear:U-HOME-ADA",
+    label: "Ada Lane (studio)",
+  })
+})
+
+test("owner store honours XDG_STATE_HOME, isolates aliases safely and rejects corrupt or secret entries", (t) => {
+  const xdg = mkdtempSync(join(tmpdir(), "linear-xdg-state-"))
+  const previous = process.env["XDG_STATE_HOME"]
+  process.env["XDG_STATE_HOME"] = xdg
+  t.after(() => {
+    if (previous === undefined) delete process.env["XDG_STATE_HOME"]
+    else process.env["XDG_STATE_HOME"] = previous
+    rmSync(xdg, { recursive: true, force: true })
+  })
+
+  const storeA = createOwnerStore()
+  storeA.set("alpha", { id: "linear:U-ALPHA", label: "Alpha (one)" })
+  storeA.set("../escape", { id: "linear:U-ESC", label: "Escaped" })
+  const fakeToken = ["lin", "api", "abcdefghijklmnopqrstuvwxyz"].join("_")
+  storeA.set("secret", { id: "linear:U-SEC", label: `Bad ${fakeToken}` })
+
+  const storeB = createOwnerStore()
+  assert.deepEqual(storeB.get("alpha"), { id: "linear:U-ALPHA", label: "Alpha (one)" })
+  assert.deepEqual(storeB.get("../escape"), { id: "linear:U-ESC", label: "Escaped" })
+  assert.equal(storeB.get("secret"), undefined)
+  assert.equal(storeB.get("beta"), undefined)
+
+  // Every persisted file lives strictly under $XDG_STATE_HOME/linear/owners/.
+  const ownersDir = join(xdg, "linear", "owners")
+  assert.equal(readdirSync(ownersDir).length, 2)
+  assert.equal(readdirSync(xdg).length, 1)
+
+  // Corrupt JSON is ignored safely.
+  const corruptHash = createHash("sha256").update("alpha", "utf8").digest("hex")
+  writeFileSync(join(ownersDir, `${corruptHash}.json`), "{not-json", { encoding: "utf8", mode: 0o600 })
+  assert.equal(storeB.get("alpha"), undefined)
+
+  // Symlinked owners directory is refused for reads, writes and deletes.
+  const target = mkdtempSync(join(tmpdir(), "linear-owners-target-"))
+  const linkedBase = mkdtempSync(join(tmpdir(), "linear-owners-linked-"))
+  t.after(() => {
+    rmSync(target, { recursive: true, force: true })
+    rmSync(linkedBase, { recursive: true, force: true })
+  })
+  symlinkSync(target, join(linkedBase, "owners"))
+  const linkedStore = createOwnerStore({ stateDir: linkedBase })
+  linkedStore.set("gamma", { id: "linear:U-GAMMA", label: "Gamma" })
+  assert.equal(linkedStore.get("gamma"), undefined)
+  assert.equal(readdirSync(target).length, 0)
+
+  // Relative XDG_STATE_HOME and relative stateDir are ignored.
+  process.env["XDG_STATE_HOME"] = "relative/path"
+  assert.notEqual(ownerStateDir(), join("relative/path", "linear"))
+  assert.notEqual(ownerStateDir("relative/state"), "relative/state")
+})
+
+test("events_list updates persisted owner via onOwner even when a stale cursor is rejected with CURSOR_INVALID", async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "linear-owners-cursor-"))
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+  const owners = createOwnerStore({ stateDir })
+  const seen: string[] = []
+  const provider = createProvider({
+    plugin: manifest.plugin.name,
+    package: packageName,
+    read: fakeRead,
+    onOwner: (alias, owner) => {
+      seen.push(`${alias}:${owner.id}`)
+      owners.set(alias, owner)
+    },
+  })
+  const rt = runtimeFor(undefined, { owners, provider })
+  const first = (await run(rt, "events_list", { source: "linear", since: "2026-11-01T00:00:00.000Z" }, "work")) as { cursor: string }
+  await assert.rejects(
+    () => run(rt, "events_list", { source: "linear", cursor: first.cursor }, "personal"),
+    (error: unknown) => error instanceof SourceError && error.code === "CURSOR_INVALID",
+  )
+  assert.deepEqual(owners.get("personal"), { id: "linear:U-HOME-ADA", label: "Ada Lane (studio)" })
+  assert.deepEqual(seen, ["work:linear:U-ACME-ADA", "personal:linear:U-HOME-ADA"])
 })

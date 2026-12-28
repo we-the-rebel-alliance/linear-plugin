@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/linear-plugin 0.0.0-beta.7. Built by scripts/bundle.mjs; do not edit.
+// @we-the-rebel-alliance/linear-plugin 0.0.0-beta.8. Built by scripts/bundle.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -7368,10 +7368,10 @@ var require_dist = __commonJS({
 });
 
 // src/index.ts
-import { randomUUID as randomUUID7 } from "node:crypto";
+import { randomUUID as randomUUID8 } from "node:crypto";
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DFYMWDTB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JDAFY3YL.js
 import { randomBytes } from "node:crypto";
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
@@ -7421,7 +7421,7 @@ function traceHeaders(trace) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BVCL2PI2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-47UEJICK.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7543,14 +7543,14 @@ function secretKinds(text4) {
   return [...new Set(secretFindings(text4).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IZKZASUD.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3DWTOUEQ.js
 var __defProp2 = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AJP5IFD3.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7F7XXSOO.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -16175,7 +16175,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7VTTQ5UE.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AKWQZZPT.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -16931,7 +16931,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YSHLZHMF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XEWLUI6B.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17543,7 +17543,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VN2GTSED.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MHLCUBN5.js
 import { createHash as createHash2 } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -18967,7 +18967,7 @@ function createEventLog(options) {
 }
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5OYT5IZB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4JLD3FVS.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function paramSchemaOf(spec) {
   if (!plain(spec)) return void 0;
@@ -18988,7 +18988,7 @@ function paramSchemaProblems(spec, what) {
   return [];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TLI6LSYJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-EPOOE753.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -19035,7 +19035,7 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4I2DIFY7.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JRBPTQ4V.js
 import { createHash as createHash3 } from "node:crypto";
 var MAX_CURSOR_LENGTH = 1024;
 var CURSOR_VERSION = 2;
@@ -19082,7 +19082,7 @@ function decodeBoundCursor(binding, cursor) {
   return { ok: true, state };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KW6MTGPI.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4BULQCSK.js
 import { createHash as createHash4 } from "node:crypto";
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
@@ -19184,6 +19184,19 @@ var priceSchema = strictObject({
   per: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post or call" }),
   usd: number2().finite().positive().max(MAX_USD, { error: `must be at most ${MAX_USD} USD, the largest exact safe USD micro price` }).refine(positiveExactMicros, { error: "must convert exactly to a whole positive USD micro amount" }).meta({ multipleOf: USD_MICRO_USD }).describe(`Positive USD price per unit. ${USD_NUMBER_CONTRACT}`)
 }).describe("One price unit: its name and exact positive USD price convertible to whole safe USD micros under the canonical IEEE-754 binary64 roundtrip decimal rule.");
+var UNSAFE_FIELD_NAMES = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+var dailyLimitFieldName = string2().min(1).max(64).regex(/^(?!(?:constructor|prototype)$)[A-Za-z][A-Za-z0-9_.-]{0,63}$/, { error: "must be a safe plugin setting field name" }).refine((name) => !UNSAFE_FIELD_NAMES.has(name), { error: "must not be an unsafe object key" });
+var dailyLimitSchema = union([
+  strictObject({
+    limit: number2().int().positive().max(Number.MAX_SAFE_INTEGER),
+    unit: string2().regex(PRICE_PER, { error: "must be a lowercase word such as post, call, credit, or gib" })
+  }).describe("A configurable default daily limit per account and UTC day."),
+  strictObject({
+    required: literal(true),
+    unit: string2().regex(PRICE_PER, { error: "must be a lowercase word such as read, call, or gib" }),
+    fields: array(dailyLimitFieldName).min(1).refine((fields) => new Set(fields).size === fields.length, "must not repeat a field name").meta({ uniqueItems: true }).optional().describe("Plugin option field names the person must set before background reads run.")
+  }).describe("No safe default: the person must configure the daily limit before background reads run.")
+]).describe("Daily limit per account and UTC day beside cost: either a configurable default or required user configuration.");
 var costSchema = discriminatedUnion("class", [
   strictObject({ class: literal("free") }).describe("A source with no provider charge. It states no price units."),
   strictObject({ class: literal("billed"), units: array(priceSchema).min(1) }).describe("A source with a known provider charge. It states exact nonempty price units."),
@@ -19310,7 +19323,7 @@ function ownerOf(owner) {
     ...owner.orgs === void 0 ? {} : { orgs: owner.orgs.map((org) => ({ id: org.id, label: org.label })) }
   };
 }
-var REFUSAL_REASONS = ["instruction", "secret", "owner"];
+var REFUSAL_REASONS = ["instruction", "secret", "owner", "unreadable"];
 var REMOVAL_REASONS = ["deleted", "withheld", "expired"];
 var GAP_REASONS = ["expired", "window-truncated"];
 var FORBIDDEN_SCHEME_PATTERN = [...FORBIDDEN_URL_SCHEMES, "https"].map((scheme) => scheme.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
@@ -19646,7 +19659,8 @@ var PAGE_SCHEMA = {
         properties: {
           external_id: { type: "string", minLength: 1, maxLength: EVENT_LIMITS.externalId },
           code: { type: "string", pattern: "^[A-Z][A-Z0-9_]*$" },
-          retryAfterSec: { type: "integer", minimum: 0 }
+          retryAfterSec: { type: "integer", minimum: 0 },
+          kept: { const: true }
         },
         required: ["external_id", "code"],
         additionalProperties: true
@@ -19983,7 +19997,7 @@ function eventsListResult(identity, events2, cursor, more, extras = {}) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ENQJDCAG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GETY47YE.js
 var text2 = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -20177,7 +20191,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KDSCXSZF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-E5KJQ32R.js
 var CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 var ACCOUNT_ALIAS = /^[a-z][a-z0-9_]{0,31}$/;
 var KID = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -20229,7 +20243,7 @@ function hashProblem(value, what) {
   return typeof value === "string" && HASH.test(value) ? void 0 : `${what} is not a sha256:<64 lowercase hex digits> hash`;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-IY5Z5NIB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-R4PCEOTV.js
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -20459,6 +20473,7 @@ var sourceBase = {
   signals: array(_enum(SOURCE_SIGNALS)).min(1).optional(),
   private: boolean2(),
   cost,
+  dailyLimit: dailyLimitSchema.optional(),
   maxBytes: number2().int().positive().max(MAX_BYTES_LIMIT, { error: `must be at most ${MAX_BYTES_LIMIT} (1 MB)` }).optional(),
   details: array(detail).min(1).optional(),
   facts: array(_enum(FACT_TYPES)).min(1).optional(),
@@ -21181,7 +21196,7 @@ function consentHash(capabilities) {
   return manifestHash(consentProjection(capabilities));
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OSPN7BJT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4TEF5YJA.js
 import { readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
 import { resolve as resolve2 } from "node:path";
@@ -21997,7 +22012,7 @@ function resolveCredential(profile, env = process.env) {
   return { ok: false, problems: [`options.accounts.${profile.alias}.credential.kind: must be "env" or "pasted"`] };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KS4AETGX.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NHY7AQWJ.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir as homedir2 } from "node:os";
 import { join } from "node:path";
@@ -23313,6 +23328,7 @@ function openCodeOAuthConfig(oauth) {
   }
   return checked2.value.clientId === void 0 ? { redirect_uri: checked2.value.redirectUri } : { client_id: checked2.value.clientId, redirect_uri: checked2.value.redirectUri };
 }
+var UTF8_ENCODER = new TextEncoder();
 function hasConnectedAccount(accounts) {
   return accounts.some((account) => account.state === "ready");
 }
@@ -23378,7 +23394,26 @@ async function createQuietSurface(options) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-747MDYGM.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2R2XMDNJ.js
+var ACCOUNT_PATTERN = /^[^\s*?:\u0000-\u001f\u007f]{1,320}$/;
+function accountProblem2(account) {
+  if (typeof account !== "string" || !ACCOUNT_PATTERN.test(account)) {
+    return "the account must be 1 to 320 characters with no wildcard (* or ?), no colon and no whitespace";
+  }
+  return void 0;
+}
+var allow = (action2, resource) => ({ action: action2, resource, effect: "allow" });
+function namespaceOf(source2) {
+  return source2.id.split(".")[0] ?? source2.id;
+}
+function operationRule(source2, operation, account, aliases = [], kind = operation.includes(".") ? "operation" : "tool") {
+  if (!aliases.includes(account)) return { ok: false, problems: [`the account alias "${account}" is not one this plugin declares`] };
+  const namespace = namespaceOf(source2);
+  if (kind === "operation") return { ok: true, value: allow(`${namespace}.read`, `${account}:${operation}`) };
+  const server = serverOf(namespace, account, aliases);
+  if (!server.ok) return { ok: false, problems: server.problems };
+  return { ok: true, value: allow(toolAction(server.value, operation), "*") };
+}
 function evaluate(rules, action2, resource = "*") {
   return rules.findLast((rule) => wildcard(rule.action, action2) && wildcard(rule.resource, resource))?.effect ?? "ask";
 }
@@ -23389,12 +23424,60 @@ var wildcard = (pattern, value) => new RegExp(`^${pattern.replace(/[.+^${}()|[\]
 function sameRule(held, rule) {
   return held.action === rule.action && held.resource === rule.resource && held.effect === rule.effect;
 }
+var EXPLICIT_ACTIONS = ["artifact_publish"];
+function hasWildcard(pattern) {
+  return pattern.includes("*") || pattern.includes("?");
+}
+function wildcardIgnoreCase(pattern, value) {
+  const collapsed = pattern.replace(/\*+/g, "*");
+  const body = collapsed.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+  return new RegExp(`^${body}$`, "isu").test(value);
+}
+function matchesAnyPlatform(pattern, value) {
+  if (wildcardIgnoreCase(pattern, value)) return true;
+  if (pattern.endsWith(" *") && wildcardIgnoreCase(pattern.slice(0, -2), value)) return true;
+  return false;
+}
+function patternsOverlap(left, right) {
+  if (left === "*" || right === "*") return true;
+  const lw = hasWildcard(left);
+  const rw = hasWildcard(right);
+  if (!lw && !rw) return left.toLowerCase() === right.toLowerCase() || wildcardIgnoreCase(left, right);
+  if (lw && !rw) return matchesAnyPlatform(left, right);
+  if (!lw && rw) return matchesAnyPlatform(right, left);
+  return true;
+}
+function isExplicitAction(action2) {
+  return EXPLICIT_ACTIONS.some((name) => action2.toLowerCase() === name || matchesAnyPlatform(action2, name));
+}
+function isRedundantAllow(prior, rule) {
+  if (rule.effect !== "allow") return false;
+  if (isExplicitAction(rule.action)) return false;
+  if (evaluate(prior, rule.action, rule.resource) !== "allow") return false;
+  for (const earlier of prior) {
+    if (earlier.effect === "allow") continue;
+    if (patternsOverlap(earlier.action, rule.action) && patternsOverlap(earlier.resource, rule.resource)) {
+      return false;
+    }
+  }
+  return true;
+}
 function withRules(permissions, additions) {
   const missing = additions.filter((addition) => !permissions.some((held) => sameRule(held, addition)));
   if (missing.length === 0) return [...permissions];
   const base = permissions.findIndex((rule) => rule.action === "*" && rule.resource === "*" && rule.effect === "allow");
+  if (base === -1) return [...missing, ...permissions];
   const at = base + 1;
-  return [...permissions.slice(0, at), ...missing, ...permissions.slice(at)];
+  const prefix = permissions.slice(0, at);
+  const suffix = permissions.slice(at);
+  const kept = [];
+  const keptSoFar = [...prefix];
+  for (const rule of missing) {
+    if (isRedundantAllow(keptSoFar, rule)) continue;
+    kept.push(rule);
+    keptSoFar.push(rule);
+  }
+  return [...prefix, ...kept, ...suffix];
 }
 var rank = (effect) => effect === "allow" ? 2 : effect === "ask" ? 1 : 0;
 var concrete = (action2) => action2.replaceAll("*", "x").replaceAll("?", "x");
@@ -23454,14 +23537,14 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HAX3YB7T.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YKYBAH5F.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-EYCYVCME.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TFKYFD57.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KEC3T2QB.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5YUVJVRV.js
 var plain5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain5(value)) return void 0;
@@ -23482,7 +23565,7 @@ function failure2(code, what, next, retryAfterSec) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SLDBQ4WQ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-723JZLQG.js
 var plain6 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function reject(code, what, next) {
   return { ok: false, code, what, next };
@@ -23644,7 +23727,7 @@ function parseHostCostCeiling(value) {
   return { ok: true, micros: value };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AS3TAH7Y.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FEEFWFVZ.js
 import { createHash as createHash5 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -23785,9 +23868,9 @@ function canonicalScope2(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PITCKJUR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ARUU5UGD.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
-import { TextDecoder } from "node:util";
+import { TextDecoder as TextDecoder2 } from "node:util";
 import { verify as verifySignature } from "node:crypto";
 var MAX_JSON_DEPTH = 64;
 var StrictJsonError = class extends Error {
@@ -23927,7 +24010,7 @@ var BASE64URL2 = /^[A-Za-z0-9_-]+$/;
 var PRIVATE_PEM = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/;
 var HEADER_KEYS = ["alg", "kid", "typ"];
 var CLAIM_KEYS = ["account", "act", "aud", "capability", "consumer", "digest", "exp", "iat", "jti", "manifest", "scope"];
-var decoder = new TextDecoder("utf-8", { fatal: true });
+var decoder = new TextDecoder2("utf-8", { fatal: true });
 function decodeSegment(segment) {
   if (segment.length === 0 || !BASE64URL2.test(segment)) return void 0;
   const bytes = Buffer.from(segment, "base64url");
@@ -24216,7 +24299,7 @@ async function verify(request, requireStore) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XKTWQVCJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WUX6HZKS.js
 import { createHash as createHash6, randomBytes as randomBytes3, randomUUID as randomUUID3 } from "node:crypto";
 import { chmodSync, existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs";
 import { dirname as dirname2 } from "node:path";
@@ -26162,7 +26245,7 @@ async function authorizeHostExecution(provider, request) {
   return validateHostExecutionGrant(grant);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XO2Y56Z2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FG2DLH46.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
@@ -26265,6 +26348,7 @@ function resourcesFor(entry, account) {
 function callEffect(name, entry, account, rules) {
   const action2 = methodAction(name, entry.name);
   let effect = evaluate(rules, action2, "*");
+  if (effect === "deny") return "deny";
   for (const resource of resourcesFor(entry, account)) {
     const found = evaluate(rules, action2, resource);
     if (found === "deny") return "deny";
@@ -26963,9 +27047,26 @@ function shapes(name, method, item2, handler) {
     refuse2("OPTIONS_INVALID", `${name}.${method}: ${error2 instanceof Error ? error2.message : String(error2)}`, "Fix the handler's schema.");
   }
 }
+var stripMcp = (operation) => operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation;
 var scopeStorage = new AsyncLocalStorage();
 async function runWithMethodAllowance(scope2, run) {
-  const live = { ...scope2, active: true };
+  const declaredOperations = /* @__PURE__ */ new Set();
+  for (const operation of scope2.methodOperations ?? []) {
+    declaredOperations.add(normalizeToolName(stripMcp(operation)));
+  }
+  let fencedOperations;
+  if (scope2.fencedSourceOperations !== void 0) {
+    fencedOperations = /* @__PURE__ */ new Set();
+    for (const operation of scope2.fencedSourceOperations) {
+      fencedOperations.add(normalizeToolName(stripMcp(operation)));
+    }
+  }
+  const live = {
+    ...scope2,
+    active: true,
+    declaredOperations,
+    ...fencedOperations === void 0 ? {} : { fencedOperations }
+  };
   try {
     return await scopeStorage.run(live, run);
   } finally {
@@ -26978,11 +27079,32 @@ function currentMethodAllowance() {
 function methodAllowanceCovers(scope2, call) {
   if (scope2 === void 0 || !scope2.active) return false;
   if (call.plugin !== scope2.plugin) return false;
-  if (call.vendorSpending === true) return false;
-  if (typeof call.sessionID === "string" && call.sessionID !== scope2.sessionID) return false;
-  if (typeof call.agent === "string" && call.agent !== scope2.agent) return false;
+  if (call.vendorActionSpending === true) return false;
+  if (typeof call.sessionID !== "string" || call.sessionID !== scope2.sessionID) return false;
+  if (typeof call.agent !== "string" || call.agent !== scope2.agent) return false;
+  if (call.vendorSpending === true) {
+    if (call.vendorClass !== "read" || call.vendorClassifierForced === true) return false;
+    if (scope2.asked) {
+      if (scope2.hasAccounts === true) {
+        if (scope2.account === void 0 || call.account !== scope2.account) return false;
+      } else if (scope2.account !== void 0 && call.account !== scope2.account) {
+        return false;
+      }
+      return true;
+    }
+    if (scope2.fencedOperations === void 0) return false;
+    if (scope2.account === void 0 || call.account !== scope2.account) return false;
+    if (typeof call.vendorToolName !== "string" || scope2.declaredOperations.size === 0 || scope2.fencedOperations.size === 0) return false;
+    const normalizedVendor = normalizeToolName(stripMcp(call.vendorToolName));
+    return scope2.declaredOperations.has(normalizedVendor) && scope2.fencedOperations.has(normalizedVendor);
+  }
   if (scope2.asked) return call.vendorClass === "read" || call.vendorClass === scope2.methodClass;
-  return call.vendorClass === "read" && !call.vendorForced;
+  if (call.vendorClass !== "read") return false;
+  if (!call.vendorForced) return true;
+  if (call.vendorExplicitAskOnly !== true) return false;
+  if (scope2.account === void 0 || call.account !== scope2.account) return false;
+  if (typeof call.vendorToolName !== "string" || scope2.declaredOperations.size === 0) return false;
+  return scope2.declaredOperations.has(normalizeToolName(stripMcp(call.vendorToolName)));
 }
 var plain23 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var validRetryAfterSec2 = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value === 0 ? 0 : value : void 0;
@@ -27854,9 +27976,13 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
         method: entry.name,
         methodClass: entry.item.class,
         asked: options?.asked === true,
+        ...options?.fencedSourceOperations === void 0 ? {} : { fencedSourceOperations: options.fencedSourceOperations },
+        hasAccounts: environment.manifest.accounts !== void 0,
         sessionID: call.sessionID,
         agent: call.agent,
-        messageID: call.messageID
+        messageID: call.messageID,
+        account: entry.item.accounts === "none" && environment.manifest.accounts !== void 0 ? void 0 : prepared.account,
+        methodOperations: entry.item.operations
       },
       () => entry.handler.run(prepared.input, handlerCall)
     );
@@ -28491,8 +28617,9 @@ function grantAct(environment, entry) {
 }
 function requiresExplicitConfirmation(environment, entry) {
   if (entry.item.effect === "ask" || entry.item.effect === "deny") return true;
-  const source2 = environment.manifest.sources.find((candidate) => candidate.method === entry.name);
-  return source2 !== void 0 && (source2.cost.class === "metered" || source2.cost.class === "billed");
+  return environment.manifest.sources.some(
+    (candidate) => candidate.method === entry.name && (candidate.cost.class === "metered" || candidate.cost.class === "billed")
+  );
 }
 function grantActions(environment) {
   const actions = {};
@@ -28518,7 +28645,102 @@ async function rulesOf(context, sessionID) {
   } catch {
     throw new RegisterError(refusal("PERMISSION_DENIED", `session '${sessionID}' names the agent '${info.agent}', which does not exist in this location`, "Use a session whose agent exists."));
   }
-  return { agent: info.agent, rules: [...agent.data.permissions, ...info.permissions ?? []] };
+  const sessionRules2 = [...info.permissions ?? []];
+  return { agent: info.agent, rules: [...agent.data.permissions, ...sessionRules2], sessionRules: sessionRules2 };
+}
+function isPlainObject4(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+var RULE_WILDCARD = /[*?]/;
+var NUMERIC_STRING = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+function matchSourceForCall(manifest2, methodName2, input) {
+  const candidates = manifest2.sources.filter((candidate) => candidate.method === methodName2 && (candidate.kind === "events" || candidate.kind === "snapshot"));
+  const matched = candidates.filter((candidate) => {
+    if (candidate.input === void 0) return true;
+    for (const [key, expected] of Object.entries(candidate.input)) {
+      if (!Object.hasOwn(input, key) || input[key] === void 0) return false;
+      try {
+        if (canonicalJson(input[key]) !== canonicalJson(expected)) return false;
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  });
+  return matched.length === 1 ? matched[0] : void 0;
+}
+function isFencedSourceSession(environment, source2, account, sessionRules2) {
+  if (sessionRules2.length < 2) return false;
+  if (accountProblem2(account) !== void 0) return false;
+  const first = sessionRules2[0];
+  if (first.action !== "*" || first.resource !== "*" || first.effect !== "deny") return false;
+  const liveAccounts = environment.getAccounts?.() ?? environment.accounts;
+  const aliasSet = new Set(liveAccounts.map((profile) => profile.alias));
+  if (environment.manifest.accounts === void 0 && aliasSet.size === 0) aliasSet.add(DEFAULT_ALIAS);
+  if (!aliasSet.has(account)) return false;
+  const aliases = [...aliasSet];
+  const expectedAction = methodAction(environment.name, source2.method);
+  const allowedOpKeys = /* @__PURE__ */ new Set();
+  for (const operation of source2.operations ?? []) {
+    const rule = operationRule(source2, operation, account, aliases);
+    if (!rule.ok) return false;
+    allowedOpKeys.add(`${rule.value.action}\0${rule.value.resource}`);
+  }
+  let sawMethodWildcard = false;
+  let sawMethodAccount = false;
+  let sawOpBound = false;
+  for (const rule of sessionRules2.slice(1)) {
+    if (rule.effect !== "allow") return false;
+    if (RULE_WILDCARD.test(rule.action)) return false;
+    if (rule.action === expectedAction) {
+      if (rule.resource === "*") {
+        sawMethodWildcard = true;
+        continue;
+      }
+      if (rule.resource === `${account}:*` || rule.resource === account) {
+        sawMethodAccount = true;
+        continue;
+      }
+      return false;
+    }
+    if (rule.resource !== "*" && RULE_WILDCARD.test(rule.resource)) return false;
+    if (allowedOpKeys.has(`${rule.action}\0${rule.resource}`)) {
+      sawOpBound = true;
+      continue;
+    }
+    return false;
+  }
+  if (sawMethodWildcard && sawMethodAccount) return false;
+  return sawMethodWildcard && sawOpBound || sawMethodAccount;
+}
+function isConfiguredLimitValue(value) {
+  if (typeof value === "number") return Number.isFinite(value) && value > 0;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return false;
+    if (NUMERIC_STRING.test(trimmed)) {
+      const parsed = Number(trimmed);
+      return Number.isFinite(parsed) && parsed > 0;
+    }
+    return true;
+  }
+  return false;
+}
+function missingUserDailyLimitFields(options, account, limit) {
+  const fields = limit.fields;
+  if (fields === void 0 || fields.length === 0) return [];
+  const accountsOpt = isPlainObject4(options?.["accounts"]) ? options["accounts"] : void 0;
+  const acctOpt = accountsOpt !== void 0 && Object.hasOwn(accountsOpt, account) && isPlainObject4(accountsOpt[account]) ? accountsOpt[account] : void 0;
+  const missing = [];
+  for (const field of fields) {
+    if (acctOpt !== void 0 && Object.hasOwn(acctOpt, field)) {
+      if (!isConfiguredLimitValue(acctOpt[field])) missing.push(field);
+      continue;
+    }
+    const hasTop = options !== void 0 && Object.hasOwn(options, field) && isConfiguredLimitValue(options[field]);
+    if (!hasTop) missing.push(field);
+  }
+  return missing;
 }
 async function verify2(environment, wiring, request, entry, account, consumer) {
   const token = request["grant"];
@@ -28696,6 +28918,51 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
       fresh2 = effectAsk;
     }
     if (prepared === void 0) throw new RegisterError(refusal("UNAVAILABLE", "the RPC call prepared no input", "Try again; if it keeps failing, check the plugin's status."));
+    let fencedSourceOperations;
+    if (!mutating && !actionCommit && entry.item.commits === void 0 && entry.item.plans !== true && raw["grant"] === void 0) {
+      const matchedSource = matchSourceForCall(environment.manifest, entry.name, prepared.input);
+      if (matchedSource !== void 0 && isFencedSourceSession(environment, matchedSource, prepared.account, resolved.sessionRules)) {
+        if (matchedSource.cost.class === "free") {
+          fresh2 = false;
+          readAllowedBy = "rule";
+        } else if (matchedSource.dailyLimit === void 0) {
+          throw new RegisterError(
+            refusal(
+              "PERMISSION_DENIED",
+              `Background read refused because ${matchedSource.id} costs money and declares no daily limit.`,
+              "Declare a dailyLimit beside cost on this source before enabling background reads."
+            )
+          );
+        } else if ("required" in matchedSource.dailyLimit && matchedSource.dailyLimit.required === true) {
+          if (matchedSource.dailyLimit.fields === void 0 || matchedSource.dailyLimit.fields.length === 0) {
+            throw new RegisterError(
+              refusal(
+                "PERMISSION_DENIED",
+                `Background read refused because ${matchedSource.id} requires a user-configured daily limit before background reads run.`,
+                "Declare dailyLimit.fields and have the person configure those settings before enabling background reads."
+              )
+            );
+          }
+          const missing = missingUserDailyLimitFields(environment.options, prepared.account, matchedSource.dailyLimit);
+          if (missing.length > 0) {
+            throw new RegisterError(
+              refusal(
+                "PERMISSION_DENIED",
+                `Background read refused because ${matchedSource.id} requires ${missing.join(", ")} to be set by the person first.`,
+                `Set ${missing.join(", ")} in plugin settings for this account before enabling background reads.`
+              )
+            );
+          }
+          fresh2 = false;
+          fencedSourceOperations = (matchedSource.operations ?? []).map(String);
+          readAllowedBy = "rule";
+        } else {
+          fresh2 = false;
+          fencedSourceOperations = (matchedSource.operations ?? []).map(String);
+          readAllowedBy = "rule";
+        }
+      }
+    }
     if (!gated) {
       const source2 = { type: "tool", messageID, id: callID };
       const freshKey = freshAskScopeKey(sessionID, methodAction(environment.name, entry.name), resourcesFor(entry, prepared.account));
@@ -28747,7 +29014,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
       hostPrincipal,
       authorization,
       grantClaims,
-      { asked: fresh2 }
+      { asked: fresh2, ...fencedSourceOperations === void 0 ? {} : { fencedSourceOperations } }
     );
     const answer = value === void 0 ? null : JSON.parse(JSON.stringify(value));
     recorded = true;
@@ -28979,7 +29246,7 @@ var STRICT_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin"
 var RESOURCES = ["*"];
 var UNDECLARED_ITEM = { class: "write", accounts: "none" };
 var isRecord3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-var stripMcp = (operation) => operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation;
+var stripMcp2 = (operation) => operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation;
 var cleanSentence = (value) => value.trim().replace(/[.\s]+$/, "");
 function forcedScopeOf(sessionID, action2, resources = RESOURCES) {
   return `${sessionID ?? ""}\0${action2}\0${[...resources].sort().join("\0")}`;
@@ -29113,15 +29380,16 @@ function buildModel(manifest2, accounts, options) {
       else specific.set(action2, row);
     }
   }
-  const spendOps = /* @__PURE__ */ new Set();
+  const actionSpendOps = /* @__PURE__ */ new Set();
   for (const action2 of manifest2.actions) {
     if (!action2.effects.includes("spend")) continue;
     const held = manifest2.methods[action2.commit];
-    for (const operation of held?.operations ?? []) spendOps.add(normalizeToolName(stripMcp(String(operation))));
+    for (const operation of held?.operations ?? []) actionSpendOps.add(normalizeToolName(stripMcp2(String(operation))));
   }
+  const sourceSpendOps = /* @__PURE__ */ new Set();
   for (const source2 of manifest2.sources) {
     if (source2.cost.class !== "metered" && source2.cost.class !== "billed") continue;
-    for (const operation of source2.operations ?? []) spendOps.add(normalizeToolName(stripMcp(String(operation))));
+    for (const operation of source2.operations ?? []) sourceSpendOps.add(normalizeToolName(stripMcp2(String(operation))));
   }
   const actionPlans = /* @__PURE__ */ new Map();
   for (const action2 of manifest2.actions) {
@@ -29129,16 +29397,16 @@ function buildModel(manifest2, accounts, options) {
     for (const methodName2 of [action2.preview, action2.commit]) {
       const held = manifest2.methods[methodName2];
       for (const operation of held?.operations ?? []) {
-        const bare = normalizeToolName(stripMcp(String(operation)));
+        const bare = normalizeToolName(stripMcp2(String(operation)));
         const list2 = actionPlans.get(bare) ?? [];
         if (!list2.some((entry) => entry.preview === plan.preview && entry.commit === plan.commit)) list2.push(plan);
         actionPlans.set(bare, list2);
       }
     }
   }
-  const spendingFor = (item2, toolName) => {
+  const matchesOps = (ops, item2, toolName) => {
     const normalized2 = normalizeToolName(toolName);
-    return item2.class !== "read" && (spendOps.has(normalized2) || (item2.operations ?? []).some((operation) => spendOps.has(normalizeToolName(stripMcp(String(operation))))));
+    return ops.has(normalized2) || (item2.operations ?? []).some((operation) => ops.has(normalizeToolName(stripMcp2(String(operation)))));
   };
   const classifyRow = (row, toolName, action2) => {
     const normalized2 = normalizeToolName(toolName);
@@ -29147,6 +29415,8 @@ function buildModel(manifest2, accounts, options) {
     const plans = actionPlans.get(normalized2) ?? [];
     const autoActionBacked = row.item.class !== "read" && plans.length > 0;
     const actionBacked = routed !== void 0 || autoActionBacked;
+    const actionSpending = matchesOps(actionSpendOps, row.item, toolName);
+    const sourceSpending = matchesOps(sourceSpendOps, row.item, toolName);
     return {
       row,
       toolName,
@@ -29154,7 +29424,8 @@ function buildModel(manifest2, accounts, options) {
       explicitRoute: routed,
       actionBacked,
       plans,
-      spending: spendingFor(row.item, toolName)
+      spending: actionSpending || sourceSpending,
+      actionSpending
     };
   };
   const cache2 = /* @__PURE__ */ new Map();
@@ -29188,7 +29459,8 @@ function buildModel(manifest2, accounts, options) {
         explicitRoute: void 0,
         actionBacked: false,
         plans: [],
-        spending: false
+        spending: false,
+        actionSpending: false
       };
       cache2.set(action2, result);
       return result;
@@ -29212,11 +29484,11 @@ function buildModel(manifest2, accounts, options) {
       const classified = classifyMcpCall(matched.toolName, input);
       if (typeof classified === "string" && METHOD_CLASSES.includes(classified)) {
         cls = classified;
-        classOverridden = true;
+        classOverridden = cls !== item2.class;
       } else if (isRecord3(classified)) {
         if (typeof classified["class"] === "string" && METHOD_CLASSES.includes(classified["class"])) {
           cls = classified["class"];
-          classOverridden = true;
+          classOverridden = cls !== item2.class;
         }
         if (typeof classified["forced"] === "boolean") forcedOverride = classified["forced"];
       }
@@ -29228,6 +29500,7 @@ function buildModel(manifest2, accounts, options) {
     const spending = matched.spending;
     const localForced = cls === "send" || cls === "share" || cls === "delete" || cls === "admin" || spending;
     let forced = false;
+    let explicitAskOnly = false;
     if (matched.actionBacked || accessLevel2 === "ask-changes" && mutating) {
       forced = true;
     } else if (localMachine) {
@@ -29237,8 +29510,16 @@ function buildModel(manifest2, accounts, options) {
       const explicitAsk = item2.effect === "ask" && !classOverridden && cls !== "write";
       const baseForced = strict || spending || explicitAsk;
       forced = strict || spending || (forcedOverride !== void 0 ? forcedOverride : baseForced);
+      explicitAskOnly = forced && !strict && !spending && explicitAsk && forcedOverride !== true;
     }
-    return { denied: false, forced, effectiveClass: cls };
+    const classifierForced = forcedOverride === true;
+    return {
+      denied: false,
+      forced,
+      effectiveClass: cls,
+      ...explicitAskOnly ? { explicitAskOnly: true } : {},
+      ...classifierForced ? { classifierForced: true } : {}
+    };
   };
   const canWrap = (matched) => {
     if (matched.undeclared) return true;
@@ -29339,13 +29620,18 @@ async function installMcpGuard(context, manifest2, accounts, options) {
       event.effect = "allow";
       return;
     }
-    if (!matched.actionBacked && methodAllowanceCovers(currentMethodAllowance(), {
+    if (!matched.actionBacked && !matched.undeclared && methodAllowanceCovers(currentMethodAllowance(), {
       plugin: model.plugin,
       sessionID: event.sessionID,
       agent: event.agent,
+      account: row.alias,
+      vendorToolName: matched.toolName,
       vendorClass: decision.effectiveClass,
       vendorForced: decision.forced,
-      vendorSpending: matched.spending
+      vendorExplicitAskOnly: decision.explicitAskOnly,
+      vendorSpending: matched.spending,
+      vendorActionSpending: matched.actionSpending,
+      vendorClassifierForced: decision.classifierForced
     })) {
       event.effect = "allow";
       return;
@@ -29521,7 +29807,7 @@ function createLazyExecutionJournal(open2, meta3) {
   let closed = false;
   const ensure = () => {
     if (closed) {
-      throw new Error("UNAVAILABLE: execution journal is closed after plugin dispose.");
+      throw new Error("UNAVAILABLE: execution journal is closed after plugin dispose. Next step: reload the plugin before calling it again.");
     }
     if (inner === void 0) inner = open2();
     return inner;
@@ -29537,7 +29823,7 @@ function createLazyExecutionJournal(open2, meta3) {
       return inner?.now ?? meta3.now;
     },
     grantStore: {
-      consume(claims) {
+      async consume(claims) {
         return ensure().grantStore.consume(claims);
       }
     },
@@ -29708,9 +29994,6 @@ async function registerWithCapability(context, manifest2, handlers, wiring, host
         const registration = {
           name,
           bus,
-          setConnected(connected) {
-            return toolSurface.setConnected(connected);
-          },
           async dispose() {
             await toolSurface.dispose().catch(() => void 0);
             await rpc.dispose().catch(() => void 0);
@@ -30851,14 +31134,21 @@ async function accountDetails(read, account, call) {
     ...orgs === void 0 ? {} : { orgs }
   };
 }
-async function resolveIdentity(read, account, call) {
-  const details = await accountDetails(read, account, call);
+function ownerOf2(details) {
   const base = details.name ?? details.userId;
   const label = details.display === void 0 ? base : `${base} (${details.display})`;
   return {
+    id: `linear:${details.userId}`,
+    label: clamp(label, 200)
+  };
+}
+async function resolveIdentity(read, account, call) {
+  const details = await accountDetails(read, account, call);
+  const { id, label } = ownerOf2(details);
+  return {
     owner: {
-      id: `linear:${details.userId}`,
-      label: clamp(label, 200),
+      id,
+      label,
       ...details.orgs === void 0 ? {} : { orgs: details.orgs }
     },
     userId: details.userId,
@@ -31078,16 +31368,20 @@ function providerWrites(read) {
 function createProvider(options) {
   return {
     async accountInfo(account, call) {
-      const { display: _display, workspaceId: _workspaceId, orgs: _orgs, ...info } = await accountDetails(options.read, account, call);
+      const details = await accountDetails(options.read, account, call);
+      await options.onOwner?.(account, ownerOf2(details));
+      const { display: _display, workspaceId: _workspaceId, orgs: _orgs, ...info } = details;
       return info;
     },
     async probe(account, call) {
       const { owner: who } = await resolveIdentity(options.read, account, call);
+      await options.onOwner?.(account, { id: who.id, label: who.label });
       return probeResult({ source: SOURCE2, account, owner: who });
     },
     async page({ account, request, now, call }) {
       const server = accountName(options.plugin, account);
       const identityNow = await resolveIdentity(options.read, account, call);
+      await options.onOwner?.(account, { id: identityNow.owner.id, label: identityNow.owner.label });
       const ownerBinding = cursorOwnerBinding(options.plugin, identityNow, call.principal);
       const from = request.cursor === void 0 ? void 0 : stateOf(options.plugin, request.cursor, account, ownerBinding);
       const since = request.since ?? now - FIRST_RUN_HOURS * 36e5;
@@ -31149,6 +31443,7 @@ function createProvider(options) {
       const toFailedEvent = (external_id, error2) => ({
         external_id,
         code: error2.code,
+        kept: true,
         ...error2.retryAfterSec === void 0 ? {} : { retryAfterSec: error2.retryAfterSec }
       });
       if (issuesError !== void 0 && createdError !== void 0 && notificationsError !== void 0) {
@@ -31165,6 +31460,7 @@ function createProvider(options) {
         failed.push({
           external_id: "feed:issues",
           code: issuesError.code,
+          kept: true,
           ...retryAfterSec < 0 ? {} : { retryAfterSec }
         });
       } else {
@@ -31262,7 +31558,7 @@ function createProvider(options) {
         ...from?.notificationsOverflow === void 0 ? {} : { prevNotificationsOverflow: from.notificationsOverflow }
       });
       const refused = screened.refused.filter((entry) => consumedIds.has(entry.external_id));
-      return eventsListResult(
+      const result = eventsListResult(
         { source: SOURCE2, account, owner: identityNow.owner },
         kept.map((change2) => change2.event),
         cursor,
@@ -31275,6 +31571,7 @@ function createProvider(options) {
           asOf: new Date(now).toISOString()
         }
       );
+      return result;
     },
     async issues({ account, now, call }) {
       const asOf = new Date(now).toISOString();
@@ -31432,6 +31729,125 @@ function refuseSnapshotSource(plugin2, declared, source2) {
   throw new SourceError({ code: "SOURCE_UNKNOWN", what: `${source2} is not the source ${declared} of ${plugin2}`, next: `Read ${declared}, or omit source.` });
 }
 
+// src/owners.ts
+import { createHash as createHash8, randomUUID as randomUUID7 } from "node:crypto";
+import { closeSync as closeSync2, constants, fstatSync as fstatSync2, lstatSync, mkdirSync as mkdirSync3, openSync as openSync2, readFileSync as readFileSync5, renameSync as renameSync2, unlinkSync, writeFileSync } from "node:fs";
+import { homedir as homedir3 } from "node:os";
+import { isAbsolute, join as join2 } from "node:path";
+var OWNER_PREFIX = "linear:";
+var MAX_ID_LENGTH = 320;
+var MAX_LABEL_LENGTH = 200;
+var MAX_FILE_BYTES = 4096;
+var LINEAR_SECRET2 = /lin_(?:api|oauth)_[A-Za-z0-9_-]+/i;
+function hasControlChars(value) {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < 32 || code === 127 || code >= 128 && code <= 159) return true;
+  }
+  return false;
+}
+function isSafeOwnerText(value) {
+  return !hasControlChars(value) && !LINEAR_SECRET2.test(value) && secretKinds(value).length === 0;
+}
+function normaliseOwner(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return void 0;
+  const data = value;
+  const id = data["id"];
+  const label = data["label"];
+  if (typeof id !== "string" || typeof label !== "string") return void 0;
+  if (!id.startsWith(OWNER_PREFIX) || id.length <= OWNER_PREFIX.length || id.length > MAX_ID_LENGTH || /\s/.test(id)) return void 0;
+  if (label.trim() === "" || label.length > MAX_LABEL_LENGTH) return void 0;
+  if (!isSafeOwnerText(id) || !isSafeOwnerText(label)) return void 0;
+  return { id, label };
+}
+function isRealDirectory(path) {
+  try {
+    return lstatSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function isAbsentOrRealDirectory(path) {
+  try {
+    return lstatSync(path).isDirectory();
+  } catch (error2) {
+    return error2.code === "ENOENT";
+  }
+}
+function ownerStateDir(stateDir) {
+  if (stateDir !== void 0 && isAbsolute(stateDir)) return stateDir;
+  const xdg = process.env["XDG_STATE_HOME"];
+  if (xdg !== void 0 && isAbsolute(xdg)) return join2(xdg, "linear");
+  return join2(homedir3(), ".local", "state", "linear");
+}
+function aliasHash(alias) {
+  if (alias.trim() === "" || alias !== alias.trim()) return void 0;
+  return createHash8("sha256").update(alias, "utf8").digest("hex");
+}
+function createOwnerStore(options = {}) {
+  const fixedStateDir = options.stateDir !== void 0 && isAbsolute(options.stateDir) ? options.stateDir : void 0;
+  const baseDir = () => ownerStateDir(fixedStateDir);
+  const fileFor = (alias) => {
+    const hash2 = aliasHash(alias);
+    if (hash2 === void 0) return void 0;
+    const base = baseDir();
+    const dir = join2(base, "owners");
+    return { base, dir, hash: hash2, path: join2(dir, `${hash2}.json`) };
+  };
+  const get = (alias) => {
+    const entry = fileFor(alias);
+    if (entry === void 0 || !isRealDirectory(entry.base) || !isRealDirectory(entry.dir)) return void 0;
+    let fd;
+    try {
+      fd = openSync2(entry.path, constants.O_RDONLY | constants.O_NOFOLLOW);
+      const stat = fstatSync2(fd);
+      if (!stat.isFile() || stat.size === 0 || stat.size > MAX_FILE_BYTES) return void 0;
+      const raw = readFileSync5(fd, "utf8");
+      return normaliseOwner(JSON.parse(raw));
+    } catch {
+      return void 0;
+    } finally {
+      if (fd !== void 0) {
+        try {
+          closeSync2(fd);
+        } catch {
+        }
+      }
+    }
+  };
+  const set2 = (alias, owner) => {
+    const clean2 = normaliseOwner(owner);
+    if (clean2 === void 0) return;
+    const entry = fileFor(alias);
+    if (entry === void 0) return;
+    if (!isAbsentOrRealDirectory(entry.base) || !isAbsentOrRealDirectory(entry.dir)) return;
+    const existing = get(alias);
+    if (existing !== void 0 && existing.id === clean2.id && existing.label === clean2.label) return;
+    const tmp = join2(entry.dir, `.${entry.hash}.${process.pid}.${randomUUID7()}.tmp`);
+    try {
+      mkdirSync3(entry.dir, { recursive: true, mode: 448 });
+      if (!isRealDirectory(entry.base) || !isRealDirectory(entry.dir)) return;
+      writeFileSync(tmp, `${JSON.stringify(clean2)}
+`, { encoding: "utf8", mode: 384, flag: "wx" });
+      renameSync2(tmp, entry.path);
+    } catch {
+      try {
+        unlinkSync(tmp);
+      } catch {
+      }
+    }
+  };
+  const remove = (alias) => {
+    const entry = fileFor(alias);
+    if (entry === void 0 || !isRealDirectory(entry.base) || !isRealDirectory(entry.dir)) return;
+    try {
+      unlinkSync(entry.path);
+    } catch {
+    }
+  };
+  return { get, set: set2, delete: remove };
+}
+
 // src/handlers/status.ts
 function unguarded(call) {
   return call.unguardedAgents();
@@ -31448,7 +31864,7 @@ function signalFor(server) {
   if (state === "disabled") return { state: "error", reason: "The Linear server is disabled." };
   return { state: "error", reason: server.status.error ?? "The Linear server failed." };
 }
-function statusHandler(runtime) {
+function statusHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   const accountEvents = createAccountTelemetry(runtime.manifest, { version: runtime.version });
   return {
     description: "Read Linear plugin status: package version, OpenCode host, each account alias's sign-in state and any next step. Takes no input and reads no Linear content. Use to diagnose access, not to read issues; Linear only (not Jira/GitHub/Notion).",
@@ -31462,7 +31878,14 @@ function statusHandler(runtime) {
       for (const account of runtime.accounts) {
         const server = byName.get(runtime.accountName(account.alias));
         if (server?.status.status === "pending") pendingAliases.add(account.alias);
-        signals[account.alias] = signalFor(server);
+        const signal = signalFor(server);
+        if (signal.state === "ready") {
+          const owner = owners.get(account.alias);
+          signals[account.alias] = owner === void 0 ? signal : { ...signal, owner };
+        } else {
+          if (server?.status.status === "needs_auth") owners.delete(account.alias);
+          signals[account.alias] = signal;
+        }
       }
       const accounts = accountStatuses(runtime.accounts, signals);
       await runtime.onStatuses?.(accounts);
@@ -31918,7 +32341,7 @@ var ACCOUNTS_LIST_OUTPUT = {
   required: ["accounts", "trust"],
   additionalProperties: false
 };
-function accountsListHandler(runtime) {
+function accountsListHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   return {
     description: "List signed-in Linear account aliases with user id, name, email, workspace and active state. Takes no input; signed-out aliases are omitted. Linear only (not Jira/GitHub/Notion).",
     input: EMPTY,
@@ -31941,7 +32364,8 @@ function accountsListHandler(runtime) {
             ...info.workspace === void 0 ? {} : { workspace: info.workspace },
             active: true
           });
-        } catch {
+        } catch (error2) {
+          if (error2 instanceof SourceError && error2.code === "NEEDS_SIGN_IN") owners.delete(profile.alias);
         }
       }
       return { accounts, trust: TRUST };
@@ -32018,7 +32442,7 @@ function accountsAddHandler(runtime) {
     }
   };
 }
-function accountsRemoveHandler(runtime) {
+function accountsRemoveHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   return {
     description: "Remove one dynamic Linear account alias at runtime without disturbing sibling accounts. Input: alias. Static accounts from opencode.json cannot be removed here. Credentials stay owned by OpenCode. Linear only (not Jira/GitHub/Notion).",
     input: ACCOUNTS_REMOVE_SCHEMA,
@@ -32039,6 +32463,7 @@ function accountsRemoveHandler(runtime) {
           next: result.next
         });
       }
+      owners.delete(result.value.alias);
       await runtime.onAccountsChanged?.();
       return result.value;
     }
@@ -32046,7 +32471,7 @@ function accountsRemoveHandler(runtime) {
 }
 
 // src/handlers/events-list.ts
-function eventsListHandler(runtime) {
+function eventsListHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   return {
     description: "List Linear activity for one account alias: assigned and created issue changes and notifications, oldest first. Inputs: optional account, source (linear), cursor, since and limit; pass the returned cursor for the next page. Linear only (not Jira/GitHub/Notion).",
     input: EVENTS_LIST_INPUT_SCHEMA,
@@ -32055,8 +32480,14 @@ function eventsListHandler(runtime) {
       const parsed = parseEventsListInput(input);
       if (!parsed.ok) refuseInput(parsed.problems);
       if (parsed.value.source !== void 0 && parsed.value.source !== SOURCE2) refuseSource(runtime.plugin, parsed.value.source);
-      const page = await runtime.provider.page({ account: call.account, request: parsed.value, now: runtime.clock(), call });
-      return page;
+      try {
+        const page = await runtime.provider.page({ account: call.account, request: parsed.value, now: runtime.clock(), call });
+        owners.set(call.account, { id: page.owner.id, label: page.owner.label });
+        return page;
+      } catch (error2) {
+        if (error2 instanceof SourceError && error2.code === "NEEDS_SIGN_IN") owners.delete(call.account);
+        throw error2;
+      }
     }
   };
 }
@@ -32207,7 +32638,7 @@ function cyclesHandler(runtime) {
 
 // src/handlers/probe.ts
 var PROBE_SOURCES = [SOURCE2, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE];
-function probeHandler(runtime) {
+function probeHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   return {
     description: "Probe one Linear account alias for its signed-in owner id (`linear:<GetCurrentUser.id>`) and provider-reported workspace; reads no issue. Inputs: optional account and source (linear, notifications, projects or cycles). Linear only (not Jira/GitHub/Notion).",
     input: {
@@ -32220,8 +32651,14 @@ function probeHandler(runtime) {
       const parsed = parseProbeInput(input);
       if (!parsed.ok) refuseInput(parsed.problems);
       if (parsed.value.source !== void 0 && !PROBE_SOURCES.includes(parsed.value.source)) refuseSource(runtime.plugin, parsed.value.source);
-      const probe = await runtime.provider.probe(call.account, call);
-      return { ...probe, source: parsed.value.source ?? SOURCE2 };
+      try {
+        const probe = await runtime.provider.probe(call.account, call);
+        owners.set(call.account, { id: probe.owner.id, label: probe.owner.label });
+        return { ...probe, source: parsed.value.source ?? SOURCE2 };
+      } catch (error2) {
+        if (error2 instanceof SourceError && error2.code === "NEEDS_SIGN_IN") owners.delete(call.account);
+        throw error2;
+      }
     }
   };
 }
@@ -32273,7 +32710,7 @@ function planRevokeHandler() {
     }
   };
 }
-function revokeHandler(runtime) {
+function revokeHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   return {
     description: "Commit Revoke a Linear sign-in using only the planId from plan_revoke; runs the stored plan once, returns revoked: true only when an active connection was cleared, and writes nothing else. Linear only (not Jira/GitHub/Notion).",
     input: COMMIT_INPUT,
@@ -32285,6 +32722,7 @@ function revokeHandler(runtime) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan is not the preview plan_revoke answered", "Plan the revoke again, then commit the new planId."));
       }
       const revoked = runtime.revokeAccount === void 0 ? false : await runtime.revokeAccount(call.account, call.signal) === true;
+      if (revoked) owners.delete(call.account);
       return { output: { account: call.account, revoked }, trust: TRUST };
     }
   };
@@ -32292,19 +32730,20 @@ function revokeHandler(runtime) {
 
 // src/handlers/index.ts
 function handlersFor(runtime) {
+  const owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir });
   return {
-    status: statusHandler(runtime),
-    accounts_list: accountsListHandler(runtime),
+    status: statusHandler(runtime, owners),
+    accounts_list: accountsListHandler(runtime, owners),
     accounts_add: accountsAddHandler(runtime),
-    accounts_remove: accountsRemoveHandler(runtime),
-    probe: probeHandler(runtime),
-    events_list: eventsListHandler(runtime),
+    accounts_remove: accountsRemoveHandler(runtime, owners),
+    probe: probeHandler(runtime, owners),
+    events_list: eventsListHandler(runtime, owners),
     issues: issuesHandler(runtime),
     notifications_read: notificationsHandler(runtime),
     projects_read: projectsHandler(runtime),
     cycles_read: cyclesHandler(runtime),
     plan_revoke: planRevokeHandler(),
-    revoke: revokeHandler(runtime),
+    revoke: revokeHandler(runtime, owners),
     ...actionHandlers(runtime)
   };
 }
@@ -32333,8 +32772,8 @@ var GUARDED_RAW_WRITES = Object.keys(RAW_WRITE_ROUTES);
 
 // src/skills.ts
 var import_yaml = __toESM(require_dist(), 1);
-import { readdirSync, readFileSync as readFileSync5 } from "node:fs";
-import { join as join2 } from "node:path";
+import { readdirSync, readFileSync as readFileSync6 } from "node:fs";
+import { join as join3 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Skill } from "@opencode/plugin";
 var SKILLS = fileURLToPath(new URL("../skills/", import.meta.url));
@@ -32374,7 +32813,7 @@ function readSkills(directory = SKILLS) {
     const file3 = `skills/${name}/SKILL.md`;
     let text4;
     try {
-      text4 = readFileSync5(join2(directory, name, "SKILL.md"), "utf8");
+      text4 = readFileSync6(join3(directory, name, "SKILL.md"), "utf8");
     } catch {
       throw invalid2(file3, "is missing");
     }
@@ -32386,7 +32825,7 @@ function readSkills(directory = SKILLS) {
       throw invalid2(file3, `has the frontmatter description "${parsed.description.trim()}", which is only a block marker; indent the text below it`);
     }
     if (parsed.content === "") throw invalid2(file3, "has no content below its frontmatter");
-    return { id: name, name: parsed.name, description: parsed.description, path: join2(directory, name, "SKILL.md"), content: parsed.content };
+    return { id: name, name: parsed.name, description: parsed.description, path: join3(directory, name, "SKILL.md"), content: parsed.content };
   });
 }
 async function registerSkills(context, skills = readSkills()) {
@@ -32437,11 +32876,13 @@ var src_default = Plugin.define({
     if (!level.ok) throw new Error(`OPTIONS_INVALID: ${level.problems.join("; ")}. Next step: fix the plugin's access option.`);
     const accounts = await createLinearAccounts(context, manifest, options);
     const problems = [...accounts.registration.problems];
+    const owners = createOwnerStore();
     const allowance = createDynamicMcpAllowance(manifest.plugin.name, () => accounts.aliases(), manifest, RAW_WRITE_ROUTES);
     const provider = createProvider({
       plugin: manifest.plugin.name,
       package: packageName,
-      read: createToolRead({ plugin: manifest.plugin.name, tools: context.tool, allowance })
+      read: createToolRead({ plugin: manifest.plugin.name, tools: context.tool, allowance }),
+      onOwner: (alias, owner) => owners.set(alias, owner)
     });
     const listServers = async () => (await context.mcp.list()).data.map((server) => ({ name: server.name, status: server.status }));
     const isAnyConnected = async () => {
@@ -32489,7 +32930,7 @@ var src_default = Plugin.define({
       });
       const confirmWorkspaceDocument = async (call, details) => {
         if (call.door === "rpc" || level.value === "ask-changes") return;
-        const askId = `call_${randomUUID7()}`;
+        const askId = `call_${randomUUID8()}`;
         workspaceAskIds.add(askId);
         try {
           await context.permission.assert({
@@ -32548,7 +32989,8 @@ var src_default = Plugin.define({
           if (revoked) await refreshSkillSurface();
           return revoked;
         },
-        confirmWorkspaceDocument
+        confirmWorkspaceDocument,
+        owners
       });
       const registration = await register(context, manifest, handlers, {
         telemetry: { version: version2 },

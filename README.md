@@ -65,11 +65,11 @@ page renders. It also owns eight actions: seven typed writes that preview the ex
 - **Not for:** Linear's API, credentials or sign-in, which Linear's own MCP server and the OpenCode host hold; the
   plugin standard, its conformance suite and its permission model, which `plugin-contract` holds; or the agent host,
   its MCP executors and its skills registry, which OpenCode holds.
-- **Publishes:** `v0.0.0-beta.7` is a beta release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
+- **Publishes:** `v0.0.0-beta.8` is a beta release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
   and the contract's capability schema version `2`; OpenCode `2.6.7` is the supported beta target with `tested` empty
   pending release qualification, and other versions start and report themselves as untested, refusing only when a
   required API is missing. Nothing is published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.5` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.5`), at commit `3081bcae078bbaa07cdee097e6dc96427004bce5`; `@opencode/plugin` and
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.8` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.8`), at commit `e8a2dbce6b531a683e8015b1d7c0f1b91029b831`; `@opencode/plugin` and
   `@opencode/sdk` at `2.6.7`, each with its `sha512` integrity in `package-lock.json` and provided at run time by the
   OpenCode host; and Linear's MCP server at `https://mcp.linear.app/mcp`, through the host's executors, with no version
   pin from this repository.
@@ -80,7 +80,7 @@ page renders. It also owns eight actions: seven typed writes that preview the ex
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.5/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.8/docs/reference/presentation.md).
 The sidecar stays at presentation v1. The host chooses an available account method, owns the deployment brand and
 verifies the selected account after approval. Show only the scopes the current connection requests, then the scopes the
 provider actually grants; a wrong account, workspace or callback never appears connected. The probe owner id is
@@ -119,7 +119,7 @@ observation, and the host verifies any issuer or workspace binding from credenti
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.7
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.0-beta.8
 opencode reload
 
 # open OpenCode, run /mcps, choose linear and sign in (or: opencode mcp auth linear), then ask:
@@ -400,7 +400,7 @@ has the pull request rules, the manifest-first order for a new capability and th
 ## Release
 
 An annotated tag `v<version>` on a green commit of `master` starts `.github/workflows/release.yml`, which calls the
-reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`. `v0.0.0-beta.7` is a beta release for
+reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`. `v0.0.0-beta.8` is a beta release for
 OpenCode 2.6.7.
 
 ## Licence

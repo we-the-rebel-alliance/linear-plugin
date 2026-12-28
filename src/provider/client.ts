@@ -1462,15 +1462,24 @@ async function accountDetails(read: ToolRead, account: string, call: ToolCall): 
   }
 }
 
-/** The owner answer and the workspace observation used only to bind cursors and describe the account. */
-async function resolveIdentity(read: ToolRead, account: string, call: ToolCall): Promise<{ readonly owner: Owner; readonly userId: string; readonly workspaceId?: string }> {
-  const details = await accountDetails(read, account, call)
+/** The minimal owner identity built from `GetCurrentUser`, shared by `probe`, `events_list` and `accountInfo`. */
+function ownerOf(details: AccountDetails): { readonly id: string; readonly label: string } {
   const base = details.name ?? details.userId
   const label = details.display === undefined ? base : `${base} (${details.display})`
   return {
+    id: `linear:${details.userId}`,
+    label: clamp(label, 200),
+  }
+}
+
+/** The owner answer and the workspace observation used only to bind cursors and describe the account. */
+async function resolveIdentity(read: ToolRead, account: string, call: ToolCall): Promise<{ readonly owner: Owner; readonly userId: string; readonly workspaceId?: string }> {
+  const details = await accountDetails(read, account, call)
+  const { id, label } = ownerOf(details)
+  return {
     owner: {
-      id: `linear:${details.userId}`,
-      label: clamp(label, 200),
+      id,
+      label,
       ...(details.orgs === undefined ? {} : { orgs: details.orgs }),
     },
     userId: details.userId,
@@ -1772,21 +1781,30 @@ function providerWrites(read: ToolRead): ProviderWrites {
 }
 
 /** The provider for one installed plugin: the contract's answers around Linear's MCP tools. */
-export function createProvider(options: { readonly plugin: string; readonly package: string; readonly read: ToolRead }): Provider {
+export function createProvider(options: {
+  readonly plugin: string
+  readonly package: string
+  readonly read: ToolRead
+  readonly onOwner?: ((account: string, owner: { readonly id: string; readonly label: string }) => void | Promise<void>) | undefined
+}): Provider {
   return {
     async accountInfo(account, call) {
-      const { display: _display, workspaceId: _workspaceId, orgs: _orgs, ...info } = await accountDetails(options.read, account, call)
+      const details = await accountDetails(options.read, account, call)
+      await options.onOwner?.(account, ownerOf(details))
+      const { display: _display, workspaceId: _workspaceId, orgs: _orgs, ...info } = details
       return info
     },
 
     async probe(account, call) {
       const { owner: who } = await resolveIdentity(options.read, account, call)
+      await options.onOwner?.(account, { id: who.id, label: who.label })
       return probeResult({ source: SOURCE, account, owner: who })
     },
 
     async page({ account, request, now, call }) {
       const server = accountName(options.plugin, account)
       const identityNow = await resolveIdentity(options.read, account, call)
+      await options.onOwner?.(account, { id: identityNow.owner.id, label: identityNow.owner.label })
       const ownerBinding = cursorOwnerBinding(options.plugin, identityNow, call.principal)
       const from = request.cursor === undefined ? undefined : stateOf(options.plugin, request.cursor, account, ownerBinding)
       const since = request.since ?? now - FIRST_RUN_HOURS * 3_600_000
@@ -1852,6 +1870,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
       const toFailedEvent = (external_id: string, error: SourceError): FailedEvent => ({
         external_id,
         code: error.code,
+        kept: true,
         ...(error.retryAfterSec === undefined ? {} : { retryAfterSec: error.retryAfterSec }),
       })
 
@@ -1873,6 +1892,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
         failed.push({
           external_id: "feed:issues",
           code: issuesError.code,
+          kept: true,
           ...(retryAfterSec < 0 ? {} : { retryAfterSec }),
         })
       } else {
@@ -1983,7 +2003,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
         ...(from?.notificationsOverflow === undefined ? {} : { prevNotificationsOverflow: from.notificationsOverflow }),
       })
       const refused = screened.refused.filter((entry) => consumedIds.has(entry.external_id))
-      return eventsListResult(
+      const result = eventsListResult(
         { source: SOURCE, account, owner: identityNow.owner },
         kept.map((change) => change.event),
         cursor,
@@ -1996,6 +2016,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
           asOf: new Date(now).toISOString(),
         },
       )
+      return result
     },
 
     async issues({ account, now, call }) {

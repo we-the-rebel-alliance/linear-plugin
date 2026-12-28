@@ -9,6 +9,7 @@ import type { UnguardedAgentsResult } from "@we-the-rebel-alliance/plugin-contra
 import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
 import type { MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { EMPTY } from "./shared.ts"
+import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import type { HandlerRuntime, PluginServer } from "./index.ts"
 
 /** The agents whose rules no longer hold the generated ones, as `register` answers it. */
@@ -33,7 +34,7 @@ function signalFor(server: PluginServer | undefined): AccountSignal {
 }
 
 /** `status`: name, version, host, state, one entry per alias, unguarded agents and a next step. */
-export function statusHandler(runtime: HandlerRuntime): MethodHandler {
+export function statusHandler(runtime: HandlerRuntime, owners: OwnerStore = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })): MethodHandler {
   const accountEvents = createAccountTelemetry(runtime.manifest, { version: runtime.version })
   return {
     description:
@@ -48,7 +49,15 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
       for (const account of runtime.accounts) {
         const server = byName.get(runtime.accountName(account.alias))
         if (server?.status.status === "pending") pendingAliases.add(account.alias)
-        signals[account.alias] = signalFor(server)
+        const signal = signalFor(server)
+        if (signal.state === "ready") {
+          const owner = owners.get(account.alias)
+          signals[account.alias] = owner === undefined ? signal : { ...signal, owner }
+        } else {
+          // Clear persisted owner only on an explicit sign-out response; keep it when a server is transiently absent or pending.
+          if (server?.status.status === "needs_auth") owners.delete(account.alias)
+          signals[account.alias] = signal
+        }
       }
       const accounts = accountStatuses(runtime.accounts, signals)
       await runtime.onStatuses?.(accounts)

@@ -13,6 +13,7 @@ import { SourceError, type ErrorCode } from "@we-the-rebel-alliance/plugin-contr
 import type { JsonSchema } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { parseOAuthOptions } from "../oauth.ts"
+import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import type { HandlerRuntime } from "./index.ts"
 
 const ACCOUNTS_ADD_OUTPUT: JsonSchema = {
@@ -95,7 +96,7 @@ export function accountsAddHandler(runtime: HandlerRuntime): MethodHandler {
 }
 
 /** Remove one dynamic Linear account alias at runtime without disturbing sibling accounts. */
-export function accountsRemoveHandler(runtime: HandlerRuntime): MethodHandler {
+export function accountsRemoveHandler(runtime: HandlerRuntime, owners: OwnerStore = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })): MethodHandler {
   return {
     description:
       "Remove one dynamic Linear account alias at runtime without disturbing sibling accounts. Input: alias. Static accounts from opencode.json cannot be removed here. Credentials stay owned by OpenCode. Linear only (not Jira/GitHub/Notion).",
@@ -117,6 +118,7 @@ export function accountsRemoveHandler(runtime: HandlerRuntime): MethodHandler {
           next: result.next,
         })
       }
+      owners.delete(result.value.alias)
       await runtime.onAccountsChanged?.()
       return result.value
     },

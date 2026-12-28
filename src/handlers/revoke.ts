@@ -4,6 +4,7 @@
 import { TRUST } from "@we-the-rebel-alliance/plugin-contract/events"
 import { COMMIT_INPUT, refusal, RegisterError, type MethodCall, type MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { EMPTY } from "./shared.ts"
+import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import type { HandlerRuntime } from "./index.ts"
 
 const REVOKE_RESULT = {
@@ -59,7 +60,7 @@ export function planRevokeHandler(): MethodHandler {
 }
 
 /** Commit revoking one Linear account alias without affecting other aliases. */
-export function revokeHandler(runtime: HandlerRuntime): MethodHandler {
+export function revokeHandler(runtime: HandlerRuntime, owners: OwnerStore = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })): MethodHandler {
   return {
     description:
       "Commit Revoke a Linear sign-in using only the planId from plan_revoke; runs the stored plan once, returns revoked: true only when an active connection was cleared, and writes nothing else. Linear only (not Jira/GitHub/Notion).",
@@ -72,6 +73,7 @@ export function revokeHandler(runtime: HandlerRuntime): MethodHandler {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan is not the preview plan_revoke answered", "Plan the revoke again, then commit the new planId."))
       }
       const revoked = runtime.revokeAccount === undefined ? false : (await runtime.revokeAccount(call.account, call.signal)) === true
+      if (revoked) owners.delete(call.account)
       return { output: { account: call.account, revoked }, trust: TRUST }
     },
   }

@@ -3,6 +3,9 @@
  * user binding between preview and commit.
  */
 import assert from "node:assert/strict"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { evaluate, rulesFor } from "@we-the-rebel-alliance/plugin-contract/access"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
@@ -202,8 +205,12 @@ test("workspace document commits ask even under allow * while private documents 
     log: () => undefined,
   }
 
-  const dispose = await plugin.setup(fakeContext as never)
+  const stateHome = mkdtempSync(join(tmpdir(), "linear-repairs-state-"))
+  const previousStateHome = process.env["XDG_STATE_HOME"]
+  process.env["XDG_STATE_HOME"] = stateHome
+  let dispose: Awaited<ReturnType<typeof plugin.setup>> = undefined
   try {
+    dispose = await plugin.setup(fakeContext as never)
     const planTool = tools.find((item) => item.name === "plan_document_save")
     const commitTool = tools.find((item) => item.name === "commit_document_save")
     assert.ok(planTool !== undefined && commitTool !== undefined)
@@ -231,6 +238,9 @@ test("workspace document commits ask even under allow * while private documents 
     assert.equal(created.length, 2)
   } finally {
     await dispose?.()
+    if (previousStateHome === undefined) delete process.env["XDG_STATE_HOME"]
+    else process.env["XDG_STATE_HOME"] = previousStateHome
+    rmSync(stateHome, { recursive: true, force: true })
   }
   assert.ok(SourceError !== undefined)
 })
