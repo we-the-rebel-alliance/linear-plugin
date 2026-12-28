@@ -70,9 +70,9 @@ export function serverConfig(oauth?: LinearOAuthSettings): RemoteConfig {
 }
 
 /**
- * Create and sync the dynamic accounts manager backed by `ctx.storage` (`accounts.dynamic.v1`). Validates every
- * static alias's OAuth settings (and top-level/env fallback) before registering any server so invalid options fail
- * fast without touching host entries.
+ * Create and sync the dynamic accounts manager backed by `ctx.storage` (`accounts.dynamic.v1`). Validates top-level
+ * OAuth settings (and env fallback) before registering any server so invalid options fail fast without touching host
+ * entries. Added account profiles accept no fields and always inherit the top-level OAuth settings.
  */
 export async function createLinearAccounts(
   context: DynamicLinearAccountsContext,
@@ -83,22 +83,11 @@ export async function createLinearAccounts(
   if (!plan.ok) {
     throw new Error(`OPTIONS_INVALID: ${plan.problems.join("; ")}. Next step: fix the plugin's accounts option.`)
   }
-  const perAlias = new Map<string, LinearOAuthSettings | undefined>()
-  for (const account of plan.value.accounts) {
-    perAlias.set(account.alias, parseOAuthOptions(options, account.alias))
-  }
-  const fallbackOAuth = parseOAuthOptions(options)
+  const oauth = parseOAuthOptions(options)
   const manager = createDynamicAccountsManager(context, {
     manifest,
     options,
-    server: (account, _name) => {
-      if (perAlias.has(account.alias)) return serverConfig(perAlias.get(account.alias))
-      const profileOAuth =
-        account.profile !== undefined && Object.hasOwn(account.profile, "oauth")
-          ? parseOAuthOptions({ oauth: account.profile["oauth"] }, undefined, {})
-          : undefined
-      return serverConfig(profileOAuth ?? fallbackOAuth)
-    },
+    server: () => serverConfig(oauth),
   })
   const registration = await manager.sync()
   return {
@@ -121,18 +110,16 @@ export function registerMcpAccounts(
 ): Promise<AccountsRegistration> {
   const plan = accountsOf(manifest, options)
   if (!plan.ok) return Promise.resolve({ mechanism: "mcp", accounts: [], problems: plan.problems })
-  const perAlias = new Map<string, LinearOAuthSettings | undefined>()
+  let oauth: LinearOAuthSettings | undefined
   try {
-    for (const account of plan.value.accounts) {
-      perAlias.set(account.alias, parseOAuthOptions(options, account.alias))
-    }
+    oauth = parseOAuthOptions(options)
   } catch (error) {
     return Promise.resolve({ mechanism: "mcp", accounts: [], problems: [error instanceof Error ? error.message : String(error)] })
   }
   return registerAccounts(context, {
     manifest,
     options,
-    server: (account, _name) => serverConfig(perAlias.get(account.alias)),
+    server: () => serverConfig(oauth),
   })
 }
 

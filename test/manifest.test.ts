@@ -26,7 +26,7 @@ const classes = (): Record<string, number> => {
 test("the package and the manifest share one name, version and hash", () => {
   assert.equal(manifest.plugin.name, "linear")
   assert.equal(packageName, "@we-the-rebel-alliance/linear-plugin")
-  assert.equal(version, "0.0.0-beta.8")
+  assert.equal(version, "0.0.12")
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
   assert.deepEqual(manifest.plugin.host, { opencode: "2.6.7", tested: [] })
@@ -260,10 +260,20 @@ test("the manifest declares every bus event, every action, and an action for eac
 })
 
 test("an unknown profile field is refused by the empty profile schema", () => {
-  const plan = accountsOf(manifest, { accounts: { work: { workspace: "acme" } } })
-  assert.equal(plan.ok, false)
-  if (plan.ok) return
-  assert.ok(plan.problems[0]?.includes("options.accounts.work"))
+  const properties = (manifest.options?.["properties"] ?? {}) as Record<string, Record<string, unknown>>
+  const profileSchema = properties["accounts"]?.["additionalProperties"] as Record<string, unknown>
+  assert.deepEqual(profileSchema["properties"], {})
+  assert.equal(profileSchema["additionalProperties"], false)
+  for (const profile of [
+    { workspace: "acme" },
+    { oauth: { redirectUri: "https://app.example.test/connected" } },
+    { oauth: { clientId: "https://app.example.test/oauth/client.json" } },
+  ]) {
+    const plan = accountsOf(manifest, { accounts: { work: profile } })
+    assert.equal(plan.ok, false)
+    if (plan.ok) return
+    assert.ok(plan.problems[0]?.includes("options.accounts.work"))
+  }
 })
 
 test("an act's fenced session allows the signed-in user read of every preview and commit", () => {

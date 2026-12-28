@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.12 (2026-12-28)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.1` (`ac7885054679c116c4df5633dfd6a258063fd324`) and rebuilds the bundle.
+- Limits what an added account may set; OAuth settings stay in top-level `options.oauth`.
+
 ## 0.0.0-beta.8 (2026-12-28)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.8` (`e8a2dbce6b531a683e8015b1d7c0f1b91029b831`) and rebuilds the single-entry bundle.

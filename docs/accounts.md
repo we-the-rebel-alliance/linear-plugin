@@ -5,9 +5,7 @@ Several Linear workspaces at once, each signed in separately.
 <!-- generated:accounts -->
 Accounts are held by the **mcp** mechanism: the vendor's MCP server holds them.
 
-| Field | Type | Required |
-|---|---|---|
-| `oauth` | object | no |
+The profile has no fields.
 <!-- /generated:accounts -->
 
 ## Sign in
@@ -26,21 +24,23 @@ sign-ins apart; the workspace is chosen during that server's sign-in.
 
 ## Profiles
 
-An alias profile has one optional field, `oauth`, and no other: the sign-in decides the workspace. `accounts` maps each
-alias to a profile, `{ "work": {}, "personal": {} }`. An unknown field is refused with `OPTIONS_INVALID`, so a typo
-cannot silently read the wrong workspace.
+An alias profile takes no fields: the sign-in decides the workspace, and OAuth settings live in top-level `options.oauth`.
+`accounts` maps each alias to an empty object, `{ "work": {}, "personal": {} }`. Any profile field is refused with
+`OPTIONS_INVALID`, so a typo or foreign setting cannot affect an account or read the wrong workspace.
 
 ## Dynamic accounts
 
 Additional accounts can be added and removed at runtime without restarting the plugin. Records are stored in host
 storage under `accounts.dynamic.v1` and synced at startup. The plugin declares `accounts_add` and `accounts_remove` on
-the `linear` RPC id (`class: "admin"`, `accounts: "none"`, `effect: "ask"`) using the contract's strict JSON schemas. Static accounts declared in `options.accounts`
-cannot be removed dynamically; removing a dynamic account removes only that alias's MCP server entry and leaves sibling
-accounts running.
+the `linear` RPC id (`class: "admin"`, `accounts: "none"`, `effect: "ask"`). `accounts_add` accepts only an empty
+profile object, so added accounts cannot set OAuth URLs, client identifiers, hosts, paths or environment variables.
+An existing stored account that carries any profile field is not loaded, is reported in status problems and is left in
+storage without deletion. Static accounts declared in `options.accounts` cannot be removed dynamically; removing a
+dynamic account removes only that alias's MCP server entry and leaves sibling accounts running.
 
 ## OAuth client options
 
-When `options.oauth` (or `accounts.<alias>.oauth`) is configured, the validated value is forwarded to OpenCode via
+When top-level `options.oauth` is configured, the validated value is forwarded to OpenCode via
 `openCodeOAuthConfig(checked.value)` so both `redirect_uri` and optional `client_id` are sent when provided.
 
 ```json
@@ -61,8 +61,8 @@ When `options.oauth` (or `accounts.<alias>.oauth`) is configured, the validated 
 - `LINEAR_OAUTH_REDIRECT_URI` and `LINEAR_OAUTH_CALLBACK_PORT` remain supported as fallbacks when no `oauth` option is
   configured.
 - Client secrets (`clientSecret`, `client_secret`) are refused and never sent.
-- Precedence is `accounts.<alias>.oauth`, then top-level `options.oauth`, then the legacy environment pair. When none is
-  set, OpenCode uses its own discovery and callback behaviour alongside `scope: "read write"`.
+- Precedence is top-level `options.oauth`, then the legacy environment pair. When neither is set, OpenCode uses its own
+  discovery and callback behaviour alongside `scope: "read write"`.
 - Anyone who previously signed in through a dynamically registered client must sign in again once when `clientId` is set.
 
 ## Picking an account
