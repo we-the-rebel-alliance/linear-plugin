@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.0-beta.8 (2026-12-28)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.8` (`e8a2dbce6b531a683e8015b1d7c0f1b91029b831`) and rebuilds the single-entry bundle.
+- Marks every `failed[]` entry emitted by `events_list` with `kept: true`, because the returned cursor retains each failed feed's position and seen hashes so the source retries it on the next call while `more` reflects only remaining unread items.
+- Persists minimal per-alias owner identity (`{ id, label }`, mode `0600`) under `$XDG_STATE_HOME/linear/owners/` so `status` reports connected owners across restarts without calling Linear; preserves the record when an account server is transiently pending or absent, and clears it on explicit `needs_auth`, `NEEDS_SIGN_IN`, `revoke` or `accounts_remove`.
+
 ## 0.0.0-beta.7 (2026-12-27)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.5` (runtime account guard and tool prompting updates) and rebuilds the bundle.

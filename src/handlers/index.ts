@@ -25,6 +25,7 @@ import { probeHandler } from "./probe.ts"
 import { cyclesHandler, projectsHandler } from "./projects.ts"
 import { planRevokeHandler, revokeHandler } from "./revoke.ts"
 import { statusHandler } from "./status.ts"
+import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import type { Provider } from "../provider/client.ts"
 
 /** One MCP server as OpenCode lists it. Only the fields status reads. */
@@ -71,23 +72,28 @@ export interface HandlerRuntime {
   readonly revokeAccount?: ((alias: string, signal: AbortSignal) => Promise<boolean>) | undefined
   /** Ask the person before saving a workspace-visible document when the host has not already asked. */
   readonly confirmWorkspaceDocument?: ((call: MethodCall, details: { readonly account: string; readonly title: string }) => Promise<void>) | undefined
+  /** Persistent per-alias owner cache read by `status` and updated on identity reads. */
+  readonly owners?: OwnerStore | undefined
+  /** Override the directory holding persisted owner files (defaults to `$XDG_STATE_HOME/linear`). */
+  readonly stateDir?: string | undefined
 }
 
 /** Every method's handler. */
 export function handlersFor(runtime: HandlerRuntime): HandlerTable {
+  const owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })
   return {
-    status: statusHandler(runtime),
-    accounts_list: accountsListHandler(runtime),
+    status: statusHandler(runtime, owners),
+    accounts_list: accountsListHandler(runtime, owners),
     accounts_add: accountsAddHandler(runtime),
-    accounts_remove: accountsRemoveHandler(runtime),
-    probe: probeHandler(runtime),
-    events_list: eventsListHandler(runtime),
+    accounts_remove: accountsRemoveHandler(runtime, owners),
+    probe: probeHandler(runtime, owners),
+    events_list: eventsListHandler(runtime, owners),
     issues: issuesHandler(runtime),
     notifications_read: notificationsHandler(runtime),
     projects_read: projectsHandler(runtime),
     cycles_read: cyclesHandler(runtime),
     plan_revoke: planRevokeHandler(),
-    revoke: revokeHandler(runtime),
+    revoke: revokeHandler(runtime, owners),
     ...actionHandlers(runtime),
   }
 }

@@ -136,7 +136,7 @@ test("one feed failing lists the other, names the failed feed and holds its curs
   })
   const first = await providerWithFailure.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
   assert.deepEqual(first.events.map((event) => event.external_id), ["notification:n-work-2", "notification:n-work-1"])
-  assert.deepEqual(first.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+  assert.deepEqual(first.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE", kept: true }])
   assert.equal(first.more, false)
 
   failing = false
@@ -566,7 +566,7 @@ test("a failing feed keeps its previous seen hashes in the returned cursor", asy
   assert.notEqual(before.state["si"], "")
   failIssues = true
   const second = await guarded.page({ account: "work", request: request({ cursor: first.cursor, limit: 2 }), now: NOW, call: toolCall("work") })
-  assert.deepEqual(second.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+  assert.deepEqual(second.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE", kept: true }])
   const after = decodeBoundCursor(binding, second.cursor)
   assert.equal(after.ok, true)
   if (!after.ok) return
@@ -731,7 +731,7 @@ test("a feed page that claims more with count 0 is named failed rather than read
     },
   })
   const page = await stuck.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
-  assert.deepEqual(page.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+  assert.deepEqual(page.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE", kept: true }])
 })
 
 describe("Event ids and manifest bindings", () => {
@@ -1000,13 +1000,13 @@ describe("Backfill, bursts, author filter and rate limits", () => {
     // Plain non-SourceError does not abort notifications feed.
     mode = "plain"
     const plainFail = await p1.page({ account: "work", request: request({ cursor: first.cursor, limit: 2 }), now: NOW, call: toolCall("work") })
-    assert.deepEqual(plainFail.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+    assert.deepEqual(plainFail.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE", kept: true }])
     assert.ok(plainFail.events.every((event) => event.external_id.startsWith("notification:")))
 
     // 429 rate-limit surfaces RATE_LIMITED with retryAfterSec without dropping cursor progress.
     mode = "ratelimit"
     const rateLimited = await p1.page({ account: "work", request: request({ cursor: plainFail.cursor, limit: 2 }), now: NOW, call: toolCall("work") })
-    assert.deepEqual(rateLimited.failed, [{ external_id: "feed:issues", code: "RATE_LIMITED", retryAfterSec: 30 }])
+    assert.deepEqual(rateLimited.failed, [{ external_id: "feed:issues", code: "RATE_LIMITED", kept: true, retryAfterSec: 30 }])
 
     // Fresh provider instance (simulating restart) resumes cleanly from the saved cursor with zero loss or duplicates.
     mode = "ok"
@@ -1054,7 +1054,7 @@ describe("Backfill, bursts, author filter and rate limits", () => {
       },
     })
     const partial = await creatorBroken.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
-    assert.deepEqual(partial.failed, [{ external_id: "feed:created", code: "UNAVAILABLE" }])
+    assert.deepEqual(partial.failed, [{ external_id: "feed:created", code: "UNAVAILABLE", kept: true }])
     assert.ok(partial.events.some((event) => event.external_id.startsWith("ENG-101@")))
     assert.ok(partial.events.some((event) => event.external_id === "notification:n-work-1"))
   })
@@ -1096,7 +1096,7 @@ describe("Backfill, bursts, author filter and rate limits", () => {
     failAssignee = true
     const second = await p.page({ account: "work", request: request({ cursor: first.cursor, limit: 100 }), now: NOW, call: toolCall("work") })
     assert.ok(second.cursor.length <= MAX_CURSOR, `frozen cursor ${second.cursor.length} exceeded ${MAX_CURSOR}`)
-    assert.deepEqual(second.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE" }])
+    assert.deepEqual(second.failed, [{ external_id: "feed:issues", code: "UNAVAILABLE", kept: true }])
 
     // Pathological oversized external_ids (near EVENT_LIMITS.externalId) never throw from encodeBoundCursor.
     const longId = `LONG-${"x".repeat(480)}`
@@ -1263,7 +1263,7 @@ describe("Backfill, bursts, author filter and rate limits", () => {
     })
     const first = await p.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
     assert.deepEqual(first.events.map((event) => event.external_id), ["BOTH-1@2026-11-24T10:00:00.000Z"])
-    assert.deepEqual(first.failed, [{ external_id: "feed:created", code: "UNAVAILABLE" }])
+    assert.deepEqual(first.failed, [{ external_id: "feed:created", code: "UNAVAILABLE", kept: true }])
 
     failCreated = false
     const second = await p.page({ account: "work", request: request({ cursor: first.cursor }), now: NOW, call: toolCall("work") })
@@ -1302,7 +1302,7 @@ describe("Backfill, bursts, author filter and rate limits", () => {
     // Page 1: issues delivers all 10 shared items while created fails.
     const first = await p.page({ account: "work", request: request({ since: start, limit: 100 }), now: NOW, call: toolCall("work") })
     assert.equal(first.events.length, 10)
-    assert.deepEqual(first.failed, [{ external_id: "feed:created", code: "UNAVAILABLE" }])
+    assert.deepEqual(first.failed, [{ external_id: "feed:created", code: "UNAVAILABLE", kept: true }])
 
     // Recovery with limit: 5 where created returns >= limit + 1 shared items (hasMore: true):
     // createdAt must advance past suppressed items so pagination terminates with no empty-page loop.
@@ -1335,5 +1335,52 @@ describe("Backfill, bursts, author filter and rate limits", () => {
     dropFromIssues = true
     const afterSingle = await p.page({ account: "work", request: request({ cursor: recoveredSingle.cursor, limit: 100 }), now: NOW, call: toolCall("work") })
     assert.deepEqual(afterSingle.events, [])
+  })
+
+  test("merged issues/created failures and notifications failures carry kept: true, keep more false, and retry from the cursor", async () => {
+    let failIssues = true
+    let failCreated = true
+    let failNotifications = false
+    const p = createProvider({
+      plugin: "linear",
+      package: "@we-the-rebel-alliance/linear-plugin",
+      read: async (account, tool, input, call) => {
+        if (tool === "ListIssues") {
+          const filter = (input["filter"] ?? {}) as Record<string, Record<string, unknown>>
+          if (filter["creator"]?.["$is"] === "current" && failCreated) {
+            throw new SourceError({ code: "RATE_LIMITED", what: "created throttled", next: "Wait.", retryAfterSec: 45 })
+          }
+          if (filter["assignee"]?.["$is"] === "current" && failIssues) {
+            throw new SourceError({ code: "RATE_LIMITED", what: "issues throttled", next: "Wait.", retryAfterSec: 20 })
+          }
+        }
+        if (tool === "ListInboxNotifications" && failNotifications) {
+          throw new SourceError({ code: "UNAVAILABLE", what: "inbox unavailable", next: "Retry." })
+        }
+        return fakeRead(account, tool, input, call)
+      },
+    })
+
+    // Both issues sub-feeds fail with the same code: collapsed entry keeps max retryAfterSec, kept: true, and more: false.
+    const first = await p.page({ account: "work", request: request({ since }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(first.events.map((event) => event.external_id), ["notification:n-work-2", "notification:n-work-1"])
+    assert.deepEqual(first.failed, [{ external_id: "feed:issues", code: "RATE_LIMITED", kept: true, retryAfterSec: 45 }])
+    assert.equal(first.more, false)
+
+    // Retry with the returned cursor recovers the issue items while notifications failing sets kept: true and more: false.
+    failIssues = false
+    failCreated = false
+    failNotifications = true
+    const second = await p.page({ account: "work", request: request({ cursor: first.cursor }), now: NOW, call: toolCall("work") })
+    assert.deepEqual(second.events.map((event) => event.external_id), ["ENG-103@2026-11-22T08:00:00.000Z", "ENG-102@2026-11-23T09:30:00.000Z", "ENG-101@2026-11-24T10:00:00.000Z"])
+    assert.deepEqual(second.failed, [{ external_id: "feed:notifications", code: "UNAVAILABLE", kept: true }])
+    assert.equal(second.more, false)
+
+    // Next retry clears notifications cleanly with no duplicate issues.
+    failNotifications = false
+    const third = await p.page({ account: "work", request: request({ cursor: second.cursor }), now: NOW, call: toolCall("work") })
+    assert.equal(third.failed, undefined)
+    assert.deepEqual(third.events, [])
+    assert.equal(third.more, false)
   })
 })

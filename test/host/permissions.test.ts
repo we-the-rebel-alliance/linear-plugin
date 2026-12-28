@@ -8,6 +8,9 @@
  * so it stays in the unit test.
  */
 import assert from "node:assert/strict"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { createHost } from "@we-the-rebel-alliance/plugin-contract/kit"
@@ -16,8 +19,12 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url))
 const OPTIONS = { access: "read-only", accounts: { work: {} } }
 
 test("the real 2.6.7 host denies an unknown Linear tool at read-only", { timeout: 120_000 }, async () => {
-  const run = await createHost({ directory: ROOT, version: "2.6.7", pluginId: "linear", options: OPTIONS, timeoutMs: 60_000 })
+  const stateHome = mkdtempSync(join(tmpdir(), "linear-perm-state-"))
+  const previousStateHome = process.env["XDG_STATE_HOME"]
+  process.env["XDG_STATE_HOME"] = stateHome
+  let run: Awaited<ReturnType<typeof createHost>> | undefined
   try {
+    run = await createHost({ directory: ROOT, version: "2.6.7", pluginId: "linear", options: OPTIONS, timeoutMs: 60_000 })
     assert.equal(run.failure, undefined, run.failure)
     assert.ok(run.sessionID !== undefined, "the host made no activation session")
     const unknown = await run.assert({ sessionID: run.sessionID, action: "linear-work_SaveTask", resources: ["*"] })
@@ -31,6 +38,9 @@ test("the real 2.6.7 host denies an unknown Linear tool at read-only", { timeout
     const read = await run.assert({ sessionID: run.sessionID, action: "linear-work_ListIssues", resources: ["*"] })
     assert.equal(read.ok, true)
   } finally {
-    await run.close()
+    await run?.close()
+    if (previousStateHome === undefined) delete process.env["XDG_STATE_HOME"]
+    else process.env["XDG_STATE_HOME"] = previousStateHome
+    rmSync(stateHome, { recursive: true, force: true })
   }
 })

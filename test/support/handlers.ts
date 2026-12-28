@@ -4,6 +4,9 @@
  * The fake is the MCP server, not the provider: `createProvider` is the real mapping, so every recorded answer is
  * produced by the same code the plugin runs. Every person, workspace and issue is invented.
  */
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { accountName, accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
@@ -354,11 +357,23 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
   throw new SourceError({ code: "UNAVAILABLE", what: `the fake has no ${tool} tool`, next: "Use one of the live tools the provider calls." })
 }
 
+let defaultTestStateDir: string | undefined
+
+function isolatedStateDir(): string {
+  if (defaultTestStateDir === undefined) {
+    defaultTestStateDir = mkdtempSync(join(tmpdir(), "linear-test-state-"))
+    const dir = defaultTestStateDir
+    process.once("exit", () => rmSync(dir, { recursive: true, force: true }))
+  }
+  return defaultTestStateDir
+}
+
 /** A runtime with the real manifest, the real provider and a fake MCP executor. */
 export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS, overrides: Partial<HandlerRuntime> = {}): HandlerRuntime {
   const plan = accountsOf(manifest, options)
   if (!plan.ok) throw new Error(plan.problems.join("; "))
   const servers: readonly PluginServer[] = plan.value.accounts.map((account) => ({ name: accountName(manifest.plugin.name, account.alias), status: { status: "connected" } }))
+  const stateOverride = overrides.owners === undefined && overrides.stateDir === undefined ? { stateDir: isolatedStateDir() } : {}
   return {
     manifest,
     plugin: manifest.plugin.name,
@@ -370,6 +385,7 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
     clock: () => NOW,
     servers: async () => servers,
     problems: () => [],
+    ...stateOverride,
     ...overrides,
   }
 }

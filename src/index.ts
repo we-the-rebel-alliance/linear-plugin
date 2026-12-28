@@ -38,6 +38,7 @@ import { handlersFor, type PluginServer } from "./handlers/index.ts"
 import { manifest, packageName, version } from "./manifest.ts"
 import { classifyLinearMcpCall } from "./mcp-classify.ts"
 import { RAW_WRITE_ROUTES } from "./mcp-routes.ts"
+import { createOwnerStore } from "./owners.ts"
 import { createProvider, createToolRead } from "./provider/client.ts"
 import { readSkills, registerSkills } from "./skills.ts"
 
@@ -85,11 +86,13 @@ export default Plugin.define({
     // The vendor's MCP server holds the credentials: one server per alias, named linear or linear-<alias>.
     const accounts = await createLinearAccounts(context, manifest, options)
     const problems = [...accounts.registration.problems]
+    const owners = createOwnerStore()
     const allowance = createDynamicMcpAllowance(manifest.plugin.name, () => accounts.aliases(), manifest, RAW_WRITE_ROUTES)
     const provider = createProvider({
       plugin: manifest.plugin.name,
       package: packageName,
       read: createToolRead({ plugin: manifest.plugin.name, tools: context.tool, allowance }),
+      onOwner: (alias, owner) => owners.set(alias, owner),
     })
 
     const listServers = async (): Promise<readonly PluginServer[]> => (await context.mcp.list()).data.map((server) => ({ name: server.name, status: server.status }))
@@ -204,6 +207,7 @@ export default Plugin.define({
           return revoked
         },
         confirmWorkspaceDocument,
+        owners,
       })
 
       // The stock host provides no grant verifier and this plugin wires none, so RPC action grants fail closed.

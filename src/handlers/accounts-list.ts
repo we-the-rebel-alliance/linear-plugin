@@ -1,9 +1,10 @@
 /**
  * `accounts_list`: every signed-in Linear account alias, in options order, marked untrusted.
  */
-import { TRUST } from "@we-the-rebel-alliance/plugin-contract/events"
+import { SourceError, TRUST } from "@we-the-rebel-alliance/plugin-contract/events"
 import type { MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { EMPTY } from "./shared.ts"
+import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import type { HandlerRuntime } from "./index.ts"
 
 const ACCOUNTS_LIST_OUTPUT = {
@@ -32,7 +33,7 @@ const ACCOUNTS_LIST_OUTPUT = {
 } as const
 
 /** List connected Linear aliases without failing on signed-out or unavailable ones. */
-export function accountsListHandler(runtime: HandlerRuntime): MethodHandler {
+export function accountsListHandler(runtime: HandlerRuntime, owners: OwnerStore = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })): MethodHandler {
   return {
     description:
       "List signed-in Linear account aliases with user id, name, email, workspace and active state. Takes no input; signed-out aliases are omitted. Linear only (not Jira/GitHub/Notion).",
@@ -56,7 +57,8 @@ export function accountsListHandler(runtime: HandlerRuntime): MethodHandler {
             ...(info.workspace === undefined ? {} : { workspace: info.workspace }),
             active: true,
           })
-        } catch {
+        } catch (error) {
+          if (error instanceof SourceError && error.code === "NEEDS_SIGN_IN") owners.delete(profile.alias)
           // A signed-out or unreachable alias is omitted here; `status` reports its state.
         }
       }

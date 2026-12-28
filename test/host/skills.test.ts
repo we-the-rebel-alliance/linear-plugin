@@ -50,7 +50,10 @@ test("the real OpenCode 2.6.7 host keeps skills quiet until connected, then regi
   const home = join(base, "home")
   const config = join(base, "config")
   const project = join(base, "project")
-  for (const dir of [home, config, project]) mkdirSync(dir, { recursive: true })
+  const stateHome = join(home, ".local", "state")
+  for (const dir of [home, config, project, stateHome]) mkdirSync(dir, { recursive: true })
+  const previousStateHome = process.env["XDG_STATE_HOME"]
+  process.env["XDG_STATE_HOME"] = stateHome
   const fake = await startFakeLinearMcp()
   try {
     const quietHost = (await OpenCode.create({
@@ -151,6 +154,8 @@ test("the real OpenCode 2.6.7 host keeps skills quiet until connected, then regi
     }
   } finally {
     await fake.close()
+    if (previousStateHome === undefined) delete process.env["XDG_STATE_HOME"]
+    else process.env["XDG_STATE_HOME"] = previousStateHome
     rmSync(base, { recursive: true, force: true })
   }
 })

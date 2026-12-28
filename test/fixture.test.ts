@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { accountsOf, resolveAccount } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { eventHash, SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
@@ -142,8 +144,10 @@ test("every recorded snapshot is what its handler answers today, and the consume
   }
 })
 
-test("the recorded status is what the status handler answers today", async () => {
-  assert.deepEqual(redacted(await run(runtime, "status", {}), ["events", "status"]), fixture.events.status)
+test("the recorded status is what the status handler answers today", async (t) => {
+  const freshState = mkdtempSync(join(tmpdir(), "linear-fixture-status-"))
+  t.after(() => rmSync(freshState, { recursive: true, force: true }))
+  assert.deepEqual(redacted(await run(runtimeFor(undefined, { stateDir: freshState }), "status", {}), ["events", "status"]), fixture.events.status)
 })
 
 test("every declared action records its preview and its commit, in the shape §8 defines", () => {
