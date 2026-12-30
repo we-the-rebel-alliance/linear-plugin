@@ -9,8 +9,9 @@ Connecting OpenCode to Linear. An agent finds, reads and cites issues, projects,
 comments, and changes them within the access a person allows. It serves a person who works in Linear and OpenCode, with
 one account alias per Linear workspace, each with its own sign-in.
 
-The plugin adds five reads of its own: the activity feed, and the assigned-issues, inbox, projects and cycles snapshots.
-It also owns eight actions: seven typed writes, each a preview and a commit, and `revoke`. Every other read and every
+The plugin adds seven reads of its own: the activity feed, and the assigned-issues, inbox, projects, cycles, documents
+and initiatives snapshots. It also owns fourteen actions: thirteen typed writes, each a preview and a commit, and
+`revoke`. Every other read and every
 other change is one of Linear's MCP tools, declared and classified here so the access setting decides it.
 
 ## Not for
@@ -26,7 +27,7 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 
 ## Publishes
 
-`v0.0.12` is a release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
+`v0.0.13` is a release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
 `.github/workflows/release.yml`.
 
 | Artefact | What it is |
@@ -35,7 +36,7 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 | `conformance.json` | `plugin-kit check --json`, the contract's conformance report |
 | `SHA256SUMS` | the SHA-256 digest of each release payload |
 
-A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.12`. Nothing is
+A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13`. Nothing is
 published to npm.
 
 The tarball's API surface:
@@ -48,7 +49,7 @@ The tarball's API surface:
 
 ## Consumes
 
-- `@we-the-rebel-alliance/plugin-contract` `v0.8.1` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1`), at commit `ac7885054679c116c4df5633dfd6a258063fd324` (development
+- `@we-the-rebel-alliance/plugin-contract` `v0.8.3` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.3`), at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec` (development
   dependency and `plugin-kit` conformance gate).
 - **`@opencode/plugin` and `@opencode/sdk`** at `2.6.7`, each with its `sha512` integrity in
   `package-lock.json`, development dependencies for types and tests. At run time the OpenCode host provides the same
@@ -63,6 +64,6 @@ the pin's rules.
 ## Run by
 
 - **A person's OpenCode `2.6.7`**, which adds the release with
-  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.12`. Another OpenCode version is not refused:
+  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13`. Another OpenCode version is not refused:
   the plugin starts and `status` reports it as untested; only a missing required host function refuses, with
   `UNAVAILABLE` naming it.

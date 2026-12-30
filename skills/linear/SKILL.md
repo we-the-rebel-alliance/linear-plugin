@@ -12,9 +12,11 @@ Use this skill for Linear workspace work only, not Jira, GitHub or Notion. Two k
 
 - **This plugin's methods**: `tools.linear.status`, `tools.linear.accounts_list`, `tools.linear.probe`,
   `tools.linear.events_list`, and the snapshots `tools.linear.issues`, `tools.linear.notifications_read`,
-  `tools.linear.projects_read` and `tools.linear.cycles_read`. The reads take `account` when several workspaces are
-  configured; `status` and `accounts_list` take none. Eight actions preview then commit: the seven writes
-  `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`, `plan_status_update`,
+  `tools.linear.projects_read`, `tools.linear.cycles_read`, `tools.linear.documents_read` and
+  `tools.linear.initiatives_read`. The reads take `account` when several workspaces are
+  configured; `status` and `accounts_list` take none. Fourteen actions preview then commit: the thirteen writes
+  `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`, `plan_issue_delete`, `plan_status_update`,
+  `plan_project_create`, `plan_project_update`, `plan_milestone_create`, `plan_label_create`, `plan_reminder_set`,
   `plan_document_save`, `plan_notification_mark` and `plan_issue_share`, plus `plan_revoke`, each committed by its
   commit method with the `planId` the preview answered.
 - **Linear's own MCP tools**, named for the account's server: `linear_<tool>` for `default`, or `linear-work_<tool>`
@@ -34,11 +36,12 @@ workspace an alias reads, and `tools.linear.status` for each alias's sign-in sta
 - **A quick look at the user's issues** ("show my issues"): `tools.linear.issues`. It walks every page it can fit:
   every state, done and cancelled included, the most recently updated first, up to fifty rows, with `truncated: true`
   and a notice when more remain. Never give its number as a total, and never call a done row open.
-- **The inbox, projects or cycles (sprints) as a card**: `tools.linear.notifications_read` (an `x-linear/inbox`
-  snapshot), `tools.linear.projects_read` or `tools.linear.cycles_read` (both a `table` snapshot). Each walks pages as
-  far as its shape fits and marks `truncated` with a notice when more remain: thirty notifications, or projects and
-  cycles within the table cap. For a count or a filter, use `ListInboxNotifications`, `ListProjects` or `ListCycles`
-  directly.
+- **The inbox, projects, cycles, documents or initiatives as a card**: `tools.linear.notifications_read` (an
+  `x-linear/inbox` snapshot), `tools.linear.projects_read`, `tools.linear.cycles_read`, `tools.linear.documents_read`
+  or `tools.linear.initiatives_read` (all `table` snapshots). Each walks pages as far as its shape fits and marks
+  `truncated` with a notice when more remain: thirty notifications, or projects, cycles, documents and initiatives
+  within the table cap. For a count or a filter, use `ListInboxNotifications`, `ListProjects`, `ListCycles`,
+  `ListDocuments` or `ListInitiativesInView` directly.
 - **Anything filtered, counted or complete** ("in progress", "done this week", "how many", one project or team): the
   alias's `ListIssues` with a `view` and a `filter`, paged with `skip` to the end.
 - **An identifier or a linear.app link**: `RetrieveEntities` with `entities: [{ type: "Issue", id: "ENG-123" }]`;
@@ -104,9 +107,9 @@ return { total, groups }
 
 ## Changes
 
-The `access` option decides whether a change asks. At the default `all`, reads and local action commits run without
-a prompt, except `revoke`, which asks, while nonlocal action commits and raw Linear mutation tools ask even under
-`all`; at `ask-changes` each change asks first, and at `read-only` changes are denied. Read the `linear-write` skill
+The `access` option decides whether a change asks. At the default `all`, every method runs by default unless its
+`effect` is `deny`; `ask-changes` asks before every mutating method, and at `read-only` changes are denied. Workspace
+document saves still ask every time, and user OpenCode rules always apply. Read the `linear-write` skill
 before a change. Do not look for another way to make a change the rules refuse. A tool outside the reviewed concrete
 catalogue is not declared and questions ask by default, rather than failing as a temporary error.
 If the user declines a permission prompt, do not retry or try another tool; in Code Mode a declined call throws, so

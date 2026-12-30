@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/linear-plugin",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "private": true,
   "description": "Linear for OpenCode: issues, projects, cycles, initiatives and documents through Linear's MCP server",
   "license": "MIT",
@@ -215,6 +215,134 @@
         "operations": [
           "ListCycles"
         ]
+      },
+      "documents_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListDocuments"
+        ]
+      },
+      "initiatives_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "ListInitiativesInView"
+        ]
+      },
+      "plan_project_create": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true,
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "commit_project_create": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_project_create",
+        "operations": [
+          "GetCurrentUser",
+          "RetrieveEntities",
+          "CreateProject"
+        ],
+        "effect": "ask"
+      },
+      "plan_project_update": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true,
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "commit_project_update": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_project_update",
+        "operations": [
+          "GetCurrentUser",
+          "RetrieveEntities",
+          "UpdateProject"
+        ],
+        "effect": "ask"
+      },
+      "plan_milestone_create": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true,
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "commit_milestone_create": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_milestone_create",
+        "operations": [
+          "GetCurrentUser",
+          "RetrieveEntities",
+          "CreateProjectMilestone"
+        ],
+        "effect": "ask"
+      },
+      "plan_label_create": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true,
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "commit_label_create": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_label_create",
+        "operations": [
+          "GetCurrentUser",
+          "RetrieveEntities",
+          "CreateIssueLabel"
+        ],
+        "effect": "ask"
+      },
+      "plan_reminder_set": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true,
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "commit_reminder_set": {
+        "class": "write",
+        "accounts": "none",
+        "commits": "plan_reminder_set",
+        "operations": [
+          "GetCurrentUser",
+          "RetrieveEntities",
+          "SetReminder"
+        ],
+        "effect": "ask"
+      },
+      "plan_issue_delete": {
+        "class": "read",
+        "accounts": "optional",
+        "plans": true,
+        "operations": [
+          "GetCurrentUser"
+        ]
+      },
+      "commit_issue_delete": {
+        "class": "delete",
+        "accounts": "none",
+        "commits": "plan_issue_delete",
+        "operations": [
+          "GetCurrentUser",
+          "RetrieveEntities",
+          "DeleteIssue"
+        ],
+        "effect": "ask"
       },
       "plan_comment": {
         "class": "read",
@@ -1808,6 +1936,59 @@
           "linear.app"
         ],
         "category": "work"
+      },
+      {
+        "id": "linear.documents",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "documents_read",
+        "input": {
+          "source": "documents"
+        },
+        "service": {
+          "id": "linear.documents",
+          "label": "Documents"
+        },
+        "operations": [
+          "ListDocuments"
+        ],
+        "signals": [
+          "bus"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ],
+        "category": "work"
+      },
+      {
+        "id": "linear.initiatives",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "initiatives_read",
+        "input": {
+          "source": "initiatives"
+        },
+        "service": {
+          "id": "linear.initiatives",
+          "label": "Initiatives"
+        },
+        "operations": [
+          "ListInitiativesInView"
+        ],
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 65536,
+        "urlHosts": [
+          "linear.app"
+        ],
+        "category": "work"
       }
     ],
     "actions": [
@@ -2416,6 +2597,11 @@
               "additionalProperties": false
             }
           ]
+        },
+        "appliesTo": {
+          "sources": [
+            "linear.documents"
+          ]
         }
       },
       {
@@ -2612,6 +2798,648 @@
             }
           ]
         }
+      },
+      {
+        "id": "linear.project-create",
+        "title": "Create a project",
+        "description": "Create one project in a team as the account's own Linear user, after showing its name, summary and team.",
+        "reversible": false,
+        "appliesTo": {
+          "sources": [
+            "linear.projects"
+          ]
+        },
+        "effects": [
+          "notify"
+        ],
+        "preview": "plan_project_create",
+        "commit": "commit_project_create",
+        "input": {
+          "type": "object",
+          "title": "New project",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Project name",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The project's name."
+            },
+            "description": {
+              "type": "string",
+              "title": "Summary",
+              "maxLength": 16000,
+              "description": "The project's short plain-text summary."
+            },
+            "content": {
+              "type": "string",
+              "title": "Overview",
+              "maxLength": 16000,
+              "description": "The project's overview in Markdown."
+            },
+            "team": {
+              "type": "string",
+              "title": "Team",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The team's key or UUID that owns the project."
+            }
+          },
+          "required": [
+            "name",
+            "team"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "userId": {
+                  "type": "string",
+                  "title": "Signed-in user ID",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Project name",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "description": {
+                  "type": "string",
+                  "title": "Summary",
+                  "maxLength": 16000
+                },
+                "content": {
+                  "type": "string",
+                  "title": "Overview",
+                  "maxLength": 16000
+                },
+                "team": {
+                  "type": "string",
+                  "title": "Team",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "account",
+                "name",
+                "team"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Committed change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project identifier"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "URL"
+                }
+              },
+              "required": [
+                "account",
+                "project"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.project-update",
+        "title": "Update a project",
+        "description": "Change one project's name or summary as the account's own Linear user, after showing which project and the new values.",
+        "reversible": false,
+        "appliesTo": {
+          "sources": [
+            "linear.projects"
+          ]
+        },
+        "effects": [
+          "notify"
+        ],
+        "preview": "plan_project_update",
+        "commit": "commit_project_update",
+        "input": {
+          "type": "object",
+          "title": "Project change",
+          "properties": {
+            "project": {
+              "type": "string",
+              "title": "Project",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The project to change, by UUID or identifier."
+            },
+            "name": {
+              "type": "string",
+              "title": "New name",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The project's new name."
+            },
+            "description": {
+              "type": "string",
+              "title": "New summary",
+              "maxLength": 16000,
+              "description": "The project's new short summary."
+            }
+          },
+          "required": [
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "userId": {
+                  "type": "string",
+                  "title": "Signed-in user ID",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Name",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "description": {
+                  "type": "string",
+                  "title": "Summary",
+                  "maxLength": 16000
+                }
+              },
+              "required": [
+                "account",
+                "project"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Committed change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project identifier"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "URL"
+                }
+              },
+              "required": [
+                "account",
+                "project"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.milestone-create",
+        "title": "Create a project milestone",
+        "description": "Create one milestone on a project as the account's own Linear user, after showing the project, name and target date.",
+        "reversible": false,
+        "appliesTo": {
+          "sources": [
+            "linear.projects"
+          ]
+        },
+        "effects": [
+          "notify"
+        ],
+        "preview": "plan_milestone_create",
+        "commit": "commit_milestone_create",
+        "input": {
+          "type": "object",
+          "title": "New milestone",
+          "properties": {
+            "project": {
+              "type": "string",
+              "title": "Project",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The project for the milestone, by UUID or identifier."
+            },
+            "name": {
+              "type": "string",
+              "title": "Milestone name",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "The milestone's name."
+            },
+            "description": {
+              "type": "string",
+              "title": "Description",
+              "maxLength": 16000,
+              "description": "The milestone's description in Markdown."
+            },
+            "targetDate": {
+              "type": "string",
+              "title": "Target date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "maxLength": 10
+            }
+          },
+          "required": [
+            "project",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "userId": {
+                  "type": "string",
+                  "title": "Signed-in user ID",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Milestone name",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "description": {
+                  "type": "string",
+                  "title": "Description",
+                  "maxLength": 16000
+                },
+                "targetDate": {
+                  "type": "string",
+                  "title": "Target date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "maxLength": 10
+                }
+              },
+              "required": [
+                "account",
+                "project",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Committed change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "project": {
+                  "type": "string",
+                  "title": "Project"
+                },
+                "milestone": {
+                  "type": "string",
+                  "title": "Milestone id"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "URL"
+                }
+              },
+              "required": [
+                "account",
+                "project",
+                "milestone"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.label-create",
+        "title": "Create an issue label",
+        "description": "Create one issue label in a team or the workspace as the account's own Linear user, after showing its name and color.",
+        "reversible": false,
+        "effects": [
+          "local"
+        ],
+        "preview": "plan_label_create",
+        "commit": "commit_label_create",
+        "input": {
+          "type": "object",
+          "title": "New label",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Label name",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "The label's name."
+            },
+            "description": {
+              "type": "string",
+              "title": "Description",
+              "maxLength": 255,
+              "description": "What the label is for."
+            },
+            "color": {
+              "type": "string",
+              "title": "Color",
+              "maxLength": 7,
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "The hex color, such as #4EA7FC."
+            },
+            "team": {
+              "type": "string",
+              "title": "Team",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The team's key or UUID; omit for a workspace label."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "userId": {
+                  "type": "string",
+                  "title": "Signed-in user ID",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "name": {
+                  "type": "string",
+                  "title": "Label name",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "description": {
+                  "type": "string",
+                  "title": "Description",
+                  "maxLength": 255
+                },
+                "color": {
+                  "type": "string",
+                  "title": "Color",
+                  "maxLength": 7,
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "team": {
+                  "type": "string",
+                  "title": "Team",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "account",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Committed change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "label": {
+                  "type": "string",
+                  "title": "Label id"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "URL"
+                }
+              },
+              "required": [
+                "account",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "linear.reminder-set",
+        "title": "Set an issue reminder",
+        "description": "Set a reminder on one issue for the account's own Linear user, after showing the issue and the time.",
+        "reversible": false,
+        "effects": [
+          "local"
+        ],
+        "preview": "plan_reminder_set",
+        "commit": "commit_reminder_set",
+        "input": {
+          "type": "object",
+          "title": "Issue reminder",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to remind about, such as ENG-123."
+            },
+            "remindAt": {
+              "type": "string",
+              "title": "Reminder time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "issue",
+            "remindAt"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Reminder set",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "userId": {
+              "type": "string",
+              "title": "Signed-in user ID",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier"
+            },
+            "remindAt": {
+              "type": "string",
+              "title": "Reminder time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "account",
+            "issue",
+            "remindAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "linear.issue-delete",
+        "title": "Delete an issue",
+        "description": "Delete one issue permanently as the account's own Linear user, after showing which issue and that Linear cannot undo it.",
+        "reversible": false,
+        "appliesTo": {
+          "sources": [
+            "linear.activity",
+            "linear.issues"
+          ],
+          "events": [
+            {
+              "kind": "issue",
+              "input": {
+                "issue": "ids.issueId"
+              }
+            }
+          ]
+        },
+        "effects": [
+          "irreversible"
+        ],
+        "preview": "plan_issue_delete",
+        "commit": "commit_issue_delete",
+        "input": {
+          "type": "object",
+          "title": "Issue deletion",
+          "properties": {
+            "issue": {
+              "type": "string",
+              "title": "Issue identifier",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The issue to delete, such as ENG-123."
+            }
+          },
+          "required": [
+            "issue"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "object",
+              "title": "Planned change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "userId": {
+                  "type": "string",
+                  "title": "Signed-in user ID",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                }
+              },
+              "required": [
+                "account",
+                "issue"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "title": "Committed change",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "title": "Account"
+                },
+                "issue": {
+                  "type": "string",
+                  "title": "Issue identifier"
+                },
+                "deleted": {
+                  "type": "boolean",
+                  "title": "Deleted"
+                }
+              },
+              "required": [
+                "account",
+                "issue",
+                "deleted"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
       }
     ],
     "events": {
@@ -2639,7 +3467,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.3",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "yaml": "2.9.1"

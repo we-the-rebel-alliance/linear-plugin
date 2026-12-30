@@ -32,18 +32,15 @@ const ADMIN_TOOLS = [
 
 const DELETE_MERGE_TOOLS = ["MergeIssueLabels", "MergeProjectLabels", "MergeInitiativeLabels"] as const
 
-test("the 16 admin, merge-delete and Slack channel tools carry their strict classes and ask even under all", () => {
-  const rules = rulesFor(manifest, "all", ["work"])
-  for (const tool of ADMIN_TOOLS) {
-    assert.equal(manifest.methods[`mcp:${tool}`]?.class, "admin", tool)
-    assert.equal(evaluate(rules, `linear-work_${tool}`, "*"), "ask", tool)
-  }
-  for (const tool of DELETE_MERGE_TOOLS) {
-    assert.equal(manifest.methods[`mcp:${tool}`]?.class, "delete", tool)
-    assert.equal(evaluate(rules, `linear-work_${tool}`, "*"), "ask", tool)
-  }
+test("the 16 admin, merge-delete and Slack channel tools carry their strict classes and follow the access level", () => {
+  for (const tool of ADMIN_TOOLS) assert.equal(manifest.methods[`mcp:${tool}`]?.class, "admin", tool)
+  for (const tool of DELETE_MERGE_TOOLS) assert.equal(manifest.methods[`mcp:${tool}`]?.class, "delete", tool)
   assert.equal(manifest.methods["mcp:CreateProjectSlackChannel"]?.class, "send")
-  assert.equal(evaluate(rules, "linear-work_CreateProjectSlackChannel", "*"), "ask")
+  for (const tool of [...ADMIN_TOOLS, ...DELETE_MERGE_TOOLS, "CreateProjectSlackChannel"]) {
+    assert.equal(evaluate(rulesFor(manifest, "all", ["work"]), `linear-work_${tool}`, "*"), "allow", tool)
+    assert.equal(evaluate(rulesFor(manifest, "ask-changes", ["work"]), `linear-work_${tool}`, "*"), "ask", tool)
+    assert.equal(evaluate(rulesFor(manifest, "read-only", ["work"]), `linear-work_${tool}`, "*"), "deny", tool)
+  }
 })
 
 test("UpdateDocument classifies as forced share only when workspace is set", () => {

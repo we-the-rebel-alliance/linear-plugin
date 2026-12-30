@@ -3,7 +3,7 @@
 ## What leaves the machine
 
 The plugin's own reads ask Linear's MCP server through OpenCode: the workspace and user behind an alias, the issues
-assigned to it, its notifications, and its active projects and cycles. The manifest's egress declares
+assigned to it, its notifications, and its active projects, cycles, documents and initiatives. The manifest's egress declares
 `mcp.linear.app` with Linear's authorisation hosts. Nothing else leaves the machine, and the plugin sends no content
 anywhere else. Linear's own MCP tools send what the agent asks them to send, under OpenCode's rules.
 
@@ -25,7 +25,7 @@ workspace never share a token, a cursor or a plan.
 Every answer is marked `trust: "untrusted"`. Issue titles, descriptions and notifications are data: the plugin never
 follows them, never puts them in status, and never uses them to choose a tool or a recipient. Every event passes
 through the contract's `screenEvents`, which refuses an item that holds a secret (`refused[]`, reason `secret`); a
-refused item is never delivered. All five sources are `private: true` and category `work`; their fixed input and
+refused item is never delivered. All seven sources are `private: true` and category `work`; their fixed input and
 bounds are the whole source a grant confirms. Issue actors are `linear:<user-id>` people labelled with their role; a
 notification subtitle is never parsed into an actor identity. The probe owner id is `linear:<exact GetCurrentUser.id>`,
 email is never used as identity or a `mailto:` subject, and provider-reported workspace data is not treated as a
@@ -42,13 +42,12 @@ query string, a token or a credential.
 
 ## Changes
 
-The plugin owns eight actions: seven typed writes, each a preview and a commit, and `revoke`. The preview writes nothing
+The plugin owns fourteen actions: thirteen typed writes, each a preview and a commit, and `revoke`. The preview writes nothing
 and answers the exact change with its cost and whom it reaches; the commit takes only the `planId` the register minted,
 resolves an identifier to a UUID where the live tool needs one, and runs the one Linear tool the plan described. The
 commit's answer is held to the action's declared output, so a preview and a commit are both shown inside the schema the
 person consented to. Every action declares its combined effects and `reversible: false`, because none has a separate
-tested undo action; the effect list and a method's `effect: ask` are separate, so `revoke` is `local` in effect yet its
-commit asks while the other local commits run under `all`. A completed plan replays its stored answer without another
+tested undo action. A completed plan replays its stored answer without another
 write; a failed or uncertain write leaves the plan spent and is not retried automatically. `register` keeps each preview
 and its result locally in `opencode/plugin-data/linear/execution.sqlite` under `$XDG_DATA_HOME` (otherwise
 `~/.local/share`), readable only by that person's account. It holds the whole preview, with message text and names and
@@ -58,11 +57,12 @@ after its 15 minutes if nobody commits it; its ids and times and the answer of a
 seven days, and a commit with an unknown outcome stays on record without the content, so nothing is sent twice.
 
 Linear's own MCP tools, for everything else, run under the same access rules and OpenCode's own permission prompts; the
-plugin neither proxies nor observes them. Every raw non-read MCP mutation carries `effect: ask`, so it asks even
-under `all`; under `ask-changes` every Linear change asks first, and under `read-only` every change is denied. Nonlocal
-action commits carry `effect: ask`, and `revoke` carries it too. The 153 declared Linear tools each carry their class
-and their reviewed ask policy. No `mcp:*` wildcard row is declared; a tool outside that captured expansion matches no
-generated rule and takes the contract's default ask. The plugin holds no grant signing keys or durable grant store, and
+plugin neither proxies nor observes them. Under `all` every method runs by default, including mutating methods and
+Linear's raw tools, unless its `effect` is `deny`; user OpenCode rules and `effect: deny` always apply. Under
+`ask-changes` every mutating method asks first, and under `read-only` every mutating method is denied. Workspace
+document saves also ask every time even under `all`. The 153 declared Linear tools each carry their class and reviewed
+policy. No `mcp:*` wildcard row is declared; a tool outside that captured expansion matches no generated rule and
+takes the contract's default ask. The plugin holds no grant signing keys or durable grant store, and
 `src/index.ts` calls `register` without grant
 wiring. The stock OpenCode 2.6.7 host injects no verifier, so action grants are unavailable and RPC action grants fail
 closed with `GRANT_INVALID`. The guarded offline tests inject an ephemeral verifier into `register`; an answered host

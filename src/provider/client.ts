@@ -82,10 +82,18 @@ const TOOLS = {
   notifications: "ListInboxNotifications",
   projects: "ListProjects",
   cycles: "ListCycles",
+  documents: "ListDocuments",
+  initiatives: "ListInitiativesInView",
   retrieve: "RetrieveEntities",
   comment: "PostComment",
   createIssue: "CreateIssue",
   updateIssue: "UpdateIssue",
+  createProject: "CreateProject",
+  updateProject: "UpdateProject",
+  createMilestone: "CreateProjectMilestone",
+  createIssueLabel: "CreateIssueLabel",
+  reminder: "SetReminder",
+  deleteIssue: "DeleteIssue",
   projectUpdate: "CreateProjectUpdate",
   createDocument: "CreateDocument",
   markNotification: "UpdateInboxNotification",
@@ -105,6 +113,12 @@ const PROJECT_FIELDS = ["id", "name", "status", "progressRatio", "lead", "target
 
 /** The cycle fields the cycles table reads. */
 const CYCLE_FIELDS = ["id", "name", "number", "startsAt", "endsAt", "statistics", "team"] as const
+
+/** The document fields the documents table reads. */
+const DOCUMENT_FIELDS = ["id", "title", "project", "creator", "owner", "updatedAt", "url"] as const
+
+/** The initiative fields the initiatives table reads. */
+const INITIATIVE_FIELDS = ["id", "name", "status", "owner", "leadTeam", "targetDate", "updatedAt", "url"] as const
 
 /** What a handler passes to the provider: the calling tool's context, as OpenCode gave it. */
 export interface ToolCall {
@@ -654,6 +668,10 @@ export interface Provider {
   projects(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
   /** `cycles_read`: one account's cycles as the contract's `table` output. */
   cycles(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
+  /** `documents_read`: one account's documents as the contract's `table` output. */
+  documents(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
+  /** `initiatives_read`: one account's initiatives as the contract's `table` output. */
+  initiatives(input: { readonly account: string; readonly now: number; readonly call: ToolCall }): Promise<Snapshot<Table>>
   /** The writes the plugin's own actions commit, each through the account's Linear MCP tool. */
   readonly write: ProviderWrites
 }
@@ -674,6 +692,18 @@ export interface ProviderWrites {
   markNotification(account: string, input: { readonly id: string; readonly read: boolean }, call: ToolCall): Promise<WriteAnswer>
   /** `UpdateIssue` with `sharedWith`, adding the people named as UUIDs. */
   shareIssue(account: string, input: { readonly issue: string; readonly userIds: readonly string[] }, call: ToolCall): Promise<WriteAnswer>
+  /** `CreateProject` with its owning team resolved to a UUID. */
+  createProject(account: string, input: Readonly<Record<string, unknown>> & { readonly name: string; readonly team: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `UpdateProject` with the project resolved to a UUID. */
+  updateProject(account: string, input: Readonly<Record<string, unknown>> & { readonly project: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `CreateProjectMilestone` with the project resolved to a UUID. */
+  createMilestone(account: string, input: Readonly<Record<string, unknown>> & { readonly project: string; readonly name: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `CreateIssueLabel`, with its team resolved to a UUID when one is named. */
+  createLabel(account: string, input: Readonly<Record<string, unknown>> & { readonly name: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `SetReminder` on one issue at a future time. */
+  setReminder(account: string, input: { readonly issue: string; readonly remindAt: string }, call: ToolCall): Promise<WriteAnswer>
+  /** `DeleteIssue` on one issue. */
+  deleteIssue(account: string, input: { readonly issue: string }, call: ToolCall): Promise<WriteAnswer>
 }
 
 /** The `issues` snapshot's answer: the snapshot envelope around a list with an explicit incomplete marker. */
@@ -1542,6 +1572,26 @@ function httpsCell(value: unknown): string | null {
   }
 }
 
+/** The documents table's columns, in the order a row is built. */
+const DOCUMENT_COLUMNS: readonly TableColumn[] = [
+  { key: "title", label: "Title" },
+  { key: "project", label: "Project" },
+  { key: "owner", label: "Owner" },
+  { key: "updated_at", label: "Updated" },
+  { key: "url", label: "URL" },
+]
+
+/** The initiatives table's columns, in the order a row is built. */
+const INITIATIVE_COLUMNS: readonly TableColumn[] = [
+  { key: "name", label: "Name" },
+  { key: "status", label: "Status" },
+  { key: "owner", label: "Owner" },
+  { key: "lead_team", label: "Lead team" },
+  { key: "target", label: "Target" },
+  { key: "updated_at", label: "Updated" },
+  { key: "url", label: "URL" },
+]
+
 /** The projects table's columns, in the order a row is built. */
 const PROJECT_COLUMNS: readonly TableColumn[] = [
   { key: "name", label: "Name" },
@@ -1599,6 +1649,44 @@ function projectRow(item: unknown): Record<string, TableCell> | undefined {
     status: tableCell(status["name"]) ?? tableCell(data["status"]),
     progress: ratio === null ? null : Math.round(ratio * 100),
     lead: tableCell(personName(data["lead"])),
+    target: timeCell(data["targetDate"]),
+    updated_at: timeCell(data["updatedAt"]),
+    url: httpsCell(data["url"]),
+  }
+}
+
+/**
+ * One document as a table row, or undefined for a document a table cannot show. The title is the name a person sees,
+ * so a document without one, or whose title holds a credential, is dropped whole.
+ */
+function documentRow(item: unknown): Record<string, TableCell> | undefined {
+  const data = record(item)
+  const title = tableCell(data["title"])
+  if (title === null) return undefined
+  const project = record(data["project"])
+  return {
+    title,
+    project: tableCell(project["name"]) ?? tableCell(data["project"]),
+    owner: tableCell(personName(data["owner"]) ?? personName(data["creator"])),
+    updated_at: timeCell(data["updatedAt"]),
+    url: httpsCell(data["url"]),
+  }
+}
+
+/**
+ * One initiative as a table row, or undefined for an initiative a table cannot show. The name is the title a person
+ * sees, so an initiative without one, or whose name holds a credential, is dropped whole.
+ */
+function initiativeRow(item: unknown): Record<string, TableCell> | undefined {
+  const data = record(item)
+  const name = tableCell(data["name"])
+  if (name === null) return undefined
+  const status = record(data["status"])
+  return {
+    name,
+    status: tableCell(status["name"]) ?? tableCell(data["status"]),
+    owner: tableCell(personName(data["owner"])),
+    lead_team: tableCell(personName(data["leadTeam"])),
     target: timeCell(data["targetDate"]),
     updated_at: timeCell(data["updatedAt"]),
     url: httpsCell(data["url"]),
@@ -1703,12 +1791,13 @@ function inboxItem(item: unknown): InboxItem | undefined {
 /** A write's answer, from the object Linear answered, or `UNAVAILABLE` when it names nothing saved. */
 function writeAnswer(answer: unknown, tool: string, idOf: (data: Record<string, unknown>) => string | undefined): WriteAnswer {
   const data = record(answer)
-  const nested = record(data["issue"])
-  const raw = idOf(data) ?? text(nested["id"]) ?? text(record(data["comment"])["id"]) ?? text(record(data["project"])["id"]) ?? text(record(data["document"])["id"])
+  const nestedKeys = ["issue", "comment", "project", "document", "projectMilestone", "milestone", "issueLabel", "label", "entity"]
+  const nested = nestedKeys.map((key) => record(data[key]))
+  const raw = idOf(data) ?? nested.map((entry) => text(entry["id"])).find((value) => value !== undefined)
   // A write that answers nothing a person can cite is a failure, never an empty success.
   const id = raw === undefined ? "" : printable(raw).slice(0, 128)
   if (id === "" || secretKinds(id).length > 0) throw unreadable(tool, "the write")
-  const url = httpsCell(data["url"]) ?? httpsCell(nested["url"]) ?? httpsCell(record(data["project"])["url"]) ?? httpsCell(record(data["document"])["url"])
+  const url = httpsCell(data["url"]) ?? nested.map((entry) => httpsCell(entry["url"])).find((value) => value !== null) ?? null
   return {
     id,
     ...(url === null ? {} : { url }),
@@ -1720,7 +1809,7 @@ function writeAnswer(answer: unknown, tool: string, idOf: (data: Record<string, 
  * tool validates a UUID itself and answers `INPUT_INVALID` for anything else, so this plugin resolves a name or an
  * identifier to a UUID before it writes rather than passing a value Linear will refuse.
  */
-async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Project", value: string, call: ToolCall): Promise<string> {
+async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Project" | "Team", value: string, call: ToolCall): Promise<string> {
   if (UUID.test(value)) return value
   // `RetrieveEntities` takes an identifier, a slug or a Linear URL; a name is a search, which may answer more than one.
   const found = await read(account, TOOLS.retrieve, { entities: [{ type: kind, id: value }] }, call)
@@ -1730,7 +1819,7 @@ async function resolveId(read: ToolRead, account: string, kind: "Issue" | "Proje
   throw new SourceError({
     code: "INPUT_INVALID",
     what: `${value} does not name one ${kind.toLowerCase()}`,
-    next: `Pass the UUID of the ${kind.toLowerCase()}, or its Linear identifier or URL.`,
+    next: `Pass the UUID of the ${kind.toLowerCase()}, or its Linear identifier, key or URL.`,
   })
 }
 
@@ -1776,6 +1865,77 @@ function providerWrites(read: ToolRead): ProviderWrites {
       const id = await resolveId(read, account, "Issue", input.issue, call)
       const answer = await read(account, TOOLS.updateIssue, { issue: { id }, sharedWith: [{ type: "add", ids: input.userIds }] }, call)
       return writeAnswer(answer, TOOLS.updateIssue, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async createProject(account, input, call) {
+      const teamId = await resolveId(read, account, "Team", input.team, call)
+      const answer = await read(
+        account,
+        TOOLS.createProject,
+        {
+          name: input["name"],
+          ...(input["description"] === undefined ? {} : { description: input["description"] }),
+          ...(input["content"] === undefined ? {} : { content: input["content"] }),
+          teams: [{ id: teamId }],
+        },
+        call,
+      )
+      return writeAnswer(answer, TOOLS.createProject, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async updateProject(account, input, call) {
+      const id = await resolveId(read, account, "Project", input.project, call)
+      const answer = await read(
+        account,
+        TOOLS.updateProject,
+        {
+          project: { id },
+          ...(input["name"] === undefined ? {} : { name: input["name"] }),
+          ...(input["description"] === undefined ? {} : { description: input["description"] }),
+        },
+        call,
+      )
+      return writeAnswer(answer, TOOLS.updateProject, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async createMilestone(account, input, call) {
+      const projectId = await resolveId(read, account, "Project", input.project, call)
+      const answer = await read(
+        account,
+        TOOLS.createMilestone,
+        {
+          project: { id: projectId },
+          name: input["name"],
+          ...(input["description"] === undefined ? {} : { description: input["description"] }),
+          ...(input["targetDate"] === undefined ? {} : { targetDate: input["targetDate"] }),
+        },
+        call,
+      )
+      return writeAnswer(answer, TOOLS.createMilestone, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async createLabel(account, input, call) {
+      const teamId = input["team"] === undefined ? undefined : await resolveId(read, account, "Team", String(input["team"]), call)
+      const answer = await read(
+        account,
+        TOOLS.createIssueLabel,
+        {
+          name: input["name"],
+          ...(input["description"] === undefined ? {} : { description: input["description"] }),
+          ...(input["color"] === undefined ? {} : { color: input["color"] }),
+          ...(teamId === undefined ? {} : { team: { id: teamId } }),
+        },
+        call,
+      )
+      return writeAnswer(answer, TOOLS.createIssueLabel, (data) => text(data["identifier"]) ?? text(data["id"]))
+    },
+    async setReminder(account, input, call) {
+      const id = await resolveId(read, account, "Issue", input.issue, call)
+      const data = record(await read(account, TOOLS.reminder, { issue: { id }, remindAt: input.remindAt }, call))
+      if (data["success"] === false) throw unreadable(TOOLS.reminder, "the write")
+      return { id }
+    },
+    async deleteIssue(account, input, call) {
+      const id = await resolveId(read, account, "Issue", input.issue, call)
+      const data = record(await read(account, TOOLS.deleteIssue, { issue: { id } }, call))
+      if (data["success"] === false) throw unreadable(TOOLS.deleteIssue, "the write")
+      return { id }
     },
   }
 }
@@ -2107,6 +2267,34 @@ export function createProvider(options: {
         { orderBy: "startsAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(CYCLE_FIELDS) },
         CYCLE_COLUMNS,
         cycleRow,
+        now,
+        call,
+      )
+    },
+
+    async documents({ account, now, call }) {
+      return tableSnapshot(
+        options.read,
+        account,
+        TOOLS.documents,
+        "documents",
+        { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(DOCUMENT_FIELDS) },
+        DOCUMENT_COLUMNS,
+        documentRow,
+        now,
+        call,
+      )
+    },
+
+    async initiatives({ account, now, call }) {
+      return tableSnapshot(
+        options.read,
+        account,
+        TOOLS.initiatives,
+        "initiatives",
+        { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(INITIATIVE_FIELDS) },
+        INITIATIVE_COLUMNS,
+        initiativeRow,
         now,
         call,
       )

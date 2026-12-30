@@ -46,6 +46,7 @@ async function refusal(input, account = "work", method = "events_list") {
   throw new Error("expected a refusal")
 }
 
+const status = await run(runtime, "status", {})
 const work = await page({ source: "linear", since })
 const personal = await page({ source: "linear", since }, "personal")
 const next = await page({ source: "linear", cursor: work.cursor })
@@ -60,7 +61,8 @@ const issues = await run(runtime, "issues", { source: "linear" }, "work")
 const notifications = await run(runtime, "notifications_read", { source: "notifications" }, "work")
 const projects = await run(runtime, "projects_read", { source: "projects" }, "work")
 const cycles = await run(runtime, "cycles_read", { source: "cycles" }, "work")
-const status = await run(runtime, "status", {})
+const documents = await run(runtime, "documents_read", { source: "documents" }, "work")
+const initiatives = await run(runtime, "initiatives_read", { source: "initiatives" }, "work")
 const revokePreview = await run(runtime, "plan_revoke", {}, "work")
 const revokeCommit = await run(runtime, "revoke", { planId: "plan_fixture_revoke_1" }, "work", callFor("work", { plan: revokePreview }))
 
@@ -73,6 +75,12 @@ const ACTION_INPUTS = {
   "linear.document-save": { title: "Handover notes", content: "# Handover\n\nThe queue migration is complete.", scope: "personal" },
   "linear.notification-mark": { notification: "n-work-1", read: true },
   "linear.issue-share": { issue: "ENG-103", people: ["a0000000-0000-4000-8000-0000000000a1"] },
+  "linear.project-create": { name: "Orbit migration", description: "Move the orbit queue.", team: "ENG" },
+  "linear.project-update": { project: "P-APO-1", description: "Updated project summary." },
+  "linear.milestone-create": { project: "P-APO-1", name: "Beta", targetDate: "2027-02-01" },
+  "linear.label-create": { name: "reliability", team: "ENG", color: "#4EA7FC" },
+  "linear.reminder-set": { issue: "ENG-101", remindAt: "2026-12-01T09:00:00.000Z" },
+  "linear.issue-delete": { issue: "ENG-103" },
 }
 
 const actions = []
@@ -213,6 +221,14 @@ const fixture = {
     "linear.cycles": {
       probe: { input: { source: "cycles", account: "work" }, answer: redacted(await probeFor("cycles")) },
       snapshot: { input: { source: "cycles", account: "work" }, answer: redacted(cycles) },
+    },
+    "linear.documents": {
+      probe: { input: { source: "documents", account: "work" }, answer: redacted(await probeFor("documents")) },
+      snapshot: { input: { source: "documents", account: "work" }, answer: redacted(documents) },
+    },
+    "linear.initiatives": {
+      probe: { input: { source: "initiatives", account: "work" }, answer: redacted(await probeFor("initiatives")) },
+      snapshot: { input: { source: "initiatives", account: "work" }, answer: redacted(initiatives) },
     },
   },
   events: { emitted, status: redacted(status, ["events", "status"]) },

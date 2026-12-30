@@ -26,7 +26,7 @@ const classes = (): Record<string, number> => {
 test("the package and the manifest share one name, version and hash", () => {
   assert.equal(manifest.plugin.name, "linear")
   assert.equal(packageName, "@we-the-rebel-alliance/linear-plugin")
-  assert.equal(version, "0.0.12")
+  assert.equal(version, "0.0.13")
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
   assert.deepEqual(manifest.plugin.host, { opencode: "2.6.7", tested: [] })
@@ -45,9 +45,9 @@ test("an untested host starts and reports untested status while a missing API re
   )
 })
 
-test("the methods table classifies all 179 callables and no method is pinned", () => {
-  assert.equal(Object.keys(manifest.methods).length, 179)
-  assert.deepEqual(classes(), { read: 65, send: 8, write: 64, delete: 26, share: 2, admin: 14 })
+test("the methods table classifies all 193 callables and no method is pinned", () => {
+  assert.equal(Object.keys(manifest.methods).length, 193)
+  assert.deepEqual(classes(), { read: 73, send: 8, write: 69, delete: 27, share: 2, admin: 14 })
   for (const [name, item] of Object.entries(manifest.methods)) {
     assert.equal(item.pinned, undefined, `${name} is pinned`)
     if (name.startsWith("mcp:Delete")) assert.equal(item.class, "delete", name)
@@ -62,7 +62,7 @@ test("the methods table classifies all 179 callables and no method is pinned", (
   assert.equal(manifest.methods["accounts_add"]?.accounts, "none")
   assert.equal(manifest.methods["accounts_remove"]?.accounts, "none")
   // A commit takes only the planId the register mints, and the register names the plan's account: no commit takes one.
-  const commitNames = ["commit_comment", "commit_issue_create", "commit_issue_update", "commit_status_update", "commit_document_save", "commit_notification_mark", "commit_issue_share", "revoke"]
+  const commitNames = ["commit_comment", "commit_issue_create", "commit_issue_update", "commit_status_update", "commit_document_save", "commit_notification_mark", "commit_issue_share", "commit_project_create", "commit_project_update", "commit_milestone_create", "commit_label_create", "commit_reminder_set", "commit_issue_delete", "revoke"]
   for (const name of commitNames) assert.equal(manifest.methods[name]?.accounts, "none", name)
   for (const [name, item] of Object.entries(manifest.methods)) {
     if (name === "status" || name === "accounts_list" || name === "accounts_add" || name === "accounts_remove" || commitNames.includes(name)) continue
@@ -106,20 +106,34 @@ test("the handler table declares exactly the manifest's own methods", () => {
     "commit_comment",
     "commit_document_save",
     "commit_issue_create",
+    "commit_issue_delete",
     "commit_issue_share",
     "commit_issue_update",
+    "commit_label_create",
+    "commit_milestone_create",
     "commit_notification_mark",
+    "commit_project_create",
+    "commit_project_update",
+    "commit_reminder_set",
     "commit_status_update",
     "cycles_read",
+    "documents_read",
     "events_list",
+    "initiatives_read",
     "issues",
     "notifications_read",
     "plan_comment",
     "plan_document_save",
     "plan_issue_create",
+    "plan_issue_delete",
     "plan_issue_share",
     "plan_issue_update",
+    "plan_label_create",
+    "plan_milestone_create",
     "plan_notification_mark",
+    "plan_project_create",
+    "plan_project_update",
+    "plan_reminder_set",
     "plan_revoke",
     "plan_status_update",
     "probe",
@@ -155,7 +169,7 @@ test("every own tool description is one line of at most 300 characters", () => {
 })
 
 test("the sources read declared read methods, and their operations are among the method's", () => {
-  const expected = ["linear.activity", "linear.issues", "linear.notifications", "linear.projects", "linear.cycles"]
+  const expected = ["linear.activity", "linear.issues", "linear.notifications", "linear.projects", "linear.cycles", "linear.documents", "linear.initiatives"]
   assert.deepEqual(manifest.sources.map((source) => source.id), expected)
   const activity = findSource(manifest, "linear.activity")
   assert.equal(activity?.kind, "events")
@@ -174,7 +188,7 @@ test("the sources read declared read methods, and their operations are among the
   assert.deepEqual(notifications?.signals, ["bus"])
   assert.equal(notifications?.private, true)
   assert.equal(notifications?.maxBytes, 65536)
-  for (const [id, source] of [["linear.projects", "projects"], ["linear.cycles", "cycles"]] as const) {
+  for (const [id, source] of [["linear.projects", "projects"], ["linear.cycles", "cycles"], ["linear.documents", "documents"], ["linear.initiatives", "initiatives"]] as const) {
     const found = findSource(manifest, id)
     assert.equal(found?.kind, "snapshot", id)
     assert.equal(found?.output, "table", id)
@@ -200,6 +214,8 @@ test("the sources read declared read methods, and their operations are among the
   assert.equal(issues?.signals?.[0], "bus")
   assert.equal(findSource(manifest, "linear.projects")?.signals?.[0], "bus")
   assert.equal(findSource(manifest, "linear.cycles")?.signals, undefined)
+  assert.equal(findSource(manifest, "linear.documents")?.signals?.[0], "bus")
+  assert.equal(findSource(manifest, "linear.initiatives")?.signals, undefined)
 })
 
 test("two aliases resolve to the MCP servers OpenCode signs in to", () => {
@@ -226,6 +242,12 @@ test("the manifest declares every bus event, every action, and an action for eac
       "linear.document-save",
       "linear.notification-mark",
       "linear.issue-share",
+      "linear.project-create",
+      "linear.project-update",
+      "linear.milestone-create",
+      "linear.label-create",
+      "linear.reminder-set",
+      "linear.issue-delete",
     ],
   )
   // Each action's preview is a read method and its commit is a write, and every commit names its preview.
@@ -249,6 +271,12 @@ test("the manifest declares every bus event, every action, and an action for eac
     "linear.document-save": ["local"],
     "linear.notification-mark": ["local"],
     "linear.issue-share": ["notify"],
+    "linear.project-create": ["notify"],
+    "linear.project-update": ["notify"],
+    "linear.milestone-create": ["notify"],
+    "linear.label-create": ["local"],
+    "linear.reminder-set": ["local"],
+    "linear.issue-delete": ["irreversible"],
   })
   const writing = Object.entries(manifest.methods).filter(([, item]) => item.class !== "read")
   assert.notDeepEqual(writing, [])
@@ -291,7 +319,7 @@ test("an act's fenced session allows the identity read a commit resolves an iden
   // A commit resolves an identifier to a UUID through `RetrieveEntities` before it writes. `act` fences the commit to
   // exactly the action's declared operations, so a commit without `RetrieveEntities` would answer PERMISSION_DENIED
   // for the resolution before its write ever ran.
-  for (const id of ["linear.comment", "linear.issue-update", "linear.status-update", "linear.issue-share"]) {
+  for (const id of ["linear.comment", "linear.issue-update", "linear.status-update", "linear.issue-share", "linear.project-create", "linear.project-update", "linear.milestone-create", "linear.label-create", "linear.reminder-set", "linear.issue-delete"]) {
     const action = manifest.actions.find((entry) => entry.id === id)
     assert.ok(action !== undefined, id)
     const rules = actSessionRules(manifest, action, { action: id, account: "work" }, "commit", ["work", "personal"])

@@ -22,7 +22,7 @@ import { eventsListHandler } from "./events-list.ts"
 import { issuesHandler } from "./issues.ts"
 import { notificationsHandler } from "./notifications.ts"
 import { probeHandler } from "./probe.ts"
-import { cyclesHandler, projectsHandler } from "./projects.ts"
+import { cyclesHandler, documentsHandler, initiativesHandler, projectsHandler } from "./projects.ts"
 import { planRevokeHandler, revokeHandler } from "./revoke.ts"
 import { statusHandler } from "./status.ts"
 import { createOwnerStore, type OwnerStore } from "../owners.ts"
@@ -92,6 +92,8 @@ export function handlersFor(runtime: HandlerRuntime): HandlerTable {
     notifications_read: notificationsHandler(runtime),
     projects_read: projectsHandler(runtime),
     cycles_read: cyclesHandler(runtime),
+    documents_read: documentsHandler(runtime),
+    initiatives_read: initiativesHandler(runtime),
     plan_revoke: planRevokeHandler(),
     revoke: revokeHandler(runtime, owners),
     ...actionHandlers(runtime),

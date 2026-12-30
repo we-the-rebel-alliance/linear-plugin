@@ -94,6 +94,6 @@ export function snapshotEnvelope(data: JsonSchema): JsonSchema {
 /** The one input every snapshot handler takes: the source to read. */
 export const SNAPSHOT_INPUT: JsonSchema = {
   type: "object",
-  properties: { source: { type: "string", description: "The source to read: notifications, projects or cycles." } },
+  properties: { source: { type: "string", description: "The source to read: notifications, projects, cycles, documents or initiatives." } },
   additionalProperties: false,
 }

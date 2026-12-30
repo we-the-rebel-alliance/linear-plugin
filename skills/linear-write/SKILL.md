@@ -9,17 +9,18 @@ If Linear's tools are absent, open `/mcps`, choose `linear` (or `linear-work` fo
 # Changing Linear
 
 Use this skill for Linear changes only, not Jira, GitHub or Notion. The `access` option decides whether a change
-asks. At the default `all`, local action commits run without a prompt, except `revoke`, whose local sign-in reset
-still asks, while nonlocal action commits and raw Linear mutation tools also ask; at `ask-changes` each change asks
-first, and at `read-only` changes are denied. The plugin wires no grant verifier and the stock OpenCode 2.6.7 host
+asks. At the default `all`, every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every
+mutating method, and at `read-only` changes are denied. Workspace document saves still ask every time, and user OpenCode
+rules always apply. The plugin wires no grant verifier and the stock OpenCode 2.6.7 host
 injects none, so RPC action grants are unavailable and fail closed with `GRANT_INVALID`; the host permission ask is
 the confirmation path. Find and read items as the `linear` skill says, through the account's own server
 (`linear_<tool>` or `linear-work_<tool>`).
 
 Two ways reach a change:
 
-- **The plugin's own eight actions**, each a preview and a commit: seven typed writes and `revoke`. Plan with
-  `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`, `plan_status_update`,
+- **The plugin's own fourteen actions**, each a preview and a commit: thirteen typed writes and `revoke`. Plan with
+  `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`, `plan_issue_delete`, `plan_status_update`,
+  `plan_project_create`, `plan_project_update`, `plan_milestone_create`, `plan_label_create`, `plan_reminder_set`,
   `plan_document_save`, `plan_notification_mark`, `plan_issue_share` or `plan_revoke`; the preview writes nothing and
   answers the exact change with its cost and whom it reaches. Show that to the user, and commit with the `planId` it
   answered through the matching commit method. The commit runs only the plan it stored and resolves an identifier to

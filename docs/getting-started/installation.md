@@ -10,11 +10,11 @@ for the development checks.
 
 ```sh
 # install a published beta release
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.12
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13
 opencode reload
 ```
 
-`v0.0.12` is a release for OpenCode 2.6.7.
+`v0.0.13` is a release for OpenCode 2.6.7.
 
 ## Sign in
 
@@ -38,7 +38,7 @@ One alias per Linear workspace, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.12",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.13",
       "options": {
         "accounts": {
           "work": {},

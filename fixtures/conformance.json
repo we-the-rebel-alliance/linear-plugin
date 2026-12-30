@@ -219,7 +219,7 @@
                 "hash": "sha256:243ca08b3beae7bb443347c3a939315a14db4406148b46dc0749755d717c796a"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IlJrenVhMHNZZ19KaG5PcFF4WVJxX0YifQ",
             "more": false,
             "trust": "untrusted",
             "refused": [
@@ -315,7 +315,7 @@
                 "hash": "sha256:21ab9a28c7342bb3cb0c8b72ab5aff7444722b9aa593d173968cd394acb5f063"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6ImFhMzBiMmFjOTdkN2QzMjUiLCJpIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sIm4iOlsxNzk1NDYwNDAwMDAwLCJub3RpZmljYXRpb246bi1zdHVkaW8tMSJdLCJjIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sInNpIjoiRlNjWFJVIiwic24iOiJISG1fd18iLCJzYyI6IkZTY1hSVSIsImYiOjE3OTM0OTEyMDAwMDAsIm8iOiJVOVB4dmpFUWJiQ194Q01xaVpMc21uIn0",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6ImFhMzBiMmFjOTdkN2QzMjUiLCJpIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sIm4iOlsxNzk1NDYwNDAwMDAwLCJub3RpZmljYXRpb246bi1zdHVkaW8tMSJdLCJjIjpbMTc5NTQ1NjgwMDAwMCwiU1RVRElPLTFAMjAyNi0xMS0yM1QxODowMDowMC4wMDBaIl0sInNpIjoiRlNjWFJVIiwic24iOiJISG1fd18iLCJzYyI6IkZTY1hSVSIsImYiOjE3OTM0OTEyMDAwMDAsIm8iOiI0OWJqcXhjVVdGZEx5S3IxS3ltMGx0In0",
             "more": false,
             "trust": "untrusted",
             "plugin": "@we-the-rebel-alliance/linear-plugin",
@@ -327,7 +327,7 @@
           "input": {
             "source": "linear",
             "account": "work",
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ"
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IlJrenVhMHNZZ19KaG5PcFF4WVJxX0YifQ"
           },
           "expect": "empty",
           "answer": {
@@ -344,7 +344,7 @@
               ]
             },
             "events": [],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IlJrenVhMHNZZ19KaG5PcFF4WVJxX0YifQ",
             "more": false,
             "trust": "untrusted",
             "plugin": "@we-the-rebel-alliance/linear-plugin",
@@ -373,7 +373,7 @@
               ]
             },
             "events": [],
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTU2NDgwMDAwMCwiIl0sIm4iOlsxNzk1NTY0ODAwMDAwLCIiXSwic2kiOiIiLCJzbiI6IiIsImYiOjE3OTU1NjQ4MDAwMDAsIm8iOiJZVEVJN3hiYWxpZ2JpQmJ3RzlzV2dSIn0",
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTU2NDgwMDAwMCwiIl0sIm4iOlsxNzk1NTY0ODAwMDAwLCIiXSwic2kiOiIiLCJzbiI6IiIsImYiOjE3OTU1NjQ4MDAwMDAsIm8iOiJSa3p1YTBzWWdfSmhuT3BReFlScV9GIn0",
             "more": false,
             "trust": "untrusted",
             "plugin": "@we-the-rebel-alliance/linear-plugin",
@@ -385,7 +385,7 @@
           "input": {
             "source": "linear",
             "account": "personal",
-            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IllURUk3eGJhbGlnYmlCYndHOXNXZ1IifQ"
+            "cursor": "eyJ2IjoyLCJzIjoibGluZWFyIiwiYiI6IjI4YjRmNDk2ZmE2ZDc3YTkiLCJpIjpbMTc5NTUxNDQwMDAwMCwiRU5HLTEwMUAyMDI2LTExLTI0VDEwOjAwOjAwLjAwMFoiXSwibiI6WzE3OTU1MTgwMDAwMDAsIm5vdGlmaWNhdGlvbjpuLXdvcmstMSJdLCJjIjpbMTc5NTMzNDQwMDAwMCwiRU5HLTEwM0AyMDI2LTExLTIyVDA4OjAwOjAwLjAwMFoiXSwic2kiOiJwUUZFZF8iLCJzbiI6IlQ0Ykp4SyIsInNjIjoiczI0NXl3IiwiZiI6MTc5MzQ5MTIwMDAwMCwibyI6IlJrenVhMHNZZ19KaG5PcFF4WVJxX0YifQ"
           },
           "expect": "CURSOR_INVALID",
           "refuses": "CURSOR_INVALID: the cursor belongs to another plugin, source or account. Next step: Read again without the cursor, with since, to start a fresh window."
@@ -707,6 +707,168 @@
           "trust": "untrusted"
         }
       }
+    },
+    "linear.documents": {
+      "probe": {
+        "input": {
+          "source": "documents",
+          "account": "work"
+        },
+        "answer": {
+          "source": "documents",
+          "account": "work",
+          "owner": {
+            "id": "linear:U-ACME-ADA",
+            "label": "Ada Lane (acme)",
+            "orgs": [
+              {
+                "id": "linear-workspace:ws-acme",
+                "label": "Acme"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "snapshot": {
+        "input": {
+          "source": "documents",
+          "account": "work"
+        },
+        "answer": {
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "title",
+                "label": "Title"
+              },
+              {
+                "key": "project",
+                "label": "Project"
+              },
+              {
+                "key": "owner",
+                "label": "Owner"
+              },
+              {
+                "key": "updated_at",
+                "label": "Updated"
+              },
+              {
+                "key": "url",
+                "label": "URL"
+              }
+            ],
+            "rows": [
+              {
+                "title": "Handover notes",
+                "project": "Apollo",
+                "owner": "Ada Lane",
+                "updated_at": "2026-11-24T13:00:00.000Z",
+                "url": "https://linear.app/acme/document/handover-notes"
+              },
+              {
+                "title": "Queue runbook",
+                "project": "Borealis",
+                "owner": "Kai Mensah",
+                "updated_at": "2026-11-19T08:00:00.000Z",
+                "url": "https://linear.app/acme/document/queue-runbook"
+              }
+            ],
+            "truncated": false
+          },
+          "asOf": "2026-11-25T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      }
+    },
+    "linear.initiatives": {
+      "probe": {
+        "input": {
+          "source": "initiatives",
+          "account": "work"
+        },
+        "answer": {
+          "source": "initiatives",
+          "account": "work",
+          "owner": {
+            "id": "linear:U-ACME-ADA",
+            "label": "Ada Lane (acme)",
+            "orgs": [
+              {
+                "id": "linear-workspace:ws-acme",
+                "label": "Acme"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "snapshot": {
+        "input": {
+          "source": "initiatives",
+          "account": "work"
+        },
+        "answer": {
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name"
+              },
+              {
+                "key": "status",
+                "label": "Status"
+              },
+              {
+                "key": "owner",
+                "label": "Owner"
+              },
+              {
+                "key": "lead_team",
+                "label": "Lead team"
+              },
+              {
+                "key": "target",
+                "label": "Target"
+              },
+              {
+                "key": "updated_at",
+                "label": "Updated"
+              },
+              {
+                "key": "url",
+                "label": "URL"
+              }
+            ],
+            "rows": [
+              {
+                "name": "<redacted:personal>",
+                "status": "Active",
+                "owner": "Ada Lane",
+                "lead_team": "Engineering",
+                "target": "2027-03-31T00:00:00.000Z",
+                "updated_at": "2026-11-24T14:00:00.000Z",
+                "url": "https://linear.app/acme/initiative/platform-reliability"
+              },
+              {
+                "name": "<redacted:personal>",
+                "status": "Planned",
+                "owner": "Kai Mensah",
+                "lead_team": "Engineering",
+                "target": null,
+                "updated_at": "2026-11-18T10:00:00.000Z",
+                "url": "https://linear.app/acme/initiative/customer-onboarding"
+              }
+            ],
+            "truncated": false
+          },
+          "asOf": "2026-11-25T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      }
     }
   },
   "events": {
@@ -717,7 +879,7 @@
     ],
     "status": {
       "name": "linear",
-      "version": "0.0.12",
+      "version": "0.0.13",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",
@@ -1010,14 +1172,219 @@
           "trust": "untrusted"
         }
       }
+    },
+    {
+      "id": "linear.project-create",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "name": "<redacted:personal>",
+            "description": "Move the orbit queue.",
+            "team": "ENG",
+            "userId": "U-ACME-ADA"
+          },
+          "reaches": [
+            {
+              "id": "linear:team:ENG",
+              "label": "the team ENG"
+            }
+          ],
+          "changes": [
+            "Create a project named \"Orbit migration\" in the team ENG as the account's own Linear user.",
+            "Team members can see the project immediately."
+          ],
+          "cost": "Creating a project is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-NEW-1",
+            "url": "https://linear.app/acme/project/new-project"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.project-update",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-APO-1",
+            "description": "Updated project summary.",
+            "userId": "U-ACME-ADA"
+          },
+          "reaches": [
+            {
+              "id": "linear:project:P-APO-1",
+              "label": "the project P-APO-1"
+            }
+          ],
+          "changes": [
+            "Change the project P-APO-1, its summary is replaced.",
+            "Everyone who follows the project sees the change."
+          ],
+          "cost": "Updating a project is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-APO-1",
+            "url": "https://linear.app/acme/project/P-APO-1"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.milestone-create",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-APO-1",
+            "name": "<redacted:personal>",
+            "targetDate": "2027-02-01",
+            "userId": "U-ACME-ADA"
+          },
+          "reaches": [
+            {
+              "id": "linear:project:P-APO-1",
+              "label": "the project P-APO-1"
+            }
+          ],
+          "changes": [
+            "Create a milestone named \"Beta\" on the project P-APO-1 targeting 2027-02-01 as the account's own Linear user.",
+            "Project followers see the milestone immediately."
+          ],
+          "cost": "Creating a milestone is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "project": "P-APO-1",
+            "milestone": "66666666-6666-4666-8666-666666666666",
+            "url": "https://linear.app/acme/project/P-APO-1/milestone/1"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.label-create",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "name": "<redacted:personal>",
+            "color": "#4EA7FC",
+            "team": "ENG",
+            "userId": "U-ACME-ADA"
+          },
+          "reaches": [
+            {
+              "id": "linear:team:ENG",
+              "label": "the team ENG"
+            }
+          ],
+          "changes": [
+            "Create an issue label named \"reliability\" in the team ENG as the account's own Linear user."
+          ],
+          "cost": "Creating a label is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "label": "77777777-7777-4777-8777-777777777777",
+            "url": "https://linear.app/acme/settings/labels"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.reminder-set",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-101",
+            "remindAt": "2026-12-01T09:00:00.000Z",
+            "userId": "U-ACME-ADA"
+          },
+          "changes": [
+            "Set a Linear reminder on the issue ENG-101 for 2026-12-01T09:00:00.000Z, as the account's own Linear user."
+          ],
+          "cost": "Setting a reminder is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-101",
+            "remindAt": "2026-12-01T09:00:00.000Z"
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "linear.issue-delete",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-103",
+            "userId": "U-ACME-ADA"
+          },
+          "reaches": [
+            {
+              "id": "linear:ENG-103",
+              "label": "the issue ENG-103"
+            }
+          ],
+          "changes": [
+            "Delete the issue ENG-103 permanently as the account's own Linear user.",
+            "Linear cannot undo the delete through this plugin, and the issue's discussion is removed."
+          ],
+          "cost": "Deleting an issue is free; Linear's own rate limits apply.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "issue": "ENG-103",
+            "deleted": true
+          },
+          "trust": "untrusted"
+        }
+      }
     }
   ],
   "grants": {
-    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi9JXngVVOUNsGBvlzJwXN31lHwBKgwbpsEZz/cdx5hE=\n-----END PUBLIC KEY-----\n",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAItbF91p0Z1LXPnNI81pxBy3liYGXhQ3Q+ODTAtCe7Lk=\n-----END PUBLIC KEY-----\n",
     "cases": [
       {
         "name": "valid",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfdmFsaWRfMSIsImNmbSI6dHJ1ZX0.tO4KwbffnQYmt3uAb4WVEZbfB4L5lcZFCRKeRIz4iXQyWJnanViD_0DDAYzL676EkQy0HQRGamMjZ_kbz5IXCQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfdmFsaWRfMSIsImNmbSI6dHJ1ZX0.oDS8R5i7H0zNPAcaecMPxR24dVWD25bd-708qgcE9EmHclfPQz5NKTMhzbOtPXP79Vd87wXaG7bXHdLrINCECA",
         "input": {
           "issue": "ENG-103",
           "people": [
@@ -1046,7 +1413,7 @@
       },
       {
         "name": "wrong audience",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJjb21taXRfaXNzdWVfc2hhcmUiLCJhY2NvdW50Ijoid29yayIsInNjb3BlIjp7fSwiYWN0IjoibGluZWFyLmlzc3VlLXNoYXJlIiwiZGlnZXN0Ijoic2hhMjU2OmUxOTczYzJhYzU0ODJjZDVjYzZhYTE5ZGMyZjU2ODg1Mzg3MmRhMjJjMWM5MDhmY2FjYzZlZGIwMGQ1YmQ0ZWEiLCJtYW5pZmVzdCI6InNoYTI1NjphYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImxpbmVhcl93cm9uZ19hdWRfMSIsImNmbSI6dHJ1ZX0.dPiodvwbvJddYO8mUHclBC7mVbnighbN7y4NH-hK7FjJxObf2zcmiGnVkpWPxEAgpZdh6CN-S7WZPJhA4XqVBw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJjb21taXRfaXNzdWVfc2hhcmUiLCJhY2NvdW50Ijoid29yayIsInNjb3BlIjp7fSwiYWN0IjoibGluZWFyLmlzc3VlLXNoYXJlIiwiZGlnZXN0Ijoic2hhMjU2OmUxOTczYzJhYzU0ODJjZDVjYzZhYTE5ZGMyZjU2ODg1Mzg3MmRhMjJjMWM5MDhmY2FjYzZlZGIwMGQ1YmQ0ZWEiLCJtYW5pZmVzdCI6InNoYTI1NjphYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImxpbmVhcl93cm9uZ19hdWRfMSIsImNmbSI6dHJ1ZX0.gPwXkDJJ1jVBvC8q6xqFYkIa33_FFftdyixaBMbNJjvL-EflucY0KSqYmIzr9iMDpmSy9PSPBfvyytAdXvCwCg",
         "input": {
           "issue": "ENG-103",
           "people": [
@@ -1076,7 +1443,7 @@
       },
       {
         "name": "replayed",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfdmFsaWRfMSIsImNmbSI6dHJ1ZX0.tO4KwbffnQYmt3uAb4WVEZbfB4L5lcZFCRKeRIz4iXQyWJnanViD_0DDAYzL676EkQy0HQRGamMjZ_kbz5IXCQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfdmFsaWRfMSIsImNmbSI6dHJ1ZX0.oDS8R5i7H0zNPAcaecMPxR24dVWD25bd-708qgcE9EmHclfPQz5NKTMhzbOtPXP79Vd87wXaG7bXHdLrINCECA",
         "input": {
           "issue": "ENG-103",
           "people": [
@@ -1108,7 +1475,7 @@
       },
       {
         "name": "expired",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTAwMCwiZXhwIjoxNzk5OTk5MDYwLCJqdGkiOiJsaW5lYXJfZXhwaXJlZF8xIiwiY2ZtIjp0cnVlfQ.6dAoJQfbGjtBLEJxXvvYT-mGdcbW8gdTNQkjtbpMPvIOLM9duiayeKk0aFy5Mx4Jn2yyHWp8xcR4bB-J_wnYCQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjplMTk3M2MyYWM1NDgyY2Q1Y2M2YWExOWRjMmY1Njg4NTM4NzJkYTIyYzFjOTA4ZmNhY2M2ZWRiMDBkNWJkNGVhIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTAwMCwiZXhwIjoxNzk5OTk5MDYwLCJqdGkiOiJsaW5lYXJfZXhwaXJlZF8xIiwiY2ZtIjp0cnVlfQ.o4Bts0gT2PeDaxgkOAzUGqKwv83AY8VfbVW1v5Id33JxdQtylqkwCvZw3OULy_WPIcCwU6ihYOHllLpZDn4ABA",
         "input": {
           "issue": "ENG-103",
           "people": [
@@ -1138,7 +1505,7 @@
       },
       {
         "name": "digest mismatch",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjpkZTM4ZTFlNzYzNzE5Y2ZlYTI4NGMxZDU3NzQ1MjQyMWZiYzNhMWFiMDYxZGMyNTJiMjMzZTQ5ZGVhNDk4MTgxIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfZGlnZXN0XzEiLCJjZm0iOnRydWV9.9AG8MRa4N-8hNgdaTWy5S9-QQNj-fb1RSW241OpAW9phpiLDLzYX0Xkk2c5t538jEVpzw5RMKeDsTR76fFwkDA",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2xpbmVhci1wbHVnaW4iLCJjb25zdW1lciI6ImNvbnN1bWVyOmZpeHR1cmUiLCJjYXBhYmlsaXR5IjoiY29tbWl0X2lzc3VlX3NoYXJlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImxpbmVhci5pc3N1ZS1zaGFyZSIsImRpZ2VzdCI6InNoYTI1NjpkZTM4ZTFlNzYzNzE5Y2ZlYTI4NGMxZDU3NzQ1MjQyMWZiYzNhMWFiMDYxZGMyNTJiMjMzZTQ5ZGVhNDk4MTgxIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJsaW5lYXJfZGlnZXN0XzEiLCJjZm0iOnRydWV9.OiKz8RiEQja2uvQqxELIml6LEXWWzf5Cuu_hlfRTljlI8kuY4uqWnDj84OcuPFJhmrKRC8MlZL0YZA-t1pyWAg",
         "input": {
           "issue": "ENG-103",
           "people": [
@@ -1204,6 +1571,32 @@
         "people": [
           "a0000000-0000-4000-8000-0000000000a1"
         ]
+      },
+      "plan_project_create": {
+        "name": "Orbit migration",
+        "description": "Move the orbit queue.",
+        "team": "ENG"
+      },
+      "plan_project_update": {
+        "project": "P-APO-1",
+        "description": "Updated project summary."
+      },
+      "plan_milestone_create": {
+        "project": "P-APO-1",
+        "name": "Beta",
+        "targetDate": "2027-02-01"
+      },
+      "plan_label_create": {
+        "name": "reliability",
+        "team": "ENG",
+        "color": "#4EA7FC"
+      },
+      "plan_reminder_set": {
+        "issue": "ENG-101",
+        "remindAt": "2026-12-01T09:00:00.000Z"
+      },
+      "plan_issue_delete": {
+        "issue": "ENG-103"
       }
     }
   }

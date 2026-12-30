@@ -16,10 +16,10 @@ Releases are unsigned by default (decision 0034); the sums are the check.
 
 ## Install a release
 
-`v0.0.12` is a release for OpenCode 2.6.7. Install it with:
+`v0.0.13` is a release for OpenCode 2.6.7. Install it with:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.12
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13
 ```
 
 While the plugin is `0.x`, a minor release may break. Only the latest release is supported.

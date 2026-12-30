@@ -1,5 +1,5 @@
 /**
- * The five sources and eight actions the plugin declares, driven through their handlers.
+ * The seven sources and fourteen actions the plugin declares, driven through their handlers.
  *
  * A source answers the contract's own output inside the snapshot envelope the consumer's `acceptAnswer` checks; an
  * action previews without writing, commits exactly what it previewed once, and nudges the sources it reaches. Every
@@ -138,6 +138,52 @@ test("linear.cycles answers the table snapshot the consumer's check accepts", as
   for (const row of data.rows) assert.deepEqual(Object.keys(row).sort(), keys)
 })
 
+test("linear.documents answers the table snapshot the consumer's check accepts", async () => {
+  const answer = await run(runtime, "documents_read", { source: "documents" })
+  const source = findSource(manifest, "linear.documents")
+  assert.ok(source !== undefined)
+  const accepted = acceptAnswer(source, "work", answer)
+  if (!accepted.ok) throw new Error(accepted.failure.message)
+  const data = (answer as { data: { columns: readonly { key: string }[]; rows: readonly Record<string, unknown>[]; truncated: boolean } }).data
+  assert.deepEqual(
+    data.columns.map((column) => column.key),
+    ["title", "project", "owner", "updated_at", "url"],
+  )
+  assert.equal(data.truncated, false)
+  assert.deepEqual(
+    data.rows.map((row) => [row["title"], row["project"], row["owner"]]),
+    [
+      ["Handover notes", "Apollo", "Ada Lane"],
+      ["Queue runbook", "Borealis", "Kai Mensah"],
+    ],
+  )
+  const keys = data.columns.map((column) => column.key).sort()
+  for (const row of data.rows) assert.deepEqual(Object.keys(row).sort(), keys)
+})
+
+test("linear.initiatives answers the table snapshot the consumer's check accepts", async () => {
+  const answer = await run(runtime, "initiatives_read", { source: "initiatives" })
+  const source = findSource(manifest, "linear.initiatives")
+  assert.ok(source !== undefined)
+  const accepted = acceptAnswer(source, "work", answer)
+  if (!accepted.ok) throw new Error(accepted.failure.message)
+  const data = (answer as { data: { columns: readonly { key: string }[]; rows: readonly Record<string, unknown>[]; truncated: boolean } }).data
+  assert.deepEqual(
+    data.columns.map((column) => column.key),
+    ["name", "status", "owner", "lead_team", "target", "updated_at", "url"],
+  )
+  assert.equal(data.truncated, false)
+  assert.deepEqual(
+    data.rows.map((row) => [row["name"], row["status"], row["owner"], row["lead_team"]]),
+    [
+      ["Platform reliability", "Active", "Ada Lane", "Engineering"],
+      ["Customer onboarding", "Planned", "Kai Mensah", "Engineering"],
+    ],
+  )
+  const keys = data.columns.map((column) => column.key).sort()
+  for (const row of data.rows) assert.deepEqual(Object.keys(row).sort(), keys)
+})
+
 test("a project or cycle row with a pasted credential is dropped from the table, never listed", async () => {
   const key = ["sk", "live", "abcdefghijklmnopqrstuvwx"].join("_")
   const noisy = runtimeFor(undefined, {
@@ -175,6 +221,8 @@ test("each new source names itself in a probe, so a collector binds its own sour
     ["notifications", "linear.notifications"],
     ["projects", "linear.projects"],
     ["cycles", "linear.cycles"],
+    ["documents", "linear.documents"],
+    ["initiatives", "linear.initiatives"],
   ] as const) {
     const answer = (await run(runtime, "probe", { source })) as Record<string, unknown>
     assert.equal(answer["source"], source, id)
@@ -255,6 +303,54 @@ const ACTIONS: readonly {
     output: ["account", "issue", "shared"],
     reaches: "the person a0000000-0000-4000-8000-0000000000a1",
   },
+  {
+    id: "linear.project-create",
+    preview: "plan_project_create",
+    commit: "commit_project_create",
+    input: { name: "Orbit migration", description: "Move the orbit queue.", team: "ENG" },
+    output: ["account", "project"],
+    reaches: "the team ENG",
+  },
+  {
+    id: "linear.project-update",
+    preview: "plan_project_update",
+    commit: "commit_project_update",
+    input: { project: "P-APO-1", description: "Updated project summary." },
+    output: ["account", "project"],
+    reaches: "the project P-APO-1",
+  },
+  {
+    id: "linear.milestone-create",
+    preview: "plan_milestone_create",
+    commit: "commit_milestone_create",
+    input: { project: "P-APO-1", name: "Beta", targetDate: "2027-02-01" },
+    output: ["account", "project", "milestone"],
+    reaches: "the project P-APO-1",
+  },
+  {
+    id: "linear.label-create",
+    preview: "plan_label_create",
+    commit: "commit_label_create",
+    input: { name: "reliability", team: "ENG", color: "#4EA7FC" },
+    output: ["account", "label"],
+    reaches: "the team ENG",
+  },
+  {
+    id: "linear.reminder-set",
+    preview: "plan_reminder_set",
+    commit: "commit_reminder_set",
+    input: { issue: "ENG-101", remindAt: "2026-12-01T09:00:00.000Z" },
+    output: ["account", "issue", "remindAt"],
+    reaches: "no one",
+  },
+  {
+    id: "linear.issue-delete",
+    preview: "plan_issue_delete",
+    commit: "commit_issue_delete",
+    input: { issue: "ENG-103" },
+    output: ["account", "issue", "deleted"],
+    reaches: "the issue ENG-103",
+  },
 ]
 
 test("every action previews the exact change without writing anything", async () => {
@@ -274,6 +370,12 @@ test("every action previews the exact change without writing anything", async ()
     ["linear.document-save", ["local"], false],
     ["linear.comment", ["notify"], false],
     ["linear.issue-share", ["notify"], false],
+    ["linear.project-create", ["notify"], false],
+    ["linear.project-update", ["notify"], false],
+    ["linear.milestone-create", ["notify"], false],
+    ["linear.label-create", ["local"], false],
+    ["linear.reminder-set", ["local"], false],
+    ["linear.issue-delete", ["irreversible"], false],
   ] as const) {
     const declared = manifest.actions.find((entry) => entry.id === id)
     assert.deepEqual(declared?.effects, [...effects], id)
@@ -336,6 +438,12 @@ test("a preview refuses an empty text, a long text and an unknown verdict", asyn
   assert.equal(await codeOf(() => plan("plan_issue_share", { issue: "ENG-103", people: [] })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_issue_share", { issue: "ENG-103", people: ["Ada Lane"] })), "INPUT_INVALID")
   assert.equal(await codeOf(() => plan("plan_notification_mark", { notification: "n-work-1", read: "yes" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_project_create", { name: "Orbit" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_project_update", { project: "P-APO-1" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_milestone_create", { project: "P-APO-1", name: "Beta", targetDate: "2027-13-40" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_label_create", { name: "reliability", color: "blue" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_reminder_set", { issue: "ENG-101", remindAt: "tomorrow" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => plan("plan_issue_delete", { issue: "" })), "INPUT_INVALID")
 })
 
 test("a preview refuses an assignee that is not a user UUID, so Linear never sees a display name", async () => {
@@ -382,6 +490,12 @@ test("card action bindings avoid title overwrite and notification-mark collision
   assert.deepEqual(statusUpdate?.appliesTo, { sources: ["linear.projects"] })
   const mark = manifest.actions.find((entry) => entry.id === "linear.notification-mark")
   assert.deepEqual(mark?.appliesTo, { sources: ["linear.notifications"] })
+  assert.deepEqual(manifest.actions.find((entry) => entry.id === "linear.document-save")?.appliesTo, { sources: ["linear.documents"] })
+  const issueDelete = manifest.actions.find((entry) => entry.id === "linear.issue-delete")
+  assert.deepEqual(issueDelete?.appliesTo, {
+    sources: ["linear.activity", "linear.issues"],
+    events: [{ kind: "issue", input: { issue: "ids.issueId" } }],
+  })
 })
 
 test("marking a notification read is local, says it reaches no one and claims no undo action", async () => {
@@ -435,6 +549,78 @@ test("the status-update write resolves a project identifier and calls the live C
   assert.deepEqual(seen[3]?.input, { projectId: "a1000000-0000-4000-8000-0000000000a1", body: "On track.", health: "onTrack" })
   assert.equal(committed.output["project"], "P-APO-1")
   assert.equal(committed.output["url"], "https://linear.app/acme/project/P-APO-1/update/1")
+})
+
+test("the six new action writes map to their live Linear tools with resolved team and project UUIDs", async () => {
+  const seen: { tool: string; input: Readonly<Record<string, unknown>> }[] = []
+  const watched = runtimeFor(undefined, {
+    provider: createProvider({
+      plugin: manifest.plugin.name,
+      package: packageName,
+      read: async (account, tool, input, call) => {
+        seen.push({ tool, input })
+        return fakeRead(account, tool, input, call)
+      },
+    }),
+  })
+  const cases: readonly {
+    preview: string
+    commit: string
+    input: Readonly<Record<string, unknown>>
+    tool: string
+    expected: Readonly<Record<string, unknown>>
+  }[] = [
+    {
+      preview: "plan_project_create",
+      commit: "commit_project_create",
+      input: { name: "Orbit migration", description: "Move the orbit queue.", team: "ENG" },
+      tool: "CreateProject",
+      expected: { name: "Orbit migration", description: "Move the orbit queue.", teams: [{ id: "00000000-0000-4000-8000-0000000000e1" }] },
+    },
+    {
+      preview: "plan_project_update",
+      commit: "commit_project_update",
+      input: { project: "P-APO-1", description: "Updated project summary." },
+      tool: "UpdateProject",
+      expected: { project: { id: "a1000000-0000-4000-8000-0000000000a1" }, description: "Updated project summary." },
+    },
+    {
+      preview: "plan_milestone_create",
+      commit: "commit_milestone_create",
+      input: { project: "P-APO-1", name: "Beta", targetDate: "2027-02-01" },
+      tool: "CreateProjectMilestone",
+      expected: { project: { id: "a1000000-0000-4000-8000-0000000000a1" }, name: "Beta", targetDate: "2027-02-01" },
+    },
+    {
+      preview: "plan_label_create",
+      commit: "commit_label_create",
+      input: { name: "reliability", team: "ENG", color: "#4EA7FC" },
+      tool: "CreateIssueLabel",
+      expected: { name: "reliability", color: "#4EA7FC", team: { id: "00000000-0000-4000-8000-0000000000e1" } },
+    },
+    {
+      preview: "plan_reminder_set",
+      commit: "commit_reminder_set",
+      input: { issue: "ENG-101", remindAt: "2026-12-01T09:00:00.000Z" },
+      tool: "SetReminder",
+      expected: { issue: { id: "00000000-0000-4000-8000-000000000101" }, remindAt: "2026-12-01T09:00:00.000Z" },
+    },
+    {
+      preview: "plan_issue_delete",
+      commit: "commit_issue_delete",
+      input: { issue: "ENG-103" },
+      tool: "DeleteIssue",
+      expected: { issue: { id: "00000000-0000-4000-8000-000000000103" } },
+    },
+  ]
+  for (const entry of cases) {
+    seen.length = 0
+    const preview = (await run(watched, entry.preview as never, entry.input)) as Preview
+    await run(watched, entry.commit as never, {}, "work", callFor("work", { plan: preview }))
+    const writes = seen.filter((call) => call.tool === entry.tool)
+    assert.equal(writes.length, 1, entry.tool)
+    assert.deepEqual(writes[0]?.input, entry.expected, entry.tool)
+  }
 })
 
 test("plan_issue_update rejects labels and commit_issue_update calls UpdateIssue once with only requested fields", async () => {
@@ -541,8 +727,8 @@ test("a stored plan with no snapshot is refused before a write, whatever its met
 })
 
 test("the snapshots stamp their asOf with the clock, not the wall time", async () => {
-  for (const method of ["notifications_read", "projects_read", "cycles_read"] as const) {
-    const source = method === "notifications_read" ? "notifications" : method === "projects_read" ? "projects" : "cycles"
+  for (const method of ["notifications_read", "projects_read", "cycles_read", "documents_read", "initiatives_read"] as const) {
+    const source = method === "notifications_read" ? "notifications" : method === "projects_read" ? "projects" : method === "cycles_read" ? "cycles" : method === "documents_read" ? "documents" : "initiatives"
     const answer = (await run(runtime, method, { source })) as { asOf: string; trust: string }
     assert.equal(answer.asOf, new Date(NOW).toISOString(), method)
     assert.equal(answer.trust, "untrusted", method)
@@ -564,6 +750,12 @@ test("every preview answers changes within the contract's 500-character limit, e
       plan_document_save: { title: "D".repeat(512), content: "c".repeat(16_000), scope: "workspace" },
       plan_notification_mark: { notification: "n".repeat(128), read: true },
       plan_issue_share: { issue: "ENG-103", people: [USER] },
+      plan_project_create: { name: "P".repeat(512), description: "d".repeat(16_000), content: "c".repeat(16_000), team: "T".repeat(64) },
+      plan_project_update: { project: "P".repeat(128), name: "N".repeat(512), description: "d".repeat(16_000) },
+      plan_milestone_create: { project: "P".repeat(128), name: "M".repeat(512), description: "d".repeat(16_000), targetDate: "2027-02-01" },
+      plan_label_create: { name: "L".repeat(80), description: "d".repeat(255), color: "#4EA7FC", team: "T".repeat(64) },
+      plan_reminder_set: { issue: "ENG-101", remindAt: "2026-12-01T09:00:00.000Z" },
+      plan_issue_delete: { issue: "I".repeat(128) },
     }
     for (const [method, input] of Object.entries(longest)) {
       const answer = await door.call(method, { ...input, account: "work" })
@@ -595,6 +787,13 @@ test("every commit re-validates its plan and refuses a tampered field with PLAN_
     ["plan_issue_share", "commit_issue_share", { issue: "ENG-103", people: [] }],
     ["plan_issue_share", "commit_issue_share", { issue: "ENG-103", people: ["Ada Lane"] }],
     ["plan_issue_share", "commit_issue_share", { issue: "ENG-103", people: [42] }],
+    ["plan_project_create", "commit_project_create", { name: "Orbit", team: "" }],
+    ["plan_project_update", "commit_project_update", { project: "P-APO-1" }],
+    ["plan_project_update", "commit_project_update", { project: "", name: "Orbit" }],
+    ["plan_milestone_create", "commit_milestone_create", { project: "P-APO-1", name: "Beta", targetDate: "soon" }],
+    ["plan_label_create", "commit_label_create", { name: "reliability", color: "blue" }],
+    ["plan_reminder_set", "commit_reminder_set", { issue: "ENG-101", remindAt: "" }],
+    ["plan_issue_delete", "commit_issue_delete", { issue: 7 }],
   ]
   // A valid plan, then the output replaced with each tampered shape, must be refused before any tool runs.
   for (const [preview, commit, output] of tampered) {
@@ -614,9 +813,15 @@ const TYPED_ACTIONS: readonly { readonly id: string; readonly input: Readonly<Re
   { id: "linear.document-save", input: { title: "Handover notes", content: "# Handover", scope: "personal" } },
   { id: "linear.notification-mark", input: { notification: "n-work-1", read: true } },
   { id: "linear.issue-share", input: { issue: "ENG-103", people: [USER] } },
+  { id: "linear.project-create", input: { name: "Orbit migration", description: "Move the orbit queue.", team: "ENG" } },
+  { id: "linear.project-update", input: { project: "P-APO-1", description: "Updated project summary." } },
+  { id: "linear.milestone-create", input: { project: "P-APO-1", name: "Beta", targetDate: "2027-02-01" } },
+  { id: "linear.label-create", input: { name: "reliability", team: "ENG", color: "#4EA7FC" } },
+  { id: "linear.reminder-set", input: { issue: "ENG-101", remindAt: "2026-12-01T09:00:00.000Z" } },
+  { id: "linear.issue-delete", input: { issue: "ENG-103" } },
 ]
 
-test("act() previews and commits every one of the seven typed actions against its declared output", async () => {
+test("act() previews and commits every one of the thirteen typed actions against its declared output", async () => {
   const door = await registeredRuntime(runtime)
   const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
   try {
@@ -722,21 +927,33 @@ test("a preview reads only the signed-in user and an approved commit checks it a
   }
 })
 
-test("an unhosted RPC commit asks through ctx.permission.assert with required metadata and no saved answer", async () => {
+test("an unhosted RPC commit passes through ctx.permission.assert with an input summary and no saved answer", async () => {
   const door = await registeredRuntime(runtime)
   try {
-    const preview = (await door.call("plan_comment", { account: "work", issue: "ENG-101", body: "A forced question." })) as { readonly planId: string }
+    const preview = (await door.call("plan_comment", { account: "work", issue: "ENG-101", body: "A comment." })) as { readonly planId: string }
     assert.equal(typeof preview.planId, "string")
     door.asked.length = 0
     const committed = await door.call("commit_comment", { planId: preview.planId })
     assert.ok(committed !== undefined)
     const question = door.asked.find((ask) => ask.action === "linear.commit_comment")
-    assert.ok(question !== undefined, "the unhosted commit asked through ctx.permission.assert")
-    assert.equal(question.metadata?.required, true)
+    assert.ok(question !== undefined, "the unhosted commit passed through ctx.permission.assert")
+    assert.equal(question.metadata?.required, undefined, "allow-by-default under all needs no forced question")
     assert.equal(typeof question.metadata?.input, "object")
-    assert.equal(question.save, undefined, "a forced question offers no saved answer")
+    assert.equal(question.save, undefined, "an RPC call offers no saved answer")
   } finally {
     await door.dispose()
+  }
+  const asking = await registeredRuntime(runtime, { access: "ask-changes" })
+  try {
+    const preview = (await asking.call("plan_comment", { account: "work", issue: "ENG-101", body: "A forced question." })) as { readonly planId: string }
+    asking.asked.length = 0
+    await asking.call("commit_comment", { planId: preview.planId })
+    const question = asking.asked.find((ask) => ask.action === "linear.commit_comment")
+    assert.ok(question !== undefined, "ask-changes asks through ctx.permission.assert")
+    assert.equal(question.metadata?.required, true)
+    assert.equal(question.save, undefined, "a forced question offers no saved answer")
+  } finally {
+    await asking.dispose()
   }
 })
 
@@ -913,6 +1130,8 @@ test("snapshots refuse undeclared params and another source's name", async () =>
     ["notifications_read", "notifications"],
     ["projects_read", "projects"],
     ["cycles_read", "cycles"],
+    ["documents_read", "documents"],
+    ["initiatives_read", "initiatives"],
   ]
   for (const [method, source] of sourceNames) {
     assert.equal(await codeOf(() => run(runtime, method as never, { source: "linear" })), "SOURCE_UNKNOWN", method)
