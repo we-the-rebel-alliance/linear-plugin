@@ -27,7 +27,7 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 
 ## Publishes
 
-`v0.0.13` is a release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
+`v0.0.14` is a release for OpenCode 2.6.7. An annotated tag `v<version>` on a green commit of `master` starts
 `.github/workflows/release.yml`.
 
 | Artefact | What it is |
@@ -36,7 +36,7 @@ other change is one of Linear's MCP tools, declared and classified here so the a
 | `conformance.json` | `plugin-kit check --json`, the contract's conformance report |
 | `SHA256SUMS` | the SHA-256 digest of each release payload |
 
-A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13`. Nothing is
+A consumer installs it with `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.14`. Nothing is
 published to npm.
 
 The tarball's API surface:
@@ -64,6 +64,6 @@ the pin's rules.
 ## Run by
 
 - **A person's OpenCode `2.6.7`**, which adds the release with
-  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13`. Another OpenCode version is not refused:
+  `opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.14`. Another OpenCode version is not refused:
   the plugin starts and `status` reports it as untested; only a missing required host function refuses, with
   `UNAVAILABLE` naming it.

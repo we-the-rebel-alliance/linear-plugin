@@ -1,9 +1,15 @@
 # Changelog
 
+## [0.0.14] - 2026-12-30
+
+- Unifies README, docs and skills on the `plugin-contract` v0.8.3 allow-by-default permission model: under `options.access: "all"` every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every mutating method; `read-only` denies every mutating method; manifest `effect: "deny"` entries and explicit user OpenCode rules always apply.
+- Documents all seven sources in the skills, including `linear.activity`, `linear.documents` and `linear.initiatives`, and all fourteen actions, including `linear.project-create`, `linear.project-update`, `linear.milestone-create`, `linear.label-create`, `linear.reminder-set` and `linear.issue-delete`.
+- Aligns the README with the canonical ten-section layout and pins the install snippet to `v0.0.14`.
+
 ## [0.0.13] - 2026-12-30
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.3` (`cccf84a31421717b335bde9f7d06bf86e5a863ec`) and rebuilds the bundle.
-- Adopts the contract's allow-by-default permission rules: under `options.access: "all"` every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every mutating method; `read-only` denies every mutating method; `effect: "deny"` and user OpenCode rules always apply. Workspace document saves still ask every time.
+- Adopts the contract's allow-by-default permission rules: under `options.access: "all"` every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every mutating method; `read-only` denies every mutating method; `effect: "deny"` and user OpenCode rules always apply.
 - Sources and actions audit: adds the `linear.documents` and `linear.initiatives` table snapshots over `ListDocuments` and `ListInitiativesInView`.
 - Adds preview-then-commit actions `linear.project-create`, `linear.project-update`, `linear.milestone-create`, `linear.label-create`, `linear.reminder-set` and `linear.issue-delete`, each over its declared Linear MCP tool (`CreateProject`, `UpdateProject`, `CreateProjectMilestone`, `CreateIssueLabel`, `SetReminder`, `DeleteIssue`), with schemas, handlers, raw-write routes, nudge bindings, tests and recorded fixtures.
 - Audit note: customer and customer-request actions and snapshots are not added because the captured 153-tool Linear MCP catalogue exposes no customer tools; `linear.status-update` already covers posting a project status update from `CreateProjectUpdate`.

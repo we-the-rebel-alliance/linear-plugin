@@ -69,10 +69,10 @@ The server at `https://mcp.linear.app/mcp` lists 153 tools, every one declared a
 | `share` | 1 | shares a document |
 | `admin` | 12 | manages team members, teams, automations, review criteria or risk assessments |
 
-The vendor's own tool asks every time; the action shows more before you decide. Saving a document at the top level of
-the workspace (`scope: "workspace"`), or updating one with `UpdateDocument` when `workspace` is set, also asks every
-time. Every change reaches the shared workspace. A colleague may see it as soon as Linear answers, and every call uses the
-workspace's own limits and permissions.
+The vendor's own tool follows the same access ceiling; the action shows more before you decide. Saving a document at the
+top level of the workspace (`scope: "workspace"`), or updating one with `UpdateDocument` when `workspace` is set, makes
+it visible to every member of the workspace. Every change reaches the shared workspace. A colleague may see it as soon
+as Linear answers, and every call uses the workspace's own limits and permissions.
 
 ## Access levels
 
@@ -80,23 +80,21 @@ workspace's own limits and permissions.
 
 | Level | Reads | Changes |
 | --- | --- | --- |
-| `all` (default) | run | run by default, except methods marked `effect: deny`; workspace document saves ask |
+| `all` (default) | run | run by default, unless `effect: "deny"` |
 | `ask-changes` | run | ask first |
 | `read-only` | run | are off |
 
-Under `all` every mutating method runs by default, and a method whose `effect` is `deny` is always refused; user
-OpenCode rules always apply too. `ask-changes` asks in OpenCode's own permission prompt, which every client can answer,
-and `read-only` is a hard ceiling: a write, send, delete, share or admin call is refused, and no tool can raise the
-level. Saving a document with `scope: "workspace"` asks every time even under `all` through the plugin's own permission
-hook, while saving a private document keeps the normal `write` rules.
+Under `all` every mutating method runs by default; manifest `effect: "deny"` entries and explicit user OpenCode rules
+always apply. `ask-changes` asks in OpenCode's own permission prompt, which every client can answer, and `read-only` is
+a hard ceiling: a write, send, delete, share or admin call is denied, and no tool can raise the level.
 
 ## What to ask before
 
 An agent asks first before a delete or a share, because a delete cannot be undone and a share reaches other people. It
 also asks before a send that reaches other people, such as a comment a colleague will read. Non-local effects and
 sending or sharing tools are confirmation-sensitive: preview and get the person's approval before the commit. A
-declined change is final in that run. Under `all` only a method marked `effect: deny`, a workspace document save or a
-user rule asks or refuses; the plugin's own preview-then-commit actions still show the exact change before they commit.
+declined change is final in that run. Under `all` only a method marked `effect: "deny"` or an explicit user rule asks or
+refuses; the plugin's own preview-then-commit actions still show the exact change before they commit.
 `revoke` reports `revoked: true` only after an active sign-in was cleared. The plugin calls `register` without grant wiring and the stock OpenCode 2.6.7
 host provides no grant verifier, so action grants are unavailable and an RPC action grant fails closed with
 `GRANT_INVALID`. The guarded offline tests inject a synthetic verifier into `register`, while the host permission ask
