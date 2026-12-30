@@ -1,6 +1,6 @@
 ---
 name: linear
-description: "The user's Linear work: my issues, this cycle (sprint), a project's progress, comments, counts by state, or an identifier such as ENG-123. Covers tools.linear.issues versus Linear's ListIssues, filters, paging, links and picking a workspace. Use for Linear, not Jira, GitHub or Notion."
+description: "The user's Linear work: my issues, activity, this cycle (sprint), a project's progress, comments, counts by state, or an identifier such as ENG-123. Covers Linear's ListIssues versus tools.linear.issues, filters, paging, links and picking a workspace. Use for Linear, not Jira, GitHub or Notion."
 ---
 
 If Linear's tools are absent, open `/mcps`, choose `linear` (or `linear-work` for an alias) and sign in, or run:
@@ -14,11 +14,14 @@ Use this skill for Linear workspace work only, not Jira, GitHub or Notion. Two k
   `tools.linear.events_list`, and the snapshots `tools.linear.issues`, `tools.linear.notifications_read`,
   `tools.linear.projects_read`, `tools.linear.cycles_read`, `tools.linear.documents_read` and
   `tools.linear.initiatives_read`. The reads take `account` when several workspaces are
-  configured; `status` and `accounts_list` take none. Fourteen actions preview then commit: the thirteen writes
-  `tools.linear.plan_comment`, `plan_issue_create`, `plan_issue_update`, `plan_issue_delete`, `plan_status_update`,
-  `plan_project_create`, `plan_project_update`, `plan_milestone_create`, `plan_label_create`, `plan_reminder_set`,
-  `plan_document_save`, `plan_notification_mark` and `plan_issue_share`, plus `plan_revoke`, each committed by its
-  commit method with the `planId` the preview answered.
+  configured; `status` and `accounts_list` take none. The seven sources are `linear.activity` (the cursor-based events
+  feed read by `tools.linear.events_list`), `linear.issues` (`x-linear/issues`), `linear.notifications`
+  (`x-linear/inbox`), and the workspace tables `linear.projects`, `linear.cycles`, `linear.documents` and
+  `linear.initiatives`. Fourteen actions preview then commit: the thirteen writes `tools.linear.plan_comment`,
+  `plan_issue_create`, `plan_issue_update`, `plan_issue_delete`, `plan_status_update`, `plan_project_create`,
+  `plan_project_update`, `plan_milestone_create`, `plan_label_create`, `plan_reminder_set`, `plan_document_save`,
+  `plan_notification_mark` and `plan_issue_share`, plus `plan_revoke`, each committed by its commit method with the
+  `planId` the preview answered.
 - **Linear's own MCP tools**, named for the account's server: `linear_<tool>` for `default`, or `linear-work_<tool>`
   and `linear-personal_<tool>` for the other aliases. In Code Mode they are `tools.linear.<tool>` or
   `tools["linear-work"].<tool>`. Search the `linear` namespace for each signature.
@@ -30,6 +33,35 @@ Linear's schemas are the reference for every field; this skill covers the choice
 Each alias is one Linear workspace, decided by that server's sign-in. With more than one alias, pass `account`
 (`"work"`, `"personal"`); without it a call is refused with `ACCOUNT_REQUIRED`. Use `tools.linear.probe` to see which
 workspace an alias reads, and `tools.linear.status` for each alias's sign-in state.
+
+## Sources and actions
+
+Sources:
+
+- `linear.activity`: the cursor-based events feed, read by `tools.linear.events_list`.
+- `linear.issues`: the `x-linear/issues` snapshot, read by `tools.linear.issues`.
+- `linear.notifications`: the `x-linear/inbox` snapshot, read by `tools.linear.notifications_read`.
+- `linear.projects`: the projects `table` snapshot, read by `tools.linear.projects_read`.
+- `linear.cycles`: the cycles `table` snapshot, read by `tools.linear.cycles_read`.
+- `linear.documents`: the documents `table` snapshot, read by `tools.linear.documents_read`.
+- `linear.initiatives`: the initiatives `table` snapshot, read by `tools.linear.initiatives_read`.
+
+Actions:
+
+- `linear.comment`: preview `plan_comment`, commit `commit_comment`.
+- `linear.issue-create`: preview `plan_issue_create`, commit `commit_issue_create`.
+- `linear.issue-update`: preview `plan_issue_update`, commit `commit_issue_update`.
+- `linear.issue-delete`: preview `plan_issue_delete`, commit `commit_issue_delete`.
+- `linear.status-update`: preview `plan_status_update`, commit `commit_status_update`.
+- `linear.project-create`: preview `plan_project_create`, commit `commit_project_create`.
+- `linear.project-update`: preview `plan_project_update`, commit `commit_project_update`.
+- `linear.milestone-create`: preview `plan_milestone_create`, commit `commit_milestone_create`.
+- `linear.label-create`: preview `plan_label_create`, commit `commit_label_create`.
+- `linear.reminder-set`: preview `plan_reminder_set`, commit `commit_reminder_set`.
+- `linear.document-save`: preview `plan_document_save`, commit `commit_document_save`.
+- `linear.notification-mark`: preview `plan_notification_mark`, commit `commit_notification_mark`.
+- `linear.issue-share`: preview `plan_issue_share`, commit `commit_issue_share`.
+- `linear.revoke`: preview `plan_revoke`, commit `revoke`.
 
 ## Pick the tool
 
@@ -107,11 +139,11 @@ return { total, groups }
 
 ## Changes
 
-The `access` option decides whether a change asks. At the default `all`, every method runs by default unless its
-`effect` is `deny`; `ask-changes` asks before every mutating method, and at `read-only` changes are denied. Workspace
-document saves still ask every time, and user OpenCode rules always apply. Read the `linear-write` skill
-before a change. Do not look for another way to make a change the rules refuse. A tool outside the reviewed concrete
-catalogue is not declared and questions ask by default, rather than failing as a temporary error.
+The `access` option decides whether a change asks. Under `all`, every method runs by default unless its `effect` is
+`deny`; `ask-changes` asks before every mutating method, and `read-only` denies every mutating method. Manifest
+`effect: "deny"` entries and explicit user OpenCode rules always apply. Read the `linear-write` skill before a change.
+Do not look for another way to make a change the rules refuse. A tool outside the reviewed concrete catalogue is not
+declared and matches no generated rule, so the contract's default ask applies rather than failing as a temporary error.
 If the user declines a permission prompt, do not retry or try another tool; in Code Mode a declined call throws, so
 stop there.
 

@@ -17,7 +17,7 @@ The options and their defaults, generated from `capabilities.options`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.13",
+      "package": "github:we-the-rebel-alliance/linear-plugin#v0.0.14",
       "options": {
         "access": "read-only",
         "accounts": { "work": {}, "personal": {} }
@@ -28,9 +28,9 @@ The options and their defaults, generated from `capabilities.options`.
 ```
 
 - `access` is the ceiling. Under `all` reads and changes run by default unless a method's `effect` is `deny`;
-  `ask-changes` asks before any mutating method; `read-only` refuses every mutating method. Workspace document saves ask
-  every time, user OpenCode rules and `effect: deny` always apply, and no `mcp:*` wildcard row is declared; a tool
-  outside the reviewed concrete expansion matches no rule and asks by default.
+  `ask-changes` asks before any mutating method; `read-only` denies every mutating method. Manifest `effect: "deny"`
+  entries and explicit user OpenCode rules always apply, and no `mcp:*` wildcard row is declared; a tool outside the
+  reviewed concrete expansion matches no generated rule and takes the contract's default ask.
 - `accounts` is one entry per alias; it may carry an optional `oauth` block for redirect or callback settings. Sign each
   alias's MCP server in to the workspace it should read. Without the option there is one `default` account, whose server
   is `linear`.

@@ -16,7 +16,7 @@ Reads run. A change reaches the shared workspace, so `options.access` sets the c
 
 | Level | Reads | Changes |
 | --- | --- | --- |
-| `all` (default) | run | run by default, except methods marked `effect: deny`; workspace document saves ask |
+| `all` (default) | run | run by default, unless `effect: "deny"` |
 | `ask-changes` | run | ask first |
 | `read-only` | run | are off |
 

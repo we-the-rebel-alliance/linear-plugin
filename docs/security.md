@@ -52,15 +52,15 @@ write; a failed or uncertain write leaves the plan spent and is not retried auto
 and its result locally in `opencode/plugin-data/linear/execution.sqlite` under `$XDG_DATA_HOME` (otherwise
 `~/.local/share`), readable only by that person's account. It holds the whole preview, with message text and names and
 whatever the question shortens, and no sign-in token or key; a plan can be committed for 15 minutes, including after a
-restart, and still asks as always. A preview's content is deleted when its commit ends, or at the next preview or start
+restart, and remains subject to the access rules. A preview's content is deleted when its commit ends, or at the next preview or start
 after its 15 minutes if nobody commits it; its ids and times and the answer of a successful commit stay for at least
 seven days, and a commit with an unknown outcome stays on record without the content, so nothing is sent twice.
 
 Linear's own MCP tools, for everything else, run under the same access rules and OpenCode's own permission prompts; the
 plugin neither proxies nor observes them. Under `all` every method runs by default, including mutating methods and
-Linear's raw tools, unless its `effect` is `deny`; user OpenCode rules and `effect: deny` always apply. Under
-`ask-changes` every mutating method asks first, and under `read-only` every mutating method is denied. Workspace
-document saves also ask every time even under `all`. The 153 declared Linear tools each carry their class and reviewed
+Linear's raw tools, unless its `effect` is `deny`; manifest `effect: "deny"` entries and explicit user OpenCode rules
+always apply. Under `ask-changes` every mutating method asks first, and under `read-only` every mutating method is
+denied. The 153 declared Linear tools each carry their class and reviewed
 policy. No `mcp:*` wildcard row is declared; a tool outside that captured expansion matches no generated rule and
 takes the contract's default ask. The plugin holds no grant signing keys or durable grant store, and
 `src/index.ts` calls `register` without grant

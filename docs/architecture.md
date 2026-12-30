@@ -83,8 +83,8 @@ The plugin does not invent grant authority: it holds no signing keys or durable 
 `register` without grant wiring. The stock OpenCode 2.6.7 host provides no grant verifier, so action grants are
 unavailable and RPC action grants fail closed with `GRANT_INVALID`. The guarded offline tests inject an ephemeral
 verifier into `register`. Under `access: all` every method runs by default unless it carries `effect: deny`, while
-`ask-changes` asks before every mutating method and `read-only` denies every mutating method; user OpenCode rules and
-`effect: deny` always apply, and workspace document saves still ask every time.
+`ask-changes` asks before every mutating method and `read-only` denies every mutating method; manifest `effect: "deny"`
+entries and explicit user OpenCode rules always apply.
 
 ## OpenCode APIs
 

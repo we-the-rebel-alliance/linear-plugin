@@ -66,7 +66,7 @@ change before they commit it, and `revoke`.
 - **Not for:** Linear's API, credentials or sign-in, which Linear's own MCP server and the OpenCode host hold; the
   plugin standard, its conformance suite and its permission model, which `plugin-contract` holds; or the agent host,
   its MCP executors and its skills registry, which OpenCode holds.
-- **Publishes:** `v0.0.13` is a release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
+- **Publishes:** `v0.0.14` is a release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
   and the contract's capability schema version `2`; OpenCode `2.6.7` is the supported beta target with `tested` empty
   pending release qualification, and other versions start and report themselves as untested, refusing only when a
   required API is missing. Nothing is published to npm.
@@ -109,9 +109,9 @@ observation, and the host verifies any issuer or workspace binding from credenti
   `/mcps` or `opencode mcp auth <server>`. In an app that has no `/mcps`, open its list of MCP servers in the settings and sign in there.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
   Under `all` every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every mutating
-  method, and `read-only` denies every mutating method. Workspace document saves still ask every time, and user
-  OpenCode rules always apply; no `mcp:*` wildcard row is declared. A host-supplied grant that fails verification still
-  fails closed.
+  method, and `read-only` denies every mutating method. Manifest `effect: "deny"` entries and explicit user OpenCode
+  rules always apply; no `mcp:*` wildcard row is declared. A host-supplied grant that fails verification still fails
+  closed.
 - **No runtime dependencies.** The built entry is committed, so the install needs no build step.
 - **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
 - **Two skills, loaded when connected.** `linear` for reads and `linear-write` for changes stay unregistered until at least one account is ready.
@@ -121,7 +121,7 @@ observation, and the host verifies any issuer or workspace binding from credenti
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.14
 opencode reload
 
 # open OpenCode, run /mcps, choose linear and sign in (or: opencode mcp auth linear), then ask:
@@ -425,7 +425,7 @@ has the pull request rules, the manifest-first order for a new capability and th
 ## Release
 
 An annotated tag `v<version>` on a green commit of `master` starts `.github/workflows/release.yml`, which calls the
-reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`. `v0.0.13` is a release for
+reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`. `v0.0.14` is a release for
 OpenCode 2.6.7.
 
 ## Licence
