@@ -29,10 +29,16 @@ test("guards only the raw Linear mutation tools the declared actions duplicate",
   assert.deepEqual([...GUARDED_RAW_WRITES].sort(), [
     "CreateDocument",
     "CreateIssue",
+    "CreateIssueLabel",
+    "CreateProject",
+    "CreateProjectMilestone",
     "CreateProjectUpdate",
+    "DeleteIssue",
     "PostComment",
+    "SetReminder",
     "UpdateInboxNotification",
     "UpdateIssue",
+    "UpdateProject",
   ])
 })
 
@@ -46,7 +52,7 @@ test("routes a raw write on every alias and leaves reads, other mutations and de
       assert.equal(allowance.allows("call_direct", action), false)
     }
   }
-  for (const tool of ["ListIssues", "RetrieveEntities", "DeleteIssue", "EditComment", "CreateProject", "ReportMissingFeature"]) {
+  for (const tool of ["ListIssues", "RetrieveEntities", "DeleteComment", "EditComment", "CreateInitiative", "UpdateCycle", "ReportMissingFeature"]) {
     assert.equal(allowance.routeFor(actionFor("work", tool)), undefined)
   }
   assert.equal(allowance.routeFor("linear.commit_comment"), undefined)

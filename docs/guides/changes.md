@@ -1,7 +1,7 @@
 # Writing changes
 
-Two ways reach a change. The plugin owns eight actions: seven typed writes, each a preview and a commit over a live
-Linear MCP tool, and `revoke`. Every other change is one of Linear's own tools, declared in the manifest with its
+Two ways reach a change. The plugin owns fourteen actions: thirteen typed writes, each a preview and a commit over a
+live Linear MCP tool, and `revoke`. Every other change is one of Linear's own tools, declared in the manifest with its
 class so access can decide it.
 
 ## The plugin's own writes
@@ -20,15 +20,22 @@ live tool needs one, runs the one live Linear tool the plan described, and nudge
 | `linear.document-save` | `plan_document_save` | `commit_document_save` | `CreateDocument` | local |
 | `linear.notification-mark` | `plan_notification_mark` | `commit_notification_mark` | `UpdateInboxNotification` | local |
 | `linear.issue-share` | `plan_issue_share` | `commit_issue_share` | `UpdateIssue` with `sharedWith` | notify |
+| `linear.project-create` | `plan_project_create` | `commit_project_create` | `CreateProject` | notify |
+| `linear.project-update` | `plan_project_update` | `commit_project_update` | `UpdateProject` | notify |
+| `linear.milestone-create` | `plan_milestone_create` | `commit_milestone_create` | `CreateProjectMilestone` | notify |
+| `linear.label-create` | `plan_label_create` | `commit_label_create` | `CreateIssueLabel` | local |
+| `linear.reminder-set` | `plan_reminder_set` | `commit_reminder_set` | `SetReminder` | local |
+| `linear.issue-delete` | `plan_issue_delete` | `commit_issue_delete` | `DeleteIssue` | irreversible |
 
 Every action declares `reversible: false`: none has a separate declared undo action, so none claims one. The
 preview is effect-free. A completed plan replays its stored answer without repeating the write; a plan whose write
 failed or timed out is spent as `PLAN_USED` rather than automatically retried, and the uncertain outcome is reported
 instead of turned into a false success.
 
-A commit emits `changed` once for each source the action's `appliesTo` declares: a comment, an issue update and an issue
-share reach `linear.activity` and `linear.issues`; a project update reaches `linear.projects`; a notification mark
-reaches `linear.notifications`. An issue create and a document save declare no source, so they emit none.
+A commit emits `changed` once for each source the action's `appliesTo` declares: a comment, an issue update, an issue
+share and an issue delete reach `linear.activity` and `linear.issues`; a project create, project update, milestone create
+and status update reach `linear.projects`; a document save reaches `linear.documents`; a notification mark reaches
+`linear.notifications`. An issue create, a label create, a reminder and `revoke` declare no source, so they emit none.
 
 ### Where each action fits
 
@@ -39,9 +46,15 @@ reaches `linear.notifications`. An issue create and a document save declare no s
 | `linear.issue-create` | none | none | It creates a new issue rather than acting on an existing event. |
 | `linear.issue-update` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: free-form text must not overwrite an issue title. |
 | `linear.status-update` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no project events. |
-| `linear.document-save` | none | none | It saves a document and the plugin emits no document events. |
+| `linear.document-save` | `linear.documents` | none | `linear.documents` is a snapshot source and the plugin emits no document events. |
 | `linear.notification-mark` | `linear.notifications` | none | Inbox notification events share `kind: "issue"` with issue events that carry no `ids.notificationId`. |
 | `linear.issue-share` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: the action takes only an issue identifier and recipient user UUIDs. |
+| `linear.project-create` | `linear.projects` | none | It creates a new project rather than acting on an existing event. |
+| `linear.project-update` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no project events. |
+| `linear.milestone-create` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no milestone events. |
+| `linear.label-create` | none | none | It creates a label and the plugin emits no label events. |
+| `linear.reminder-set` | none | none | It sets one person's reminder and changes no source row. |
+| `linear.issue-delete` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: the action takes only an issue identifier. |
 
 ## Linear's own tools
 
@@ -67,25 +80,24 @@ workspace's own limits and permissions.
 
 | Level | Reads | Changes |
 | --- | --- | --- |
-| `all` (default) | run | local action commits run, except `revoke` and workspace documents ask; nonlocal action commits and raw mutation tools ask |
+| `all` (default) | run | run by default, except methods marked `effect: deny`; workspace document saves ask |
 | `ask-changes` | run | ask first |
 | `read-only` | run | are off |
 
-`ask-changes` asks in OpenCode's own permission prompt, which every client can answer. Nonlocal action commits
-(`comment`, `issue-create`, `issue-update`, `status-update`, `issue-share`) and every concrete raw non-read MCP tool
-carry `effect: ask`, so they ask even under `all`. `revoke` is local in its declared effect, but its commit also
-carries `effect: ask`, so clearing a sign-in asks even under `all`. Saving a document with `scope: "workspace"` asks
-every time even under `allow *`, while saving a private document keeps the normal `write` rules. `read-only` is a hard
-ceiling: a write, send, delete, share or admin call is refused, and no tool can raise the level.
+Under `all` every mutating method runs by default, and a method whose `effect` is `deny` is always refused; user
+OpenCode rules always apply too. `ask-changes` asks in OpenCode's own permission prompt, which every client can answer,
+and `read-only` is a hard ceiling: a write, send, delete, share or admin call is refused, and no tool can raise the
+level. Saving a document with `scope: "workspace"` asks every time even under `all` through the plugin's own permission
+hook, while saving a private document keeps the normal `write` rules.
 
 ## What to ask before
 
 An agent asks first before a delete or a share, because a delete cannot be undone and a share reaches other people. It
 also asks before a send that reaches other people, such as a comment a colleague will read. Non-local effects and
 sending or sharing tools are confirmation-sensitive: preview and get the person's approval before the commit. A
-declined change is final in that run. Nonlocal creates and updates still ask under `all`; local actions such as
-marking a notification read or saving a private document do not ask, while saving a workspace document and `revoke` do. `revoke` reports `revoked: true` only
-after an active sign-in was cleared. The plugin calls `register` without grant wiring and the stock OpenCode 2.6.7
+declined change is final in that run. Under `all` only a method marked `effect: deny`, a workspace document save or a
+user rule asks or refuses; the plugin's own preview-then-commit actions still show the exact change before they commit.
+`revoke` reports `revoked: true` only after an active sign-in was cleared. The plugin calls `register` without grant wiring and the stock OpenCode 2.6.7
 host provides no grant verifier, so action grants are unavailable and an RPC action grant fails closed with
 `GRANT_INVALID`. The guarded offline tests inject a synthetic verifier into `register`, while the host permission ask
 is the confirmation path.
@@ -94,9 +106,10 @@ is the confirmation path.
 
 Every method has an action, `linear.<method>`, on a resource `<alias>:<operation>`; a rule for `work` never reaches
 `personal`'s tools. The generated rules are inserted after each agent's base allow, and `status` names any agent that
-lacks them. The 153 specific rules each carry their own class and effect, so a declared read is still allowed at
-`read-only`, and a declared write keeps its class at `all`, `ask-changes` and `read-only`. No `mcp:*` wildcard row is
-declared; a tool outside the captured expansion matches no generated rule and takes the contract's default ask.
+lacks them. The 153 specific rules each carry their own class and effect, so a declared read is still allowed at `read-only`, a
+mutating method runs by default at `all`, asks at `ask-changes` and is denied at `read-only`, and an `effect: deny`
+method is always denied. No `mcp:*` wildcard row is declared; a tool outside the captured expansion matches no generated
+rule and takes the contract's default ask.
 
 ## Skills
 

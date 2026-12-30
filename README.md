@@ -40,19 +40,20 @@ plugin connects OpenCode to Linear through Linear's official MCP server, so an a
 and change it within the access you allow. It is for a person who works in Linear and OpenCode, and it serves several
 Linear workspaces at once: one account alias per workspace, each with its own sign-in.
 
-OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds five reads of its own on top of
-Linear's tools: the activity feed a collector follows, and the assigned-issues, inbox, projects and cycles snapshots a
-page renders. It also owns eight actions: seven typed writes that preview the exact change before they commit it, and
-`revoke`.
+OpenCode holds the credentials in its MCP servers; this plugin holds no token. It adds seven reads of its own on top of
+Linear's tools: the activity feed a collector follows, and the assigned-issues, inbox, projects, cycles, documents and
+initiatives snapshots a page renders. It also owns fourteen actions: thirteen typed writes that preview the exact
+change before they commit it, and `revoke`.
 
 ## What it does
 
 - Find and read issues, projects, cycles, initiatives, documents and comments through Linear's 153 MCP tools.
 - Follow changes to your assigned issues and your notifications as a cursor-based activity feed.
-- Read the issues assigned to you as a list snapshot, your inbox as an inbox snapshot, and your projects and cycles as
-  tables, for a page or an automation.
-- Preview and commit seven common changes of the plugin's own: a comment, creating and updating an issue, a project
-  status update, a document, marking a notification and sharing an issue, with `revoke` beside them.
+- Read the issues assigned to you as a list snapshot, your inbox as an inbox snapshot, and your projects, cycles,
+  documents and initiatives as tables, for a page or an automation.
+- Preview and commit thirteen common changes of the plugin's own: a comment, creating and updating an issue, a project
+  and its status update, a project milestone, an issue label, an issue reminder, a document, marking a notification,
+  sharing and deleting an issue, with `revoke` beside them.
 - Change anything else through Linear's own tools, with one access ceiling over every read and change.
 - Keep several Linear workspaces apart, one alias per workspace, each with its own sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`.
@@ -65,11 +66,11 @@ page renders. It also owns eight actions: seven typed writes that preview the ex
 - **Not for:** Linear's API, credentials or sign-in, which Linear's own MCP server and the OpenCode host hold; the
   plugin standard, its conformance suite and its permission model, which `plugin-contract` holds; or the agent host,
   its MCP executors and its skills registry, which OpenCode holds.
-- **Publishes:** `v0.0.12` is a release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
+- **Publishes:** `v0.0.13` is a release for OpenCode 2.6.7. Its `./server` export speaks OpenCode's plugin API `2.6.7`
   and the contract's capability schema version `2`; OpenCode `2.6.7` is the supported beta target with `tested` empty
   pending release qualification, and other versions start and report themselves as untested, refusing only when a
   required API is missing. Nothing is published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.8.1` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1`), at commit `ac7885054679c116c4df5633dfd6a258063fd324`; `@opencode/plugin` and
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.8.3` (`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.3`), at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`; `@opencode/plugin` and
   `@opencode/sdk` at `2.6.7`, each with its `sha512` integrity in `package-lock.json` and provided at run time by the
   OpenCode host; and Linear's MCP server at `https://mcp.linear.app/mcp`, through the host's executors, with no version
   pin from this repository.
@@ -80,7 +81,7 @@ page renders. It also owns eight actions: seven typed writes that preview the ex
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.8.1/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.8.3/docs/reference/presentation.md).
 The sidecar stays at presentation v1. The host chooses an available account method, owns the deployment brand and
 verifies the selected account after approval. Show only the scopes the current connection requests, then the scopes the
 provider actually grants; a wrong account, workspace or callback never appears connected. The probe owner id is
@@ -90,26 +91,27 @@ observation, and the host verifies any issuer or workspace binding from credenti
 ## Highlights
 
 - **Linear's own tools, pinned to the reviewed catalogue.** Every one of the 153 live tools is declared and
-  classified: 49 read, 75 write, five send, 23 delete and one share. Each declared tool carries its own reviewed row
+  classified: 49 read, 59 write, six send, 26 delete, one share and 12 admin. Each declared tool carries its own reviewed row
   and policy; no `mcp:*` wildcard row is declared. A declared read is still allowed at `read-only`.
 - **A cursor-based activity feed.** A cursor is bound to the plugin, source, account, exact owner/workspace, consent
   projection and host-asserted principal and grant context; a gap or failed feed is named rather than guessed, and a
   failed feed keeps its seen hashes for the retry.
-- **Four snapshots for a page.** Your assigned issues (`x-linear/issues`), inbox (`x-linear/inbox`), projects and
-  cycles (tables) walk every page they fit and explicitly set `truncated` with a notice when the output shape or byte
-  cap leaves data out.
-- **Eight actions: seven preview-then-commit writes and `revoke`.** Each planning read writes nothing and shows the exact
-  change, its cost and whom it reaches; the commit runs only the plan it stored, replays a completed result without
-  repeating the write, and nudges only the sources it changed.
-- **Personal, whole-source reads.** All five sources declare category `work`, `private: true`, nonempty operations and
+- **Six snapshots for a page.** Your assigned issues (`x-linear/issues`), inbox (`x-linear/inbox`), projects,
+  cycles, documents and initiatives (tables) walk every page they fit and explicitly set `truncated` with a notice when
+  the output shape or byte cap leaves data out.
+- **Fourteen actions: thirteen preview-then-commit writes and `revoke`.** Each planning read writes nothing and shows
+  the exact change, its cost and whom it reaches; the commit runs only the plan it stored, replays a completed result
+  without repeating the write, and nudges only the sources it changed.
+- **Personal, whole-source reads.** All seven sources declare category `work`, `private: true`, nonempty operations and
   no user filter; a grant confirms the whole source within its fixed input and bounds. The activity feed carries actors
   in the `linear` identity namespace, and nothing is inferred from notification prose.
 - **One account per alias.** `linear` for the default, `linear-<alias>` for the others, each signed in through
   `/mcps` or `opencode mcp auth <server>`. In an app that has no `/mcps`, open its list of MCP servers in the settings and sign in there.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's reads and Linear's tools.
-  Nonlocal action commits, `revoke` and raw MCP mutations require an ask even under `all`; no `mcp:*` wildcard row is
-  declared. On stock OpenCode, commits ask through `ctx.permission.assert` and run through the plugin-local single-use
-  journal; a host-supplied grant that fails verification still fails closed.
+  Under `all` every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every mutating
+  method, and `read-only` denies every mutating method. Workspace document saves still ask every time, and user
+  OpenCode rules always apply; no `mcp:*` wildcard row is declared. A host-supplied grant that fails verification still
+  fails closed.
 - **No runtime dependencies.** The built entry is committed, so the install needs no build step.
 - **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
 - **Two skills, loaded when connected.** `linear` for reads and `linear-write` for changes stay unregistered until at least one account is ready.
@@ -119,7 +121,7 @@ observation, and the host verifies any issuer or workspace binding from credenti
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.12
+opencode plugin add github:we-the-rebel-alliance/linear-plugin#v0.0.13
 opencode reload
 
 # open OpenCode, run /mcps, choose linear and sign in (or: opencode mcp auth linear), then ask:
@@ -155,6 +157,20 @@ opencode
 | `notifications_read` | read | optional | `ListInboxNotifications` |
 | `projects_read` | read | optional | `ListProjects` |
 | `cycles_read` | read | optional | `ListCycles` |
+| `documents_read` | read | optional | `ListDocuments` |
+| `initiatives_read` | read | optional | `ListInitiativesInView` |
+| `plan_project_create` | read | optional | `GetCurrentUser` |
+| `commit_project_create` | write | none | `GetCurrentUser`, `RetrieveEntities`, `CreateProject` |
+| `plan_project_update` | read | optional | `GetCurrentUser` |
+| `commit_project_update` | write | none | `GetCurrentUser`, `RetrieveEntities`, `UpdateProject` |
+| `plan_milestone_create` | read | optional | `GetCurrentUser` |
+| `commit_milestone_create` | write | none | `GetCurrentUser`, `RetrieveEntities`, `CreateProjectMilestone` |
+| `plan_label_create` | read | optional | `GetCurrentUser` |
+| `commit_label_create` | write | none | `GetCurrentUser`, `RetrieveEntities`, `CreateIssueLabel` |
+| `plan_reminder_set` | read | optional | `GetCurrentUser` |
+| `commit_reminder_set` | write | none | `GetCurrentUser`, `RetrieveEntities`, `SetReminder` |
+| `plan_issue_delete` | read | optional | `GetCurrentUser` |
+| `commit_issue_delete` | delete | none | `GetCurrentUser`, `RetrieveEntities`, `DeleteIssue` |
 | `plan_comment` | read | optional | `GetCurrentUser` |
 | `commit_comment` | send | none | `GetCurrentUser`, `RetrieveEntities`, `PostComment` |
 | `plan_issue_create` | read | optional | `GetCurrentUser` |
@@ -334,6 +350,8 @@ opencode
 | `linear.notifications` | snapshot | `x-linear/inbox` | `notifications_read` | work | true | `ListInboxNotifications` | free |
 | `linear.projects` | snapshot | `table` | `projects_read` | work | true | `ListProjects` | free |
 | `linear.cycles` | snapshot | `table` | `cycles_read` | work | true | `ListCycles` | free |
+| `linear.documents` | snapshot | `table` | `documents_read` | work | true | `ListDocuments` | free |
+| `linear.initiatives` | snapshot | `table` | `initiatives_read` | work | true | `ListInitiativesInView` | free |
 
 ### Actions
 
@@ -347,6 +365,12 @@ opencode
 | `linear.document-save` | local | `plan_document_save` | `commit_document_save` |
 | `linear.notification-mark` | local | `plan_notification_mark` | `commit_notification_mark` |
 | `linear.issue-share` | notify | `plan_issue_share` | `commit_issue_share` |
+| `linear.project-create` | notify | `plan_project_create` | `commit_project_create` |
+| `linear.project-update` | notify | `plan_project_update` | `commit_project_update` |
+| `linear.milestone-create` | notify | `plan_milestone_create` | `commit_milestone_create` |
+| `linear.label-create` | local | `plan_label_create` | `commit_label_create` |
+| `linear.reminder-set` | local | `plan_reminder_set` | `commit_reminder_set` |
+| `linear.issue-delete` | irreversible | `plan_issue_delete` | `commit_issue_delete` |
 
 ### Bus events
 
@@ -401,7 +425,7 @@ has the pull request rules, the manifest-first order for a new capability and th
 ## Release
 
 An annotated tag `v<version>` on a green commit of `master` starts `.github/workflows/release.yml`, which calls the
-reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`. `v0.0.12` is a release for
+reusable plugin release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`. `v0.0.13` is a release for
 OpenCode 2.6.7.
 
 ## Licence

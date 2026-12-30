@@ -36,6 +36,15 @@ const HEALTH_VALUES = ["onTrack", "atRisk", "offTrack"] as const
 /** The document scopes the live `CreateDocument` takes. */
 const DOCUMENT_SCOPES = ["personal", "workspace"] as const
 
+/** A linear label's hex color, as the live `CreateIssueLabel` takes it. */
+const COLOR = /^#[0-9a-fA-F]{6}$/
+
+/** A calendar date in YYYY-MM-DD, as the live milestone and project tools take it. */
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** An ISO-8601 date-time with a timezone, as the live `SetReminder` takes it. */
+const REMINDER_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/
+
 /** A UUID, the one form the live tools accept for a person or an entity id. */
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/
 
@@ -83,6 +92,28 @@ function optional(input: Readonly<Record<string, unknown>>, key: string, limit: 
   const trimmed = value.trim()
   if (trimmed.length > limit) refuseInput([`${key} is ${trimmed.length} characters, and this action keeps ${limit}`])
   return trimmed
+}
+
+/** A valid calendar date from the caller's input, or `INPUT_INVALID`. */
+function optionalDate(input: Readonly<Record<string, unknown>>, key: string): string | undefined {
+  const value = optional(input, key, 10)
+  if (value === undefined) return undefined
+  if (!DATE.test(value) || !Number.isFinite(Date.parse(`${value}T00:00:00.000Z`))) refuseInput([`${key} must be a calendar date in YYYY-MM-DD format`])
+  return value
+}
+
+/** A valid ISO-8601 reminder time from the caller's input, or `INPUT_INVALID`. */
+function requiredReminderTime(input: Readonly<Record<string, unknown>>, key: string): string {
+  const value = required(input, key, "The reminder time", 40)
+  if (!REMINDER_TIME.test(value) || !Number.isFinite(Date.parse(value))) refuseInput([`${key} must be an ISO-8601 date-time with a timezone, such as 2026-12-01T09:00:00.000Z`])
+  return value
+}
+
+/** A valid hex color from the caller's input, or `INPUT_INVALID`. */
+function optionalColor(input: Readonly<Record<string, unknown>>, key: string): string | undefined {
+  const value = optional(input, key, 7)
+  if (value !== undefined && !COLOR.test(value)) refuseInput([`${key} must be a hex color such as #4EA7FC`])
+  return value
 }
 
 /** A required string from a stored plan's output, or `PLAN_INVALID` when the plan is not this action's own. */
@@ -260,6 +291,162 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan carries no read state", "Plan the change again, then commit the new planId."))
       }
       return { account, notification, read }
+    },
+  },
+  "linear.project-create": {
+    reason: "project-create",
+    plan(input, account) {
+      const name = required(input, "name", "The project name", TITLE_LIMIT)
+      const description = optional(input, "description", TEXT_LIMIT)
+      const content = optional(input, "content", TEXT_LIMIT)
+      const team = required(input, "team", "The team", 64)
+      return {
+        output: { account, name, ...(description === undefined ? {} : { description }), ...(content === undefined ? {} : { content }), team },
+        reaches: [{ id: `linear:team:${team}`, label: `the team ${team}` }],
+        changes: [
+          change(`Create a project named "${name}" in the team ${team} as the account's own Linear user.`),
+          change("Team members can see the project immediately."),
+        ],
+        cost: "Creating a project is free; Linear's own rate limits apply.",
+      }
+    },
+    commit(account, output) {
+      const name = plannedString(output, "name", TITLE_LIMIT)
+      const description = plannedOptional(output, "description", TEXT_LIMIT)
+      const content = plannedOptional(output, "content", TEXT_LIMIT)
+      const team = plannedString(output, "team", 64)
+      return { account, name, ...(description === undefined ? {} : { description }), ...(content === undefined ? {} : { content }), team }
+    },
+  },
+  "linear.project-update": {
+    reason: "project-update",
+    plan(input, account) {
+      const project = required(input, "project", "The project", 128)
+      const name = optional(input, "name", TITLE_LIMIT)
+      const description = optional(input, "description", TEXT_LIMIT)
+      if (name === undefined && description === undefined) refuseInput(["Pass at least one of name or description to change"])
+      return {
+        output: { account, project, ...(name === undefined ? {} : { name }), ...(description === undefined ? {} : { description }) },
+        reaches: [{ id: `linear:project:${project}`, label: `the project ${project}` }],
+        changes: [
+          change(`Change the project ${project}${name === undefined ? "" : `: its name becomes "${name}"`}${description === undefined ? "" : ", its summary is replaced"}.`),
+          change("Everyone who follows the project sees the change."),
+        ],
+        cost: "Updating a project is free; Linear's own rate limits apply.",
+      }
+    },
+    commit(account, output) {
+      const project = plannedString(output, "project", 128)
+      const name = plannedOptional(output, "name", TITLE_LIMIT)
+      const description = plannedOptional(output, "description", TEXT_LIMIT)
+      if (name === undefined && description === undefined) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a name or a description."))
+      }
+      return { account, project, ...(name === undefined ? {} : { name }), ...(description === undefined ? {} : { description }) }
+    },
+  },
+  "linear.milestone-create": {
+    reason: "milestone-create",
+    plan(input, account) {
+      const project = required(input, "project", "The project", 128)
+      const name = required(input, "name", "The milestone name", TITLE_LIMIT)
+      const description = optional(input, "description", TEXT_LIMIT)
+      const targetDate = optionalDate(input, "targetDate")
+      return {
+        output: {
+          account,
+          project,
+          name,
+          ...(description === undefined ? {} : { description }),
+          ...(targetDate === undefined ? {} : { targetDate }),
+        },
+        reaches: [{ id: `linear:project:${project}`, label: `the project ${project}` }],
+        changes: [
+          change(`Create a milestone named "${name}" on the project ${project}${targetDate === undefined ? "" : ` targeting ${targetDate}`} as the account's own Linear user.`),
+          change("Project followers see the milestone immediately."),
+        ],
+        cost: "Creating a milestone is free; Linear's own rate limits apply.",
+      }
+    },
+    commit(account, output) {
+      const project = plannedString(output, "project", 128)
+      const name = plannedString(output, "name", TITLE_LIMIT)
+      const description = plannedOptional(output, "description", TEXT_LIMIT)
+      const targetDate = output["targetDate"] === undefined ? undefined : plannedString(output, "targetDate", 10)
+      if (targetDate !== undefined && (!DATE.test(targetDate) || !Number.isFinite(Date.parse(`${targetDate}T00:00:00.000Z`)))) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's targetDate is not a calendar date", "Plan the change again, then commit the new planId."))
+      }
+      return { account, project, name, ...(description === undefined ? {} : { description }), ...(targetDate === undefined ? {} : { targetDate }) }
+    },
+  },
+  "linear.label-create": {
+    reason: "label-create",
+    plan(input, account) {
+      const name = required(input, "name", "The label name", 80)
+      const description = optional(input, "description", 255)
+      const color = optionalColor(input, "color")
+      const team = optional(input, "team", 64)
+      return {
+        output: {
+          account,
+          name,
+          ...(description === undefined ? {} : { description }),
+          ...(color === undefined ? {} : { color }),
+          ...(team === undefined ? {} : { team }),
+        },
+        reaches: [{ id: team === undefined ? "linear:workspace" : `linear:team:${team}`, label: team === undefined ? "every member of the workspace" : `the team ${team}` }],
+        changes: [
+          change(
+            team === undefined
+              ? `Create a workspace issue label named "${name}" as the account's own Linear user.`
+              : `Create an issue label named "${name}" in the team ${team} as the account's own Linear user.`,
+          ),
+        ],
+        cost: "Creating a label is free; Linear's own rate limits apply.",
+      }
+    },
+    commit(account, output) {
+      const name = plannedString(output, "name", 80)
+      const description = plannedOptional(output, "description", 255)
+      const color = output["color"] === undefined ? undefined : plannedString(output, "color", 7)
+      if (color !== undefined && !COLOR.test(color)) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's color is not a hex color", "Plan the change again, then commit the new planId."))
+      }
+      const team = plannedOptional(output, "team", 64)
+      return { account, name, ...(description === undefined ? {} : { description }), ...(color === undefined ? {} : { color }), ...(team === undefined ? {} : { team }) }
+    },
+  },
+  "linear.reminder-set": {
+    reason: "reminder-set",
+    plan(input, account) {
+      const issue = required(input, "issue", "The issue identifier", 128)
+      const remindAt = requiredReminderTime(input, "remindAt")
+      return {
+        output: { account, issue, remindAt },
+        changes: [change(`Set a Linear reminder on the issue ${issue} for ${remindAt}, as the account's own Linear user.`)],
+        cost: "Setting a reminder is free; Linear's own rate limits apply.",
+      }
+    },
+    commit(account, output) {
+      return { account, issue: plannedString(output, "issue", 128), remindAt: plannedString(output, "remindAt", 40) }
+    },
+  },
+  "linear.issue-delete": {
+    reason: "issue-delete",
+    plan(input, account) {
+      const issue = required(input, "issue", "The issue identifier", 128)
+      return {
+        output: { account, issue },
+        reaches: [{ id: `linear:${issue}`, label: `the issue ${issue}` }],
+        changes: [
+          change(`Delete the issue ${issue} permanently as the account's own Linear user.`),
+          change("Linear cannot undo the delete through this plugin, and the issue's discussion is removed."),
+        ],
+        cost: "Deleting an issue is free; Linear's own rate limits apply.",
+      }
+    },
+    commit(account, output) {
+      return { account, issue: plannedString(output, "issue", 128) }
     },
   },
   "linear.issue-share": {
@@ -484,6 +671,70 @@ async function commit(
     const people = planned["people"] as readonly string[]
     const answer = await writes.shareIssue(account, { issue, userIds: people }, call)
     return { account, issue, shared: people.length, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.project-create") {
+    const answer = await writes.createProject(
+      account,
+      {
+        name: planned["name"] as string,
+        team: planned["team"] as string,
+        ...(planned["description"] === undefined ? {} : { description: planned["description"] as string }),
+        ...(planned["content"] === undefined ? {} : { content: planned["content"] as string }),
+      },
+      call,
+    )
+    return { account, project: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.project-update") {
+    const project = planned["project"] as string
+    const answer = await writes.updateProject(
+      account,
+      {
+        project,
+        ...(planned["name"] === undefined ? {} : { name: planned["name"] }),
+        ...(planned["description"] === undefined ? {} : { description: planned["description"] }),
+      },
+      call,
+    )
+    return { account, project, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.milestone-create") {
+    const project = planned["project"] as string
+    const answer = await writes.createMilestone(
+      account,
+      {
+        project,
+        name: planned["name"] as string,
+        ...(planned["description"] === undefined ? {} : { description: planned["description"] as string }),
+        ...(planned["targetDate"] === undefined ? {} : { targetDate: planned["targetDate"] as string }),
+      },
+      call,
+    )
+    return { account, project, milestone: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.label-create") {
+    const answer = await writes.createLabel(
+      account,
+      {
+        name: planned["name"] as string,
+        ...(planned["description"] === undefined ? {} : { description: planned["description"] as string }),
+        ...(planned["color"] === undefined ? {} : { color: planned["color"] as string }),
+        ...(planned["team"] === undefined ? {} : { team: planned["team"] as string }),
+      },
+      call,
+    )
+    return { account, label: answer.id, ...(answer.url === undefined ? {} : { url: answer.url }) }
+  }
+  if (id === "linear.reminder-set") {
+    const issue = planned["issue"] as string
+    const remindAt = planned["remindAt"] as string
+    await writes.setReminder(account, { issue, remindAt }, call)
+    return { account, issue, remindAt }
+  }
+  if (id === "linear.issue-delete") {
+    const issue = planned["issue"] as string
+    await writes.deleteIssue(account, { issue }, call)
+    return { account, issue, deleted: true }
   }
   throw new RegisterError(refusal("PLAN_INVALID", `${id} has no write of its own`, "Plan a declared action, then commit the new planId."))
 }

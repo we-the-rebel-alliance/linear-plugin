@@ -30,6 +30,9 @@ interface FakeAccount {
   readonly notifications: readonly Record<string, unknown>[]
   readonly projects: readonly Record<string, unknown>[]
   readonly cycles: readonly Record<string, unknown>[]
+  readonly documents: readonly Record<string, unknown>[]
+  readonly initiatives: readonly Record<string, unknown>[]
+  readonly teams: readonly Record<string, unknown>[]
 }
 
 /** An invented credential for the screening test, built from parts so no committed line is itself a credential. */
@@ -180,6 +183,49 @@ const WORK: FakeAccount = {
       statistics: { issueCount: 8, progress: "100%" },
     },
   ],
+  documents: [
+    {
+      id: "d1000000-0000-4000-8000-0000000000d1",
+      title: "Handover notes",
+      project: { id: "a1000000-0000-4000-8000-0000000000a1", name: "Apollo" },
+      owner: { id: "U-ACME-ADA", name: "Ada Lane" },
+      creator: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      updatedAt: "2026-11-24T13:00:00.000Z",
+      url: "https://linear.app/acme/document/handover-notes",
+    },
+    {
+      id: "d1000000-0000-4000-8000-0000000000d2",
+      title: "Queue runbook",
+      project: { id: "a1000000-0000-4000-8000-0000000000a2", name: "Borealis" },
+      owner: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      creator: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      updatedAt: "2026-11-19T08:00:00.000Z",
+      url: "https://linear.app/acme/document/queue-runbook",
+    },
+  ],
+  initiatives: [
+    {
+      id: "i1000000-0000-4000-8000-0000000000a1",
+      name: "Platform reliability",
+      status: "Active",
+      owner: { id: "U-ACME-ADA", name: "Ada Lane" },
+      leadTeam: { id: "team-eng", key: "ENG", name: "Engineering" },
+      targetDate: "2027-03-31",
+      updatedAt: "2026-11-24T14:00:00.000Z",
+      url: "https://linear.app/acme/initiative/platform-reliability",
+    },
+    {
+      id: "i1000000-0000-4000-8000-0000000000a2",
+      name: "Customer onboarding",
+      status: { id: "status-planned", name: "Planned" },
+      owner: { id: "U-ACME-KAI", name: "Kai Mensah" },
+      leadTeam: { id: "team-eng", key: "ENG", name: "Engineering" },
+      targetDate: null,
+      updatedAt: "2026-11-18T10:00:00.000Z",
+      url: "https://linear.app/acme/initiative/customer-onboarding",
+    },
+  ],
+  teams: [{ id: "00000000-0000-4000-8000-0000000000e1", key: "ENG", name: "Engineering" }],
 }
 
 const PERSONAL: FakeAccount = {
@@ -238,6 +284,18 @@ const PERSONAL: FakeAccount = {
     },
   ],
   cycles: [],
+  documents: [
+    {
+      id: "d1000000-0000-4000-8000-0000000000e1",
+      title: "Weekend list",
+      project: null,
+      owner: { id: "U-HOME-ADA", name: "Ada Lane" },
+      updatedAt: "2026-11-23T19:00:00.000Z",
+      url: "https://linear.app/studio/document/weekend-list",
+    },
+  ],
+  initiatives: [],
+  teams: [{ id: "00000000-0000-4000-8000-0000000000e2", key: "STUDIO", name: "Studio" }],
 }
 
 const ACCOUNTS: Readonly<Record<string, FakeAccount>> = { work: WORK, personal: PERSONAL }
@@ -310,6 +368,14 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
     const cycles = [...held.cycles].sort((left, right) => Date.parse(String(right["startsAt"])) - Date.parse(String(left["startsAt"])))
     return listed("cycles", cycles, input, 50)
   }
+  if (tool === "ListDocuments") {
+    const documents = [...held.documents].sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
+    return listed("documents", documents, input, 50)
+  }
+  if (tool === "ListInitiativesInView") {
+    const initiatives = [...held.initiatives].sort((left, right) => Date.parse(String(right["updatedAt"])) - Date.parse(String(left["updatedAt"])))
+    return listed("initiatives", initiatives, input, 50)
+  }
   if (tool === "RetrieveEntities") {
     const asked = Array.isArray(input["entities"]) ? (input["entities"] as readonly Record<string, unknown>[]) : []
     const answered: Record<string, unknown>[] = []
@@ -324,6 +390,10 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
         // A live retrieve takes an identifier such as P-APO-1 or the project's UUID, and answers the UUID.
         const project = held.projects.find((entry) => entry["id"] === id || entry["identifier"] === id)
         if (project !== undefined) answered.push({ type, id: project["id"], identifier: project["identifier"] })
+      } else if (type === "Team") {
+        // A live retrieve takes a team key such as ENG or the team's UUID, and answers the UUID.
+        const team = held.teams.find((entry) => entry["id"] === id || entry["key"] === id || entry["name"] === id)
+        if (team !== undefined) answered.push({ type, id: team["id"], identifier: team["key"] })
       }
     }
     return found(answered)
@@ -354,6 +424,30 @@ export const fakeRead: ToolRead = async (account, tool, input) => {
     const notification = typeof input["notification"] === "object" && input["notification"] !== null ? (input["notification"] as Record<string, unknown>) : {}
     return { id: textField(notification["id"]) ?? "n-work-1" }
   }
+  if (tool === "CreateProject") {
+    const name = textField(input["name"]) ?? "New project"
+    return { id: "55555555-5555-4555-8555-555555555555", identifier: "P-NEW-1", name, url: "https://linear.app/acme/project/new-project" }
+  }
+  if (tool === "UpdateProject") {
+    const project = typeof input["project"] === "object" && input["project"] !== null ? (input["project"] as Record<string, unknown>) : {}
+    const id = textField(project["id"]) ?? "a1000000-0000-4000-8000-0000000000a1"
+    const identifier = held.projects.find((entry) => entry["id"] === id)?.["identifier"] ?? "P-APO-1"
+    return { id, identifier, url: `https://linear.app/acme/project/${identifier}` }
+  }
+  if (tool === "CreateProjectMilestone") {
+    const project = typeof input["project"] === "object" && input["project"] !== null ? (input["project"] as Record<string, unknown>) : {}
+    const projectId = textField(project["id"]) ?? "a1000000-0000-4000-8000-0000000000a1"
+    const identifier = held.projects.find((entry) => entry["id"] === projectId)?.["identifier"] ?? "P-APO-1"
+    return {
+      projectMilestone: { id: "66666666-6666-4666-8666-666666666666", name: textField(input["name"]) ?? "Milestone" },
+      url: `https://linear.app/acme/project/${identifier}/milestone/1`,
+    }
+  }
+  if (tool === "CreateIssueLabel") {
+    return { issueLabel: { id: "77777777-7777-4777-8777-777777777777", name: textField(input["name"]) ?? "Label" }, url: "https://linear.app/acme/settings/labels" }
+  }
+  if (tool === "SetReminder") return { success: true }
+  if (tool === "DeleteIssue") return { success: true }
   throw new SourceError({ code: "UNAVAILABLE", what: `the fake has no ${tool} tool`, next: "Use one of the live tools the provider calls." })
 }
 

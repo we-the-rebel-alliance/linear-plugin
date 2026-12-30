@@ -3,22 +3,22 @@ import { parseProbeInput, PROBE_SCHEMA, SourceError } from "@we-the-rebel-allian
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { refuseInput, refuseSource } from "./shared.ts"
 import { NOTIFICATIONS_SOURCE } from "./notifications.ts"
-import { CYCLES_SOURCE, PROJECTS_SOURCE } from "./projects.ts"
+import { CYCLES_SOURCE, DOCUMENTS_SOURCE, INITIATIVES_SOURCE, PROJECTS_SOURCE } from "./projects.ts"
 import { createOwnerStore, type OwnerStore } from "../owners.ts"
 import { SOURCE } from "../provider/client.ts"
 import type { HandlerRuntime } from "./index.ts"
 
 /** Every source name this plugin's reads answer, so a probe may be asked about any of them. */
-const PROBE_SOURCES: readonly string[] = [SOURCE, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE]
+const PROBE_SOURCES: readonly string[] = [SOURCE, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE, DOCUMENTS_SOURCE, INITIATIVES_SOURCE]
 
 /** `probe`: the signed-in owner for one account. */
 export function probeHandler(runtime: HandlerRuntime, owners: OwnerStore = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })): MethodHandler {
   return {
     description:
-      "Probe one Linear account alias for its signed-in owner id (`linear:<GetCurrentUser.id>`) and provider-reported workspace; reads no issue. Inputs: optional account and source (linear, notifications, projects or cycles). Linear only (not Jira/GitHub/Notion).",
+      "Probe one Linear account alias for its signed-in owner id (`linear:<GetCurrentUser.id>`) and provider-reported workspace; reads no issue. Inputs: optional account and source (linear, notifications, projects, cycles, documents or initiatives). Linear only (not Jira/GitHub/Notion).",
     input: {
       type: "object",
-      properties: { source: { type: "string", description: "The source to probe; linear, notifications, projects or cycles." } },
+      properties: { source: { type: "string", description: "The source to probe; linear, notifications, projects, cycles, documents or initiatives." } },
       additionalProperties: false,
     },
     output: PROBE_SCHEMA,

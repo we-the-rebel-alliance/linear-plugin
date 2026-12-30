@@ -773,7 +773,7 @@ describe("Event ids and manifest bindings", () => {
         if (binding.promptField !== undefined) assert.equal(Object.hasOwn(binding.input, binding.promptField), false)
       }
     }
-    assert.equal(mapped, 3)
+    assert.equal(mapped, 4)
     const comment = manifest.actions.find((action) => action.id === "linear.comment")
     assert.deepEqual(comment?.appliesTo?.sources, ["linear.activity", "linear.issues"])
     assert.deepEqual(comment?.appliesTo?.events, [{ kind: "issue", input: { issue: "ids.issueId" }, promptField: "body" }])
@@ -790,6 +790,15 @@ describe("Event ids and manifest bindings", () => {
     const mark = manifest.actions.find((action) => action.id === "linear.notification-mark")
     assert.deepEqual(mark?.appliesTo?.sources, ["linear.notifications"])
     assert.equal(mark?.appliesTo?.events, undefined)
+    const documentSave = manifest.actions.find((action) => action.id === "linear.document-save")
+    assert.deepEqual(documentSave?.appliesTo, { sources: ["linear.documents"] })
+    const issueDelete = manifest.actions.find((action) => action.id === "linear.issue-delete")
+    assert.deepEqual(issueDelete?.appliesTo, { sources: ["linear.activity", "linear.issues"], events: [{ kind: "issue", input: { issue: "ids.issueId" } }] })
+    for (const id of ["linear.project-create", "linear.project-update", "linear.milestone-create"]) {
+      assert.deepEqual(manifest.actions.find((action) => action.id === id)?.appliesTo, { sources: ["linear.projects"] }, id)
+    }
+    assert.equal(manifest.actions.find((action) => action.id === "linear.label-create")?.appliesTo, undefined)
+    assert.equal(manifest.actions.find((action) => action.id === "linear.reminder-set")?.appliesTo, undefined)
     const revoke = manifest.actions.find((action) => action.id === "linear.revoke")
     assert.equal(revoke?.appliesTo, undefined)
     // No action binding matches plain issue events (without ids.notificationId) with a notification id field.

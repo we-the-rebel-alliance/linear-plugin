@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/linear-plugin 0.0.12. Built by scripts/bundle.mjs; do not edit.
+// @we-the-rebel-alliance/linear-plugin 0.0.13. Built by scripts/bundle.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -7371,7 +7371,7 @@ var require_dist = __commonJS({
 import { randomUUID as randomUUID8 } from "node:crypto";
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3GXA6EEI.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DB4IE4PM.js
 import { randomBytes } from "node:crypto";
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
@@ -7421,7 +7421,7 @@ function traceHeaders(trace) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4MOQNNFW.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MC5SX2TN.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7543,14 +7543,14 @@ function secretKinds(text4) {
   return [...new Set(secretFindings(text4).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KFRRSU5C.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z7FSSLSW.js
 var __defProp2 = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UOJDHX52.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WVKTZH6T.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -16175,7 +16175,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2ZM6CFJK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2BKPWRU4.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -16931,7 +16931,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QOB3SVGX.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CDDJRICI.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17543,7 +17543,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HE247U2X.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7PIB7SHP.js
 import { createHash as createHash2 } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -18967,7 +18967,7 @@ function createEventLog(options) {
 }
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S2LSFEXC.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-A3SHAU65.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function paramSchemaOf(spec) {
   if (!plain(spec)) return void 0;
@@ -18988,7 +18988,7 @@ function paramSchemaProblems(spec, what) {
   return [];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PDZJNHYP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7FXZEOGH.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -19035,7 +19035,7 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YASOASEL.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7DK4STNQ.js
 import { createHash as createHash3 } from "node:crypto";
 var MAX_CURSOR_LENGTH = 1024;
 var CURSOR_VERSION = 2;
@@ -19082,7 +19082,7 @@ function decodeBoundCursor(binding, cursor) {
   return { ok: true, state };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6HHIMZVK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LSTLP6V5.js
 import { createHash as createHash4 } from "node:crypto";
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
@@ -19998,7 +19998,7 @@ function eventsListResult(identity, events2, cursor, more, extras = {}) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5Z7WPNTT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-U6X3T5CN.js
 var text2 = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -20192,7 +20192,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JWQ44YFG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MPKKO6FE.js
 var CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 var ACCOUNT_ALIAS = /^[a-z][a-z0-9_]{0,31}$/;
 var KID = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -20244,7 +20244,7 @@ function hashProblem(value, what) {
   return typeof value === "string" && HASH.test(value) ? void 0 : `${what} is not a sha256:<64 lowercase hex digits> hash`;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-O6WZOBU5.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZJGIC7FH.js
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -21198,7 +21198,7 @@ function consentHash(capabilities) {
   return manifestHash(consentProjection(capabilities));
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UDMMPCPN.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WGX4OAFP.js
 import { readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
 import { resolve as resolve2 } from "node:path";
@@ -21241,6 +21241,23 @@ var MAX_ERROR_TEXT = 200;
 var CONNECTOR_KIND = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 var PROJECT_ID = /^prj_[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 var plain3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var strictPlain = (value) => {
+  if (!plain3(value) || value instanceof Error) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+function sameOriginBrokerToken(env, urlEnvKey, authEnvKey, targetUrl, explicitBrokerToken, isExplicitOverride) {
+  const direct = nonEmptyString(explicitBrokerToken);
+  if (direct !== void 0) return direct;
+  if (!isExplicitOverride) return nonEmptyString(env[authEnvKey]);
+  const envEndpoint = nonEmptyString(env[urlEnvKey]);
+  if (envEndpoint === void 0) return void 0;
+  try {
+    return new URL(envEndpoint).origin === targetUrl.origin ? nonEmptyString(env[authEnvKey]) : void 0;
+  } catch {
+    return void 0;
+  }
+}
 function fail(code, what, next) {
   const cleanWhat = what.replace(/[.\s]+$/u, "");
   return {
@@ -21799,12 +21816,29 @@ function readConnectorBridge(name) {
     return void 0;
   }
 }
+function endpointErrorDetail(body) {
+  if (plain3(body)) {
+    const err = safeDetail(body["error"]);
+    const msg = safeDetail(body["message"]);
+    if (err !== "" && msg !== "" && !msg.toLowerCase().includes(err.toLowerCase())) {
+      return safeDetail(`${err}: ${msg}`);
+    }
+    if (msg !== "") return msg;
+    if (err !== "") return err;
+    return safeDetail(body["what"]);
+  }
+  return safeDetail(body);
+}
 function classifyConnectorError(error2, kind, structuredDetail = "", structuredNext = "") {
   const status = plain3(error2) && typeof error2["status"] === "number" ? error2["status"] : void 0;
   const codeField = plain3(error2) && typeof error2["code"] === "string" ? error2["code"].trim() : void 0;
   const upperCode = codeField?.toUpperCase();
   const lowerCode = codeField?.toLowerCase();
-  const rawDetail = structuredDetail !== "" ? structuredDetail : safeDetail(error2);
+  const notConfiguredWhat = upperCode === "NOT_CONFIGURED" && strictPlain(error2) && structuredDetail === "" ? safeDetail(
+    nonEmptyString(error2["what"]) ?? nonEmptyString(error2["message"]) ?? nonEmptyString(error2["error"])
+  ) : "";
+  const effectiveStructured = structuredDetail !== "" ? structuredDetail : notConfiguredWhat;
+  const rawDetail = effectiveStructured !== "" ? effectiveStructured : safeDetail(error2);
   const lower = rawDetail.toLowerCase();
   const isDeniedCode = upperCode === "PERMISSION_DENIED" || lowerCode === "forbidden" || lowerCode === "access_denied" || lowerCode === "scope_not_allowed" || lowerCode === "principal_disabled";
   const isInputCode = upperCode === "INPUT_INVALID" || lowerCode === "invalid_request";
@@ -21815,7 +21849,7 @@ function classifyConnectorError(error2, kind, structuredDetail = "", structuredN
     // Consistent precedence with resourceToken and serviceTicket: denial > input > auth > unavailable > rate limit.
     isDeniedCode || status === 403 || status === 404 ? "PERMISSION_DENIED" : isInputCode || status === 400 || status === 422 ? "INPUT_INVALID" : isNeedsSignInCode || status === 401 ? "NEEDS_SIGN_IN" : isUnavailableCode || status !== void 0 && status >= 500 ? "UNAVAILABLE" : isRateLimitedCode || status === 429 ? "RATE_LIMITED" : status !== void 0 ? "NEEDS_SIGN_IN" : rawDetail.startsWith("PERMISSION_DENIED:") ? "PERMISSION_DENIED" : rawDetail.startsWith("INPUT_INVALID:") ? "INPUT_INVALID" : rawDetail.startsWith("NEEDS_SIGN_IN:") ? "NEEDS_SIGN_IN" : rawDetail.startsWith("UNAVAILABLE:") ? "UNAVAILABLE" : rawDetail.startsWith("RATE_LIMITED:") ? "RATE_LIMITED" : lower.includes("forbidden") || lower.includes("scope_not_allowed") || lower.includes("principal_disabled") || /(?:status|http)\s*[:=]?\s*403\b/.test(lower) ? "PERMISSION_DENIED" : lower.includes("unauthorized") || /(?:status|http)\s*[:=]?\s*401\b/.test(lower) ? "NEEDS_SIGN_IN" : lower.includes("invalid") || /(?:status|http)\s*[:=]?\s*400\b/.test(lower) ? "INPUT_INVALID" : lower.includes("unavailable") || lower.includes("timeout") || lower.includes("network") || lower.includes("econn") || /(?:status|http)\s*[:=]?\s*50[23]\b/.test(lower) ? "UNAVAILABLE" : lower.includes("rate_limited") || lower.includes("rate limit") || lower.includes("too many requests") || lower.includes("overloaded") || /(?:status|http)\s*[:=]?\s*429\b|\b429\s+too\s+many\s+requests\b/.test(lower) ? "RATE_LIMITED" : "NEEDS_SIGN_IN"
   );
-  const safeWhat = structuredDetail;
+  const safeWhat = effectiveStructured;
   switch (prefix) {
     case "RATE_LIMITED":
       return fail(
@@ -21849,7 +21883,7 @@ function classifyConnectorError(error2, kind, structuredDetail = "", structuredN
       );
   }
 }
-async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
+async function resolveConnectorFromEndpoint(endpoint, kind, account, options, isExplicitOverride = false) {
   let url2;
   try {
     url2 = new URL(endpoint);
@@ -21865,7 +21899,14 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
   const timer = setTimeout(() => timeoutController.abort(new Error("timeout")), timeoutMs);
   const signal = options.signal === void 0 ? timeoutController.signal : AbortSignal.any([options.signal, timeoutController.signal]);
   const env = options.env ?? process.env;
-  const brokerToken = options.brokerToken ?? nonEmptyString(env[CONNECTOR_TOKEN_AUTH_ENV]);
+  const brokerToken = sameOriginBrokerToken(
+    env,
+    CONNECTOR_TOKEN_URL_ENV,
+    CONNECTOR_TOKEN_AUTH_ENV,
+    url2,
+    options.brokerToken,
+    isExplicitOverride
+  );
   const headers = {
     "content-type": "application/json",
     accept: "application/json",
@@ -21879,6 +21920,7 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
       headers,
       body: JSON.stringify({
         kind,
+        account,
         ...options.orgId === void 0 ? {} : { orgId: options.orgId },
         ...scope2 === void 0 ? {} : { scope: scope2 },
         ...options.sessionID === void 0 ? {} : { sessionID: options.sessionID },
@@ -21897,10 +21939,20 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
       }
     }
     if (response.status === 401) {
+      if (plain3(body) && typeof body["code"] === "string" && body["code"].trim().toUpperCase() === "NOT_CONFIGURED") {
+        const detail2 = safeDetail(body["what"] ?? body["message"] ?? body["error"]);
+        if (detail2 !== "") {
+          return fail(
+            "NEEDS_SIGN_IN",
+            detail2,
+            safeDetail(body["next"]) || `Ask your workspace administrator to configure ${kind}, then try again.`
+          );
+        }
+      }
       return fail("NEEDS_SIGN_IN", `the host could not authenticate the connector request for ${kind}`, `Authorize ${kind} in your workspace connector settings, then try again.`);
     }
     if (response.status === 403) {
-      const detail2 = safeDetail(plain3(body) ? body["message"] ?? body["error"] : body);
+      const detail2 = endpointErrorDetail(body);
       return fail(
         "PERMISSION_DENIED",
         detail2 === "" ? `the host denied a connector token for ${kind}` : `the host denied a connector token for ${kind}: ${detail2}`,
@@ -21908,7 +21960,7 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
       );
     }
     if (response.status === 400 || response.status === 422) {
-      const detail2 = safeDetail(plain3(body) ? body["message"] ?? body["error"] : body);
+      const detail2 = endpointErrorDetail(body);
       return fail("INPUT_INVALID", detail2 === "" ? `the host rejected the connector token request for ${kind}` : detail2, "Check the connector kind and requested scopes.");
     }
     if (response.status === 429) {
@@ -21919,7 +21971,7 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
       );
     }
     if (response.status < 200 || response.status >= 300) {
-      const detail2 = safeDetail(plain3(body) ? body["message"] ?? body["error"] : body);
+      const detail2 = endpointErrorDetail(body);
       return fail(
         "UNAVAILABLE",
         detail2 === "" ? `the host connector token endpoint answered ${response.status}` : `the host connector token endpoint answered ${response.status}: ${detail2}`,
@@ -21999,9 +22051,10 @@ async function connectorToken(kind, options = {}) {
     );
   }
   const env = options.env ?? process.env;
-  const endpoint = nonEmptyString(options.endpoint) ?? connectorBrokerEndpoint(options.options, account) ?? nonEmptyString(env[CONNECTOR_TOKEN_URL_ENV]);
+  const explicitEndpoint = nonEmptyString(options.endpoint) ?? connectorBrokerEndpoint(options.options, account);
+  const endpoint = explicitEndpoint ?? nonEmptyString(env[CONNECTOR_TOKEN_URL_ENV]);
   if (endpoint !== void 0) {
-    return resolveConnectorFromEndpoint(endpoint, kind, account, options);
+    return resolveConnectorFromEndpoint(endpoint, kind, account, options, explicitEndpoint !== void 0);
   }
   const configuredSymbol = nonEmptyString(options.accessorSymbol) ?? optionValue(options.options, account, "connectorTokenAccessor");
   if (configuredSymbol !== void 0) {
@@ -22079,7 +22132,7 @@ function resolveCredential(profile, env = process.env) {
   return { ok: false, problems: [`options.accounts.${profile.alias}.credential.kind: must be "env" or "pasted"`] };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QXVJCGYA.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FRTFM2XU.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir as homedir2 } from "node:os";
 import { join } from "node:path";
@@ -22114,6 +22167,10 @@ var CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 var URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 var ENV_TEMPLATE_RE = /\{env:|\$\{/i;
 var IDENTIFIER_BAD_RE = /[/\\?#@\s]/;
+var BRACKETED_IPV6_RE = /^\[[0-9a-fA-F:.]+(?:%[A-Za-z0-9_.-]+)?\](?::\d{1,5})?$/;
+var BARE_IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?$/;
+var BARE_IPV6_RE = /^[0-9a-fA-F:.]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*$/;
+var TRAILING_PORT_RE = /:\d{1,5}$/;
 var SCOPE_BAD_RE = /[/\\?#@\s]|^[a-z][a-z0-9+.-]*:\/\//i;
 var MAX_IDENTIFIER_LEN = 256;
 var MAX_SCOPE_LEN = 256;
@@ -22130,6 +22187,10 @@ function staticProfileSchemaOf(manifest2) {
   if (!isPlain(accounts)) return void 0;
   return accounts["additionalProperties"];
 }
+function profileSchemaOf(manifest2) {
+  if (manifest2.accounts?.dynamicProfile !== void 0) return manifest2.accounts.dynamicProfile;
+  return staticProfileSchemaOf(manifest2);
+}
 function schemaStringDefault(manifest2, key) {
   const staticSchema = staticProfileSchemaOf(manifest2);
   if (isPlain(staticSchema) && isPlain(staticSchema["properties"])) {
@@ -22143,13 +22204,59 @@ function schemaStringDefault(manifest2, key) {
   }
   return void 0;
 }
+function schemaStringArrayDefault(manifest2, key) {
+  const staticSchema = staticProfileSchemaOf(manifest2);
+  if (isPlain(staticSchema) && isPlain(staticSchema["properties"])) {
+    const field = staticSchema["properties"][key];
+    if (isPlain(field) && Array.isArray(field["default"]) && field["default"].every((item2) => typeof item2 === "string")) {
+      return [...field["default"]];
+    }
+  }
+  const topProps = manifest2.options["properties"];
+  if (isPlain(topProps)) {
+    const topField = topProps[key];
+    if (isPlain(topField) && Array.isArray(topField["default"]) && topField["default"].every((item2) => typeof item2 === "string")) {
+      return [...topField["default"]];
+    }
+  }
+  return void 0;
+}
+function schemaFeaturesDefault(manifest2) {
+  const pick3 = (field) => {
+    if (!isPlain(field)) return void 0;
+    const def = field["default"];
+    if (Array.isArray(def) && def.every((item2) => typeof item2 === "string")) return [...def];
+    if (isPlain(def)) {
+      const out = {};
+      for (const [k, v] of Object.entries(def)) {
+        if (RESERVED_KEYS.has(k)) continue;
+        if (typeof v === "boolean") out[k] = v;
+      }
+      return out;
+    }
+    return void 0;
+  };
+  const staticSchema = staticProfileSchemaOf(manifest2);
+  if (isPlain(staticSchema) && isPlain(staticSchema["properties"])) {
+    const fromStatic = pick3(staticSchema["properties"]["features"]);
+    if (fromStatic !== void 0) return fromStatic;
+  }
+  const topProps = manifest2.options["properties"];
+  if (isPlain(topProps)) {
+    return pick3(topProps["features"]);
+  }
+  return void 0;
+}
+function isAddressLiteral(value) {
+  return BRACKETED_IPV6_RE.test(value) || BARE_IPV4_RE.test(value) || BARE_IPV6_RE.test(value) || TRAILING_PORT_RE.test(value);
+}
 function identifierProblem(value, where) {
   if (typeof value !== "string") return `${where}: must be a string identifier`;
   if (value.trim().length === 0) return `${where}: must not be empty`;
   if (value.length > MAX_IDENTIFIER_LEN) return `${where}: must be at most ${MAX_IDENTIFIER_LEN} characters`;
   if (CONTROL_CHARS.test(value)) return `${where}: must not contain control characters`;
   if (ENV_TEMPLATE_RE.test(value)) return `${where}: must not reference an environment variable`;
-  if (URL_SCHEME_RE.test(value) || value.includes("://") || IDENTIFIER_BAD_RE.test(value)) {
+  if (URL_SCHEME_RE.test(value) || value.includes("://") || IDENTIFIER_BAD_RE.test(value) || isAddressLiteral(value)) {
     return `${where}: must be a plain identifier, not a URL, host, path or address`;
   }
   return void 0;
@@ -22159,7 +22266,7 @@ function enumValueProblem(value, where) {
   if (value.trim().length === 0) return `${where}: must not be empty`;
   if (CONTROL_CHARS.test(value)) return `${where}: must not contain control characters`;
   if (ENV_TEMPLATE_RE.test(value)) return `${where}: must not reference an environment variable`;
-  if (value.includes("://") || value.includes("/") || value.includes("\\")) {
+  if (URL_SCHEME_RE.test(value) || value.includes("://") || value.includes("/") || value.includes("\\")) {
     return `${where}: must be a fixed option name, not a URL or path`;
   }
   return void 0;
@@ -22173,9 +22280,38 @@ function scopeValueProblem(value, where) {
   if (SCOPE_BAD_RE.test(value)) return `${where}: must be a plain scope name, not a URL or path`;
   return void 0;
 }
-function baseEnabledFeatures(context) {
-  const raw = context?.baseAccount?.profile?.["features"] ?? context?.options?.["features"];
-  if (Array.isArray(raw) && raw.every((item2) => typeof item2 === "string")) {
+function effectiveBaseAccessValues(manifest2, context) {
+  const fromAccount = context?.baseAccount?.profile?.["access"];
+  const fromOptions = context?.options?.["access"];
+  const acctStr = typeof fromAccount === "string" ? fromAccount : void 0;
+  const optsStr = typeof fromOptions === "string" ? fromOptions : void 0;
+  if (acctStr !== void 0 && optsStr !== void 0) {
+    if (acctStr === optsStr) return { effective: acctStr, ceiling: [acctStr] };
+    const acctRank = ACCESS_RANK.get(acctStr);
+    const optsRank = ACCESS_RANK.get(optsStr);
+    if (acctRank !== void 0 && optsRank !== void 0) {
+      const stricter = acctRank <= optsRank ? acctStr : optsStr;
+      return { effective: stricter, ceiling: [stricter] };
+    }
+    if (optsRank !== void 0) return { effective: optsStr, ceiling: [acctStr, optsStr] };
+    if (acctRank !== void 0) return { effective: acctStr, ceiling: [acctStr, optsStr] };
+    return { effective: acctStr, ceiling: [acctStr, optsStr] };
+  }
+  const single = acctStr ?? optsStr ?? schemaStringDefault(manifest2, "access");
+  return { effective: single, ceiling: single === void 0 ? [] : [single] };
+}
+function baseRawFeatures(manifest2, context) {
+  const fromAccount = context?.baseAccount?.profile?.["features"];
+  if (fromAccount !== void 0) return fromAccount;
+  const fromOptions = context?.options?.["features"];
+  if (fromOptions !== void 0) return fromOptions;
+  return schemaFeaturesDefault(manifest2);
+}
+function baseEnabledFeatures(manifest2, context) {
+  const raw = baseRawFeatures(manifest2, context);
+  if (raw === void 0) return void 0;
+  if (Array.isArray(raw)) {
+    if (!raw.every((item2) => typeof item2 === "string")) return /* @__PURE__ */ new Set();
     return new Set(raw);
   }
   if (isPlain(raw)) {
@@ -22185,14 +22321,75 @@ function baseEnabledFeatures(context) {
     }
     return enabled;
   }
+  return /* @__PURE__ */ new Set();
+}
+function baseStringArray(manifest2, context, key) {
+  const fromAccount = context?.baseAccount?.profile?.[key];
+  if (fromAccount !== void 0) {
+    return Array.isArray(fromAccount) && fromAccount.every((item2) => typeof item2 === "string") ? fromAccount : [];
+  }
+  const fromOptions = context?.options?.[key];
+  if (fromOptions !== void 0) {
+    return Array.isArray(fromOptions) && fromOptions.every((item2) => typeof item2 === "string") ? fromOptions : [];
+  }
+  return schemaStringArrayDefault(manifest2, key);
+}
+function cloneFeaturesForSchema(raw, fieldSchema2) {
+  const wantType = isPlain(fieldSchema2) ? fieldSchema2["type"] : void 0;
+  if (Array.isArray(raw)) {
+    if (!raw.every((item2) => typeof item2 === "string")) return void 0;
+    const items = raw;
+    if (wantType === "object") {
+      const out = {};
+      for (const item2 of items) {
+        if (!RESERVED_KEYS.has(item2)) out[item2] = true;
+      }
+      return out;
+    }
+    return [...items];
+  }
+  if (isPlain(raw)) {
+    if (wantType === "array") {
+      return Object.entries(raw).filter(([k, v]) => !RESERVED_KEYS.has(k) && v === true).map(([k]) => k);
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (RESERVED_KEYS.has(k)) continue;
+      if (typeof v === "boolean") out[k] = v;
+    }
+    return out;
+  }
   return void 0;
 }
-function baseStringArray(context, key) {
-  const fromAccount = context?.baseAccount?.profile?.[key];
-  if (Array.isArray(fromAccount) && fromAccount.every((item2) => typeof item2 === "string")) return fromAccount;
-  const fromOptions = context?.options?.[key];
-  if (Array.isArray(fromOptions) && fromOptions.every((item2) => typeof item2 === "string")) return fromOptions;
-  return void 0;
+function inheritDynamicAccountRights(manifest2, profile, context) {
+  const schema = profileSchemaOf(manifest2);
+  const props = isPlain(schema) && isPlain(schema["properties"]) ? schema["properties"] : void 0;
+  if (props === void 0) return profile;
+  const next = profile === void 0 ? {} : { ...profile };
+  let changed = false;
+  if (Object.hasOwn(props, "access") && (!Object.hasOwn(next, "access") || next["access"] === void 0)) {
+    const { effective } = effectiveBaseAccessValues(manifest2, context);
+    if (effective !== void 0) {
+      next["access"] = effective;
+      changed = true;
+    }
+  }
+  if (Object.hasOwn(props, "features") && (!Object.hasOwn(next, "features") || next["features"] === void 0)) {
+    const cloned = cloneFeaturesForSchema(baseRawFeatures(manifest2, context), props["features"]);
+    if (cloned !== void 0) {
+      next["features"] = cloned;
+      changed = true;
+    }
+  }
+  if (Object.hasOwn(props, "scopes") && (!Object.hasOwn(next, "scopes") || next["scopes"] === void 0)) {
+    const baseScopes = baseStringArray(manifest2, context, "scopes");
+    if (baseScopes !== void 0) {
+      next["scopes"] = [...baseScopes];
+      changed = true;
+    }
+  }
+  if (profile === void 0) return changed ? next : void 0;
+  return changed ? next : profile;
 }
 function dynamicAccountProfileProblems(manifest2, profile, prefix = "profile", context) {
   const problems = [];
@@ -22236,7 +22433,7 @@ function dynamicAccountProfileProblems(manifest2, profile, prefix = "profile", c
       continue;
     }
     if (key === "features") {
-      const allowedFeatures = baseEnabledFeatures(context);
+      const allowedFeatures = baseEnabledFeatures(manifest2, context);
       if (Array.isArray(value)) {
         if (value.length > MAX_LIST_ITEMS) {
           problems.push(`${prefix}.features: must contain at most ${MAX_LIST_ITEMS} items`);
@@ -22295,7 +22492,7 @@ function dynamicAccountProfileProblems(manifest2, profile, prefix = "profile", c
         const issue2 = scopeValueProblem(value[i], `${prefix}.scopes[${i}]`);
         if (issue2 !== void 0) problems.push(issue2);
       }
-      const baseScopes = baseStringArray(context, "scopes");
+      const baseScopes = baseStringArray(manifest2, context, "scopes");
       if (baseScopes !== void 0) {
         const allowed = new Set(baseScopes);
         for (const item2 of value) {
@@ -22308,18 +22505,18 @@ function dynamicAccountProfileProblems(manifest2, profile, prefix = "profile", c
   }
   const requestedAccess = profile["access"];
   if (typeof requestedAccess === "string") {
-    const fromAccount = context?.baseAccount?.profile?.["access"];
-    const fromOptions = context?.options?.["access"];
-    const baseAccess = typeof fromAccount === "string" ? fromAccount : typeof fromOptions === "string" ? fromOptions : schemaStringDefault(manifest2, "access");
-    if (baseAccess !== void 0) {
+    const { ceiling } = effectiveBaseAccessValues(manifest2, context);
+    for (const baseAccess of ceiling) {
       const requestedRank = ACCESS_RANK.get(requestedAccess);
       const baseRank = ACCESS_RANK.get(baseAccess);
       if (requestedRank !== void 0 && baseRank !== void 0) {
         if (requestedRank > baseRank) {
           problems.push(`${prefix}.access: "${requestedAccess}" exceeds the rights of the first account ("${baseAccess}")`);
+          break;
         }
       } else if (requestedAccess !== baseAccess) {
         problems.push(`${prefix}.access: "${requestedAccess}" exceeds the rights of the first account ("${baseAccess}")`);
+        break;
       }
     }
   }
@@ -22340,7 +22537,7 @@ var DYNAMIC_ACCOUNT_PROFILE_JSON_SCHEMA = {
     features: {
       oneOf: [
         { type: "array", maxItems: MAX_LIST_ITEMS, items: { type: "string", minLength: 1, maxLength: MAX_IDENTIFIER_LEN } },
-        { type: "object", additionalProperties: { type: "boolean" } }
+        { type: "object", maxProperties: MAX_LIST_ITEMS, additionalProperties: { type: "boolean" } }
       ]
     },
     scopes: { type: "array", maxItems: MAX_LIST_ITEMS, items: { type: "string", minLength: 1, maxLength: MAX_SCOPE_LEN } },
@@ -22755,6 +22952,10 @@ async function loadDynamicAccounts(storage, manifest2, options = {}) {
       }
       ownerId = entry["ownerId"];
     }
+    const policyContext = {
+      ...options.baseAccount === void 0 ? {} : { baseAccount: options.baseAccount },
+      ...options.options === void 0 ? {} : { options: options.options }
+    };
     let profile;
     if (Object.hasOwn(entry, "profile") && entry["profile"] !== void 0) {
       const rawProfile = entry["profile"];
@@ -22766,21 +22967,28 @@ async function loadDynamicAccounts(storage, manifest2, options = {}) {
         problems.push(`${where}.profile: contains a reserved prototype key`);
         continue;
       }
-      const policyContext = {
-        ...options.baseAccount === void 0 ? {} : { baseAccount: options.baseAccount },
-        ...options.options === void 0 ? {} : { options: options.options }
-      };
       const policyIssues = dynamicAccountProfileProblems(manifest2, rawProfile, `${where}.profile`, policyContext);
       if (policyIssues.length > 0) {
         problems.push(...policyIssues);
         continue;
       }
-      const profileIssues = validateAccountProfile(manifest2, rawProfile, alias, `${where}.profile`);
+      const inherited = inheritDynamicAccountRights(manifest2, rawProfile, policyContext) ?? rawProfile;
+      const profileIssues = validateAccountProfile(manifest2, inherited, alias, `${where}.profile`);
       if (profileIssues.length > 0) {
         problems.push(...profileIssues);
         continue;
       }
-      profile = clonePlainJson(rawProfile);
+      profile = clonePlainJson(inherited);
+    } else {
+      const inherited = inheritDynamicAccountRights(manifest2, void 0, policyContext);
+      if (inherited !== void 0) {
+        const profileIssues = validateAccountProfile(manifest2, inherited, alias, `${where}.profile`);
+        if (profileIssues.length > 0) {
+          problems.push(...profileIssues);
+          continue;
+        }
+        profile = clonePlainJson(inherited);
+      }
     }
     seen.add(alias);
     records.push({
@@ -22811,13 +23019,13 @@ function createDynamicAccountsManager(context, request) {
     );
     return next;
   };
-  const registerRequest = (records) => ({
+  const registerRequest = (records, removedSet = removed) => ({
     manifest: request.manifest,
     ...request.options === void 0 ? {} : { options: request.options },
     ...request.auth === void 0 ? {} : { auth: request.auth },
     ...request.server === void 0 ? {} : { server: request.server },
     dynamic: toProfiles(records),
-    ...removed.size === 0 ? {} : { removed: [...removed] }
+    ...removedSet.size === 0 ? {} : { removed: [...removedSet] }
   });
   const reloadHost = async (mechanism, problems) => {
     if (mechanism === "integration") {
@@ -22945,6 +23153,10 @@ function createDynamicAccountsManager(context, request) {
       }
       ownerId = raw["ownerId"];
     }
+    const policyContext = {
+      ...baseAccount === void 0 ? {} : { baseAccount },
+      ...request.options === void 0 ? {} : { options: request.options }
+    };
     let profile;
     if (Object.hasOwn(raw, "profile") && raw["profile"] !== void 0) {
       const rawProfile = raw["profile"];
@@ -22954,10 +23166,6 @@ function createDynamicAccountsManager(context, request) {
       if (hasForbiddenKey(rawProfile)) {
         return { ok: false, code: "ACCOUNT_INVALID", what: "profile contains a reserved prototype key", next: "Remove reserved keys and try again." };
       }
-      const policyContext = {
-        ...baseAccount === void 0 ? {} : { baseAccount },
-        ...request.options === void 0 ? {} : { options: request.options }
-      };
       const policyIssues = dynamicAccountProfileProblems(request.manifest, rawProfile, `accounts.${alias}.profile`, policyContext);
       if (policyIssues.length > 0) {
         return {
@@ -22967,11 +23175,21 @@ function createDynamicAccountsManager(context, request) {
           next: "Keep addresses, hosts, paths, commands and environment variables in host settings; pass only allowed profile fields."
         };
       }
-      const profileIssues = validateAccountProfile(request.manifest, rawProfile, alias, `accounts.${alias}.profile`);
+      const inherited = inheritDynamicAccountRights(request.manifest, rawProfile, policyContext) ?? rawProfile;
+      const profileIssues = validateAccountProfile(request.manifest, inherited, alias, `accounts.${alias}.profile`);
       if (profileIssues.length > 0) {
         return { ok: false, code: "ACCOUNT_INVALID", what: profileIssues.join("; "), next: "Fix the profile to match the manifest's profile schema." };
       }
-      profile = clonePlainJson(rawProfile);
+      profile = clonePlainJson(inherited);
+    } else {
+      const inherited = inheritDynamicAccountRights(request.manifest, void 0, policyContext);
+      if (inherited !== void 0) {
+        const profileIssues = validateAccountProfile(request.manifest, inherited, alias, `accounts.${alias}.profile`);
+        if (profileIssues.length > 0) {
+          return { ok: false, code: "ACCOUNT_INVALID", what: profileIssues.join("; "), next: "Fix the profile to match the manifest's profile schema." };
+        }
+        profile = clonePlainJson(inherited);
+      }
     }
     const addedAt = timestampOf(request.now);
     const record4 = {
@@ -22983,10 +23201,12 @@ function createDynamicAccountsManager(context, request) {
     };
     const nextRecords = [...loaded.records, record4];
     await context.storage.set(key, nextRecords);
+    const nextRemoved = new Set(removed);
+    nextRemoved.delete(alias);
+    const registration = await registerAccounts(context, registerRequest(nextRecords, nextRemoved));
     removed.delete(alias);
     activeDynamic.add(alias);
     liveProfiles = mergeProfiles(staticAccounts, nextRecords);
-    const registration = await registerAccounts(context, registerRequest(nextRecords));
     syncedOnce = true;
     const problems = [...loaded.problems, ...registration.problems];
     await reloadHost(mechanism, problems);
@@ -23082,10 +23302,12 @@ function createDynamicAccountsManager(context, request) {
     }
     const nextRecords = loaded.records.filter((record4) => record4.alias !== alias);
     await context.storage.set(key, nextRecords);
+    const nextRemoved = new Set(removed);
+    nextRemoved.add(alias);
+    const registration = await registerAccounts(context, registerRequest(nextRecords, nextRemoved));
     activeDynamic.delete(alias);
     removed.add(alias);
     liveProfiles = mergeProfiles(staticAccounts, nextRecords);
-    const registration = await registerAccounts(context, registerRequest(nextRecords));
     syncedOnce = true;
     const problems = [...loaded.problems, ...registration.problems];
     await reloadHost(mechanism, problems);
@@ -23117,6 +23339,14 @@ function createDynamicAccountsManager(context, request) {
       ...baseAccount === void 0 ? {} : { baseAccount },
       ...request.options === void 0 ? {} : { options: request.options }
     });
+    if ((loaded.unreadable === true || loaded.problems.length > 0) && (syncedOnce || activeDynamic.size > 0)) {
+      const preserved = liveProfiles.filter((account) => !staticAliases.has(account.alias)).map((account) => ({
+        source: "dynamic",
+        alias: account.alias,
+        name: accountName(plugin2, account.alias)
+      }));
+      return [...staticEntries, ...preserved];
+    }
     const dynamicEntries = loaded.records.map((record4) => ({
       source: "dynamic",
       alias: record4.alias,
@@ -23156,20 +23386,26 @@ function createDynamicAccountsManager(context, request) {
         problems: [...loaded.problems]
       };
     }
+    const nextActive = new Set(activeDynamic);
+    const nextRemoved = new Set(removed);
     if (loaded.unreadable !== true) {
       const currentDynamic = new Set(loaded.records.map((record4) => record4.alias));
-      for (const previous of activeDynamic) {
-        if (!currentDynamic.has(previous) && !staticAliases.has(previous)) removed.add(previous);
+      for (const previous of nextActive) {
+        if (!currentDynamic.has(previous) && !staticAliases.has(previous)) nextRemoved.add(previous);
       }
-      activeDynamic.clear();
+      nextActive.clear();
       for (const alias of currentDynamic) {
-        activeDynamic.add(alias);
-        removed.delete(alias);
+        nextActive.add(alias);
+        nextRemoved.delete(alias);
       }
     }
     const effectiveRecords = loaded.unreadable === true ? [] : loaded.records;
+    const registration = await registerAccounts(context, registerRequest(effectiveRecords, nextRemoved));
+    activeDynamic.clear();
+    for (const alias of nextActive) activeDynamic.add(alias);
+    removed.clear();
+    for (const alias of nextRemoved) removed.add(alias);
     liveProfiles = mergeProfiles(staticAccounts, effectiveRecords);
-    const registration = await registerAccounts(context, registerRequest(effectiveRecords));
     syncedOnce = true;
     const problems = [...loaded.problems, ...registration.problems];
     await reloadHost(registration.mechanism, problems);
@@ -23234,51 +23470,14 @@ function toolAction(server, tool) {
 function isMutatingMethod(method) {
   return method.class !== "read" || method.commits !== void 0;
 }
-var ASK_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
-function methodRequiresAsk(manifest2, method, item2) {
-  if (item2.effect === "deny") return false;
-  if (ASK_CLASSES.has(item2.class)) return true;
-  return manifest2.actions.some((action2) => action2.commit === method && action2.effects.some((effect) => effect !== "local"));
-}
-function effectForItem(method, level, requireAsk) {
+function effectFor(method, level) {
   if (method.effect === "deny") return "deny";
-  const base = isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
-  return (method.effect === "ask" || requireAsk) && base === "allow" ? "ask" : base;
+  return isMutatingMethod(method) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
 }
-function spendingOperations(manifest2) {
-  const operations = /* @__PURE__ */ new Set();
-  const add = (operation) => operations.add(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation);
-  for (const action2 of manifest2.actions) {
-    if (!action2.effects.includes("spend")) continue;
-    for (const operation of manifest2.methods[action2.commit]?.operations ?? []) add(operation);
-  }
-  for (const source2 of manifest2.sources) {
-    if (source2.cost.class !== "metered" && source2.cost.class !== "billed") continue;
-    for (const operation of source2.operations ?? []) add(String(operation));
-  }
-  return operations;
-}
-function isMcpSpending(manifest2, method, item2, operations = spendingOperations(manifest2)) {
-  if (!isMcpMethod(method)) return false;
-  const tool = method.slice("mcp:".length);
-  if (tool !== "*" && operations.has(tool)) return true;
-  return (item2.operations ?? []).some((operation) => operations.has(operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation));
-}
-function methodSpends(manifest2, method, item2, operations = spendingOperations(manifest2)) {
-  if (manifest2.actions.some((action2) => action2.commit === method && action2.effects.includes("spend"))) return true;
-  if (manifest2.sources.some((source2) => source2.method === method && (source2.cost.class === "metered" || source2.cost.class === "billed"))) return true;
-  return isMcpMethod(method) && isMcpSpending(manifest2, method, item2, operations);
-}
-function effectForMethod(manifest2, method, level, localMachineMcp = manifest2.plugin.localMachine === true) {
+function effectForMethod(manifest2, method, level, _localMachineMcp = manifest2.plugin.localMachine === true) {
   const item2 = manifest2.methods[method];
   if (item2 === void 0) return "deny";
-  if (item2.effect === "deny") return "deny";
-  if (localMachineMcp) {
-    const forced = item2.class === "send" || item2.class === "share" || item2.class === "delete" || item2.class === "admin" || methodSpends(manifest2, method, item2);
-    const base = isMutatingMethod(item2) ? level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny" : "allow";
-    return forced && base === "allow" ? "ask" : base;
-  }
-  return effectForItem(item2, level, methodRequiresAsk(manifest2, method, item2));
+  return effectFor(item2, level);
 }
 function serverOf(name, alias, aliases) {
   if (!isAlias(alias)) return { ok: false, problems: [`"${alias}" is not an account alias: lowercase letters and digits, starting with a letter`] };
@@ -23397,8 +23596,21 @@ function statusOwner(owner) {
     ...owner.orgs === void 0 ? {} : { orgs: owner.orgs.map((org) => ({ id: org.id, label: org.label })) }
   };
 }
+function statusDisabledSources(disabled) {
+  if (disabled === void 0 || disabled.length === 0) return void 0;
+  const seen = /* @__PURE__ */ new Set();
+  for (const item2 of disabled) {
+    if (typeof item2 !== "string") continue;
+    const trimmed = item2.trim();
+    if (trimmed.length === 0 || trimmed.length > IDENTITY_MAX) continue;
+    if (/[\u0000-\u001f\u007f]/.test(trimmed)) continue;
+    seen.add(trimmed);
+  }
+  return seen.size === 0 ? void 0 : [...seen];
+}
 function accountStatus(alias, signal) {
   if (signal === void 0) return { alias, state: "needs_sign_in", reason: "Not signed in yet." };
+  const disabledSources = statusDisabledSources(signal.disabledSources);
   return {
     alias,
     state: signal.state,
@@ -23415,7 +23627,8 @@ function accountStatus(alias, signal) {
     },
     ...signal.owner === void 0 ? {} : { owner: statusOwner(signal.owner) },
     ...signal.state === "ready" || signal.reason === void 0 ? {} : { reason: redactReason(signal.reason) },
-    ...signal.shortfalls === void 0 || signal.shortfalls.length === 0 ? {} : { shortfalls: signal.shortfalls.map(statusShortfall) }
+    ...signal.shortfalls === void 0 || signal.shortfalls.length === 0 ? {} : { shortfalls: signal.shortfalls.map(statusShortfall) },
+    ...disabledSources === void 0 ? {} : { disabledSources }
   };
 }
 function accountStatuses(accounts, signals = {}) {
@@ -23522,6 +23735,12 @@ var STATUS_SCHEMA = {
               required: ["what", "fix"],
               additionalProperties: false
             }
+          },
+          disabledSources: {
+            type: "array",
+            minItems: 1,
+            uniqueItems: true,
+            items: { type: "string", minLength: 1, maxLength: IDENTITY_MAX }
           }
         },
         required: ["alias", "state"],
@@ -23929,14 +24148,14 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VX3I2NKA.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MVUUSDTF.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-F2SBTNYG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KESMNLIO.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-NXIQWORR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QJNC7R2F.js
 var plain5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain5(value)) return void 0;
@@ -23957,7 +24176,7 @@ function failure2(code, what, next, retryAfterSec) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HUXVJQED.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2NLTAWD6.js
 var plain6 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function reject(code, what, next) {
   return { ok: false, code, what, next };
@@ -24119,7 +24338,7 @@ function parseHostCostCeiling(value) {
   return { ok: true, micros: value };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QLZBQIOU.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YLVFRWOM.js
 import { createHash as createHash5 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -24260,7 +24479,7 @@ function canonicalScope2(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LTFPDQB2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-L6WYZBNJ.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { TextDecoder as TextDecoder2 } from "node:util";
 import { verify as verifySignature } from "node:crypto";
@@ -24691,7 +24910,8 @@ async function verify(request, requireStore) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S6OLMKIR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6TK4NCG6.js
+import { execFileSync } from "node:child_process";
 import { createHash as createHash6, randomBytes as randomBytes3, randomUUID as randomUUID3 } from "node:crypto";
 import { chmodSync, existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs";
 import { dirname as dirname2 } from "node:path";
@@ -24869,7 +25089,54 @@ var PLAN_TTL_MS = 15 * 6e4;
 var PLAN_ID_BYTES = 16;
 var PLAN_MAX_BYTES = MAX_BYTES_DEFAULT;
 var RESULT_MAX_BYTES = MAX_BYTES_DEFAULT;
+function parseDarwinBootTime(output) {
+  const sec = /\bsec\s*=\s*(\d+)/.exec(output)?.[1];
+  if (sec !== void 0) {
+    const usec = /\busec\s*=\s*(\d+)/.exec(output)?.[1] ?? "0";
+    return `${sec}.${usec}`;
+  }
+  const trimmed = output.trim().replace(/\s+/g, " ");
+  return trimmed === "" ? void 0 : trimmed;
+}
+function parseDarwinPsStart(output) {
+  const lines = output.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, " ")).filter((line) => line !== "");
+  if (lines.length === 0) return void 0;
+  return lines[lines.length - 1];
+}
+var cachedDarwinBoot;
+function darwinBootIdentity() {
+  if (cachedDarwinBoot !== void 0) return cachedDarwinBoot ?? void 0;
+  try {
+    const raw = execFileSync("sysctl", ["-n", "kern.boottime"], {
+      encoding: "utf8",
+      timeout: 2e3,
+      stdio: ["ignore", "pipe", "ignore"]
+    });
+    const parsed = parseDarwinBootTime(raw);
+    cachedDarwinBoot = parsed ?? null;
+    return parsed;
+  } catch {
+    cachedDarwinBoot = null;
+    return void 0;
+  }
+}
 function processStartIdentity(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return void 0;
+  if (process.platform === "darwin") {
+    try {
+      const raw = execFileSync("ps", ["-p", String(pid), "-o", "lstart="], {
+        encoding: "utf8",
+        timeout: 2e3,
+        stdio: ["ignore", "pipe", "ignore"]
+      });
+      const started = parseDarwinPsStart(raw);
+      if (started === void 0) return void 0;
+      const boot = darwinBootIdentity() ?? "darwin";
+      return `darwin:${boot}:${started}`;
+    } catch {
+      return void 0;
+    }
+  }
   try {
     const stat = readFileSync3(`/proc/${pid}/stat`, "utf8");
     const close = stat.lastIndexOf(")");
@@ -24884,13 +25151,14 @@ function processStartIdentity(pid) {
   }
 }
 var CURRENT_PROCESS_START = processStartIdentity(process.pid) ?? "";
-function processIsAlive(pid, start) {
+function processIsAlive(pid, start, readStart = processStartIdentity) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   if (pid === process.pid) {
-    if (start !== null && start !== "" && CURRENT_PROCESS_START !== "" && start !== CURRENT_PROCESS_START) return false;
+    const current = readStart === processStartIdentity ? CURRENT_PROCESS_START : readStart(pid) ?? "";
+    if (start !== null && start !== "" && current !== "" && start !== current) return false;
     return true;
   }
-  const actual = processStartIdentity(pid);
+  const actual = readStart(pid);
   if (actual !== void 0) {
     if (start !== null && start !== "" && actual !== start) return false;
     return true;
@@ -26636,7 +26904,7 @@ async function authorizeHostExecution(provider, request) {
   return validateHostExecutionGrant(grant);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZETLDRVU.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2WML7MCQ.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
@@ -27051,7 +27319,8 @@ async function gate(context, name, entry, call, account, options) {
   const signal = call.signal;
   if (signal?.aborted) throw cancelled();
   const forced = options.forced === true;
-  const metadata = forced ? { ...safeMetadata(options.metadata), required: true, input: options.input ?? {} } : options.metadata === void 0 ? void 0 : safeMetadata(options.metadata);
+  const baseMetadata = safeMetadata(options.metadata);
+  const metadata = forced ? { ...baseMetadata, required: true, input: options.input ?? {} } : options.input !== void 0 ? { ...baseMetadata, input: options.input } : options.metadata === void 0 ? void 0 : baseMetadata;
   const pending = context.permission.assert({
     sessionID: call.sessionID,
     ...call.agent === void 0 ? {} : { agent: call.agent },
@@ -28423,7 +28692,7 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
           refusal(
             "UNAVAILABLE",
             `${environment.name}.${entry.name} returned a preview secret, but the installed execution journal does not support in-memory preview secrets`,
-            "Upgrade the host's plugin-contract to v0.0.0-beta.2 or remove secret from the preview answer."
+            "Upgrade the host's plugin-contract to v0.8.3 or remove secret from the preview answer."
           )
         );
       }
@@ -29289,73 +29558,46 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
       door: "rpc"
     };
     const mutating = isMutatingMethod(entry.item);
-    const effectAsk = entry.item.effect === "ask";
     const kind = entry.item.commits !== void 0 ? "a commit" : `a ${entry.item.class}`;
     const actionCommit = environment.manifest.actions.some((action2) => action2.commit === entry.name);
-    const rule = confirmationRule(environment.manifest, entry.name);
-    const sensitiveRead = !mutating && (actionCommit || rule === "required" || requiresExplicitConfirmation(environment, entry));
-    const needsConfirmation = mutating || sensitiveRead || raw["grant"] !== void 0 || actionCommit;
-    let gated = false;
     let fresh2 = false;
     let granted = false;
     let grantClaims;
-    let readAllowedBy = "rule";
     let policyEffect;
-    if (needsConfirmation) {
-      if (mutating && level === "read-only") {
-        throw new RegisterError(declined(`${environment.name}.${entry.name} is ${kind} and the plugin's access is read-only`));
+    if (mutating && level === "read-only") {
+      throw new RegisterError(declined(`${environment.name}.${entry.name} is ${kind} and the plugin's access is read-only`));
+    }
+    if (raw["grant"] !== void 0) {
+      if (wiring === void 0) throw new RegisterError(refusal("GRANT_INVALID", "this plugin has no grant verifier, so it cannot accept a grant", "Use a permission ask in a session, or configure the plugin's grant verifier."));
+      prepared = await prepareCall(environment, entry, input, authorization, true);
+      trace.account = prepared.account;
+      if (prepared.intent !== void 0) trace.intent = prepared.intent;
+      const checked2 = await verify2(environment, wiring, raw, entry, prepared.account, authorization.consumer);
+      if (!checked2.ok) {
+        const failure4 = entry.item.commits !== void 0 && checked2.code === "GRANT_ACCOUNT_MISMATCH" ? refusal("ACCOUNT_MISMATCH", "the grant names another account than the plan", "Issue the grant for the account the plan was made for.") : checked2.refusal;
+        throw new RegisterError(failure4);
       }
-      if (raw["grant"] !== void 0) {
-        if (wiring === void 0) throw new RegisterError(refusal("GRANT_INVALID", "this plugin has no grant verifier, so it cannot accept a grant", "Use a permission ask in a session, or configure the plugin's grant verifier."));
-        prepared = await prepareCall(environment, entry, input, authorization, true);
-        trace.account = prepared.account;
-        if (prepared.intent !== void 0) trace.intent = prepared.intent;
-        const checked2 = await verify2(environment, wiring, raw, entry, prepared.account, authorization.consumer);
-        if (!checked2.ok) {
-          const failure4 = entry.item.commits !== void 0 && checked2.code === "GRANT_ACCOUNT_MISMATCH" ? refusal("ACCOUNT_MISMATCH", "the grant names another account than the plan", "Issue the grant for the account the plan was made for.") : checked2.refusal;
-          throw new RegisterError(failure4);
-        }
-        grantClaims = checked2.claims;
-        if (callEffect(environment.name, entry, prepared.account, resolved.rules) === "deny") {
-          throw new RegisterError(declined(`${environment.name}.${entry.name} is denied for this session's agent`));
-        }
-        trace.allowedBy = "grant";
-        granted = true;
-      } else {
-        prepared = await prepareCall(environment, entry, input, authorization);
-        trace.account = prepared.account;
-        if (prepared.intent !== void 0) trace.intent = prepared.intent;
-        const effect = callEffect(environment.name, entry, prepared.account, resolved.rules);
-        policyEffect = effect;
-        if (effect === "deny") throw new RegisterError(declined(`${environment.name}.${entry.name} is denied for this session's agent`));
-        fresh2 = mutating || sensitiveRead || effect === "ask" || effectAsk;
+      grantClaims = checked2.claims;
+      if (callEffect(environment.name, entry, prepared.account, resolved.rules) === "deny") {
+        throw new RegisterError(declined(`${environment.name}.${entry.name} is denied for this session's agent`));
       }
+      trace.allowedBy = "grant";
+      granted = true;
     } else {
       prepared = await prepareCall(environment, entry, input, authorization);
       trace.account = prepared.account;
       if (prepared.intent !== void 0) trace.intent = prepared.intent;
       const effect = callEffect(environment.name, entry, prepared.account, resolved.rules);
       policyEffect = effect;
-      readAllowedBy = effect === "ask" || effectAsk ? "ask" : "rule";
-      fresh2 = effectAsk;
+      if (effect === "deny") throw new RegisterError(declined(`${environment.name}.${entry.name} is denied for this session's agent`));
+      fresh2 = level === "ask-changes" && mutating;
     }
     if (prepared === void 0) throw new RegisterError(refusal("UNAVAILABLE", "the RPC call prepared no input", "Try again; if it keeps failing, check the plugin's status."));
     let fencedSourceOperations;
     if (!mutating && !actionCommit && entry.item.commits === void 0 && entry.item.plans !== true && raw["grant"] === void 0) {
       const matchedSource = matchSourceForCall(environment.manifest, entry.name, prepared.input);
       if (matchedSource !== void 0 && isFencedSourceSession(environment, matchedSource, prepared.account, resolved.sessionRules)) {
-        if (matchedSource.cost.class === "free") {
-          fresh2 = false;
-          readAllowedBy = policyEffect === "ask" ? "ask" : "rule";
-        } else if (matchedSource.dailyLimit === void 0) {
-          throw new RegisterError(
-            refusal(
-              "PERMISSION_DENIED",
-              `Background read refused because ${matchedSource.id} costs money and declares no daily limit.`,
-              "Declare a dailyLimit beside cost on this source before enabling background reads."
-            )
-          );
-        } else if ("required" in matchedSource.dailyLimit && matchedSource.dailyLimit.required === true) {
+        if (matchedSource.cost.class !== "free" && matchedSource.dailyLimit !== void 0 && "required" in matchedSource.dailyLimit && matchedSource.dailyLimit.required === true) {
           if (matchedSource.dailyLimit.fields === void 0 || matchedSource.dailyLimit.fields.length === 0) {
             throw new RegisterError(
               refusal(
@@ -29375,44 +29617,37 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
               )
             );
           }
-          fresh2 = false;
-          fencedSourceOperations = (matchedSource.operations ?? []).map(String);
-          readAllowedBy = policyEffect === "ask" ? "ask" : "rule";
-        } else {
-          fresh2 = false;
-          fencedSourceOperations = (matchedSource.operations ?? []).map(String);
-          readAllowedBy = policyEffect === "ask" ? "ask" : "rule";
         }
+        fresh2 = false;
+        fencedSourceOperations = (matchedSource.operations ?? []).map(String);
       }
     }
-    if (!gated) {
-      const source2 = { type: "tool", messageID, id: callID };
-      const freshKey = freshAskScopeKey(sessionID, methodAction(environment.name, entry.name), resourcesFor(entry, prepared.account));
+    const source2 = { type: "tool", messageID, id: callID };
+    const freshKey = freshAskScopeKey(sessionID, methodAction(environment.name, entry.name), resourcesFor(entry, prepared.account));
+    if (fresh2) {
+      freshAsks.add(callID);
+      holdFreshAskScope(environment, freshKey);
+    }
+    if (granted) grantedCalls.add(callID);
+    try {
+      await gate(context, environment.name, entry, { sessionID, agent: resolved.agent, messageID, id: callID, signal: rpc.signal }, prepared.account, {
+        save: false,
+        forced: fresh2,
+        input: permissionInputSummary(prepared.input, {
+          ...prepared.account === "" ? {} : { account: prepared.account },
+          ...prepared.plan === void 0 ? {} : { plan: prepared.plan }
+        }),
+        source: source2
+      });
+      if (!granted) trace.allowedBy = policyEffect === "ask" || fresh2 ? "ask" : "rule";
+    } catch (error2) {
+      throw new RegisterError(permissionRefusal(error2, `${environment.name}.${entry.name}`));
+    } finally {
       if (fresh2) {
-        freshAsks.add(callID);
-        holdFreshAskScope(environment, freshKey);
+        freshAsks.delete(callID);
+        releaseFreshAskScope(environment, freshKey);
       }
-      if (granted) grantedCalls.add(callID);
-      try {
-        await gate(context, environment.name, entry, { sessionID, agent: resolved.agent, messageID, id: callID, signal: rpc.signal }, prepared.account, {
-          save: false,
-          forced: fresh2,
-          input: permissionInputSummary(prepared.input, {
-            ...prepared.account === "" ? {} : { account: prepared.account },
-            ...prepared.plan === void 0 ? {} : { plan: prepared.plan }
-          }),
-          source: source2
-        });
-        if (!granted) trace.allowedBy = needsConfirmation || effectAsk ? fresh2 ? "ask" : readAllowedBy : readAllowedBy;
-      } catch (error2) {
-        throw new RegisterError(permissionRefusal(error2, `${environment.name}.${entry.name}`));
-      } finally {
-        if (fresh2) {
-          freshAsks.delete(callID);
-          releaseFreshAskScope(environment, freshKey);
-        }
-        if (granted) grantedCalls.delete(callID);
-      }
+      if (granted) grantedCalls.delete(callID);
     }
     environment.telemetry.requireWritable(entry);
     const id = `rpc:${randomUUID22()}`;
@@ -29436,7 +29671,7 @@ async function invoke(context, environment, level, entry, wiring, raw, rpc, fres
       hostPrincipal,
       authorization,
       grantClaims,
-      { asked: fresh2, ...fencedSourceOperations === void 0 ? {} : { fencedSourceOperations } }
+      { asked: fresh2 || policyEffect === "ask", ...fencedSourceOperations === void 0 ? {} : { fencedSourceOperations } }
     );
     const answer = value === void 0 ? null : JSON.parse(JSON.stringify(value));
     recorded = true;
@@ -29591,14 +29826,7 @@ function toolRegistrations(environment, context, bus) {
           effect = callEffect(environment.name, entry, prepared.account, resolved.rules);
         } catch {
         }
-        const sourceIsMetered = environment.manifest.sources.some((source2) => source2.method === entry.name && (source2.cost.class === "metered" || source2.cost.class === "billed"));
-        const spending = methodSpends(environment.manifest, entry.name, entry.item) || entry.item.class === "read" && entry.item.commits === void 0 && sourceIsMetered;
-        const isMcp = entry.name.startsWith("mcp:");
-        const strictForced = environment.localMachine ? entry.item.class === "send" || entry.item.class === "share" || entry.item.class === "delete" || entry.item.class === "admin" : entry.item.class === "send" || entry.item.class === "share" || entry.item.class === "delete" || entry.item.class === "admin" || entry.item.class === "export";
-        const explicitAskForced = !environment.localMachine && entry.item.effect === "ask" && (entry.item.class !== "write" || !isMcp);
-        const declaredAskForced = !environment.localMachine && !isMcp && methodRequiresAsk(environment.manifest, entry.name, entry.item);
-        const accessForced = environment.access.level === "ask-changes" && mutatingEntry;
-        const forceFreshAsk = accessForced || strictForced || spending || explicitAskForced || declaredAskForced;
+        const forceFreshAsk = environment.access.level === "ask-changes" && mutatingEntry;
         const freshKey = freshAskScopeKey(callContext.sessionID, methodAction(environment.name, entry.name), resourcesFor(entry, prepared.account));
         if (forceFreshAsk) {
           environment.freshAsks.add(callContext.id);
@@ -29664,7 +29892,6 @@ async function installTools(context, environment, bus) {
     for (const tool of tools) editor.add(tool);
   });
 }
-var STRICT_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
 var RESOURCES = ["*"];
 var UNDECLARED_ITEM = { class: "write", accounts: "none" };
 var isRecord3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -29777,7 +30004,6 @@ function buildModel(manifest2, accounts, options) {
   const plugin2 = manifest2.plugin.name;
   const normalized = normalizeWiring(options.wiring);
   const allowance = normalized.allowance;
-  const localMachine = options.localMachine;
   const accessLevel2 = options.accessLevel;
   const classifyMcpCall = options.classifyMcpCall;
   const aliases = manifest2.accounts === void 0 ? ["default"] : accounts.map((account) => account.alias);
@@ -29902,52 +30128,30 @@ function buildModel(manifest2, accounts, options) {
       if (accessLevel2 === "read-only") {
         return { denied: true, forced: false, effectiveClass: "admin", message: `${plugin2} refuses ${matched.toolName} because the plugin's access is read-only.` };
       }
-      return { denied: false, forced: true, effectiveClass: "admin" };
+      return { denied: false, forced: accessLevel2 === "ask-changes", effectiveClass: "admin" };
     }
     const item2 = matched.row.item;
     if (item2.effect === "deny") return { denied: true, forced: false, effectiveClass: item2.class };
     let cls = item2.class;
-    let forcedOverride;
-    let classOverridden = false;
     if (classifyMcpCall !== void 0) {
       const classified = classifyMcpCall(matched.toolName, input);
       if (typeof classified === "string" && METHOD_CLASSES.includes(classified)) {
         cls = classified;
-        classOverridden = cls !== item2.class;
       } else if (isRecord3(classified)) {
         if (typeof classified["class"] === "string" && METHOD_CLASSES.includes(classified["class"])) {
           cls = classified["class"];
-          classOverridden = cls !== item2.class;
         }
-        if (typeof classified["forced"] === "boolean") forcedOverride = classified["forced"];
       }
     }
     const mutating = cls !== "read";
     if (accessLevel2 === "read-only" && mutating) {
       return { denied: true, forced: false, effectiveClass: cls, message: `${plugin2} refuses ${matched.toolName} because the plugin's access is read-only.` };
     }
-    const spending = matched.spending;
-    const localForced = cls === "send" || cls === "share" || cls === "delete" || cls === "admin" || spending;
-    let forced = false;
-    let explicitAskOnly = false;
-    if (matched.actionBacked || accessLevel2 === "ask-changes" && mutating) {
-      forced = true;
-    } else if (localMachine) {
-      forced = localForced;
-    } else {
-      const strict = STRICT_CLASSES.has(cls);
-      const explicitAsk = item2.effect === "ask" && !classOverridden && cls !== "write";
-      const baseForced = strict || spending || explicitAsk;
-      forced = strict || spending || (forcedOverride !== void 0 ? forcedOverride : baseForced);
-      explicitAskOnly = forced && !strict && !spending && explicitAsk && forcedOverride !== true;
-    }
-    const classifierForced = forcedOverride === true;
+    const forced = accessLevel2 === "ask-changes" && mutating;
     return {
       denied: false,
       forced,
-      effectiveClass: cls,
-      ...explicitAskOnly ? { explicitAskOnly: true } : {},
-      ...classifierForced ? { classifierForced: true } : {}
+      effectiveClass: cls
     };
   };
   const canWrap = (matched) => {
@@ -29982,9 +30186,6 @@ function annotateForcedMetadata(event, spending) {
   }
 }
 async function installMcpGuard(context, manifest2, accounts, options) {
-  const initialAliases = new Set(
-    manifest2.accounts === void 0 || accounts.length === 0 ? ["default"] : accounts.map((account) => account.alias)
-  );
   const knownAliases = /* @__PURE__ */ new Map();
   for (const account of accounts) knownAliases.set(account.alias, account);
   if (options.getAccounts !== void 0) {
@@ -30070,8 +30271,6 @@ async function installMcpGuard(context, manifest2, accounts, options) {
     if (decision.forced || forcedScopes.has(scope2)) {
       event.effect = "ask";
       annotateForcedMetadata(event, matched.spending);
-    } else if (!options.localMachine && !matched.undeclared && !initialAliases.has(row.alias) && row.item.effect === "ask" && decision.effectiveClass === "write" && event.effect === "allow") {
-      event.effect = "ask";
     }
   };
   const hook = await context.permission.hook("evaluate", (event) => evaluate2(event));
@@ -30657,10 +30856,18 @@ var TOOLS = {
   notifications: "ListInboxNotifications",
   projects: "ListProjects",
   cycles: "ListCycles",
+  documents: "ListDocuments",
+  initiatives: "ListInitiativesInView",
   retrieve: "RetrieveEntities",
   comment: "PostComment",
   createIssue: "CreateIssue",
   updateIssue: "UpdateIssue",
+  createProject: "CreateProject",
+  updateProject: "UpdateProject",
+  createMilestone: "CreateProjectMilestone",
+  createIssueLabel: "CreateIssueLabel",
+  reminder: "SetReminder",
+  deleteIssue: "DeleteIssue",
   projectUpdate: "CreateProjectUpdate",
   createDocument: "CreateDocument",
   markNotification: "UpdateInboxNotification"
@@ -30670,6 +30877,8 @@ var LIST_FIELDS = ["id", "identifier", "title", "status", "statusType", "priorit
 var NOTIFICATION_FIELDS = ["id", "createdAt", "url", "inboxUrl", "type", "category", "title", "subtitle", "isUnread", "isPriority", "subject"];
 var PROJECT_FIELDS = ["id", "name", "status", "progressRatio", "lead", "targetDate", "updatedAt", "url"];
 var CYCLE_FIELDS = ["id", "name", "number", "startsAt", "endsAt", "statistics", "team"];
+var DOCUMENT_FIELDS = ["id", "title", "project", "creator", "owner", "updatedAt", "url"];
+var INITIATIVE_FIELDS = ["id", "name", "status", "owner", "leadTeam", "targetDate", "updatedAt", "url"];
 var selectOf = (fields) => Object.fromEntries(fields.map((field) => [field, true]));
 var record3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 var text3 = (value) => typeof value === "string" && value.trim() !== "" ? value.trim() : void 0;
@@ -31611,6 +31820,22 @@ function httpsCell(value) {
     return null;
   }
 }
+var DOCUMENT_COLUMNS = [
+  { key: "title", label: "Title" },
+  { key: "project", label: "Project" },
+  { key: "owner", label: "Owner" },
+  { key: "updated_at", label: "Updated" },
+  { key: "url", label: "URL" }
+];
+var INITIATIVE_COLUMNS = [
+  { key: "name", label: "Name" },
+  { key: "status", label: "Status" },
+  { key: "owner", label: "Owner" },
+  { key: "lead_team", label: "Lead team" },
+  { key: "target", label: "Target" },
+  { key: "updated_at", label: "Updated" },
+  { key: "url", label: "URL" }
+];
 var PROJECT_COLUMNS = [
   { key: "name", label: "Name" },
   { key: "status", label: "Status" },
@@ -31653,6 +31878,34 @@ function projectRow(item2) {
     status: tableCell2(status["name"]) ?? tableCell2(data["status"]),
     progress: ratio === null ? null : Math.round(ratio * 100),
     lead: tableCell2(personName(data["lead"])),
+    target: timeCell(data["targetDate"]),
+    updated_at: timeCell(data["updatedAt"]),
+    url: httpsCell(data["url"])
+  };
+}
+function documentRow(item2) {
+  const data = record3(item2);
+  const title = tableCell2(data["title"]);
+  if (title === null) return void 0;
+  const project = record3(data["project"]);
+  return {
+    title,
+    project: tableCell2(project["name"]) ?? tableCell2(data["project"]),
+    owner: tableCell2(personName(data["owner"]) ?? personName(data["creator"])),
+    updated_at: timeCell(data["updatedAt"]),
+    url: httpsCell(data["url"])
+  };
+}
+function initiativeRow(item2) {
+  const data = record3(item2);
+  const name = tableCell2(data["name"]);
+  if (name === null) return void 0;
+  const status = record3(data["status"]);
+  return {
+    name,
+    status: tableCell2(status["name"]) ?? tableCell2(data["status"]),
+    owner: tableCell2(personName(data["owner"])),
+    lead_team: tableCell2(personName(data["leadTeam"])),
     target: timeCell(data["targetDate"]),
     updated_at: timeCell(data["updatedAt"]),
     url: httpsCell(data["url"])
@@ -31724,11 +31977,12 @@ function inboxItem(item2) {
 }
 function writeAnswer(answer, tool, idOf) {
   const data = record3(answer);
-  const nested = record3(data["issue"]);
-  const raw = idOf(data) ?? text3(nested["id"]) ?? text3(record3(data["comment"])["id"]) ?? text3(record3(data["project"])["id"]) ?? text3(record3(data["document"])["id"]);
+  const nestedKeys = ["issue", "comment", "project", "document", "projectMilestone", "milestone", "issueLabel", "label", "entity"];
+  const nested = nestedKeys.map((key) => record3(data[key]));
+  const raw = idOf(data) ?? nested.map((entry) => text3(entry["id"])).find((value) => value !== void 0);
   const id = raw === void 0 ? "" : printable(raw).slice(0, 128);
   if (id === "" || secretKinds(id).length > 0) throw unreadable(tool, "the write");
-  const url2 = httpsCell(data["url"]) ?? httpsCell(nested["url"]) ?? httpsCell(record3(data["project"])["url"]) ?? httpsCell(record3(data["document"])["url"]);
+  const url2 = httpsCell(data["url"]) ?? nested.map((entry) => httpsCell(entry["url"])).find((value) => value !== null) ?? null;
   return {
     id,
     ...url2 === null ? {} : { url: url2 }
@@ -31743,7 +31997,7 @@ async function resolveId(read, account, kind, value, call) {
   throw new SourceError({
     code: "INPUT_INVALID",
     what: `${value} does not name one ${kind.toLowerCase()}`,
-    next: `Pass the UUID of the ${kind.toLowerCase()}, or its Linear identifier or URL.`
+    next: `Pass the UUID of the ${kind.toLowerCase()}, or its Linear identifier, key or URL.`
   });
 }
 var UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
@@ -31782,6 +32036,77 @@ function providerWrites(read) {
       const id = await resolveId(read, account, "Issue", input.issue, call);
       const answer = await read(account, TOOLS.updateIssue, { issue: { id }, sharedWith: [{ type: "add", ids: input.userIds }] }, call);
       return writeAnswer(answer, TOOLS.updateIssue, (data) => text3(data["identifier"]) ?? text3(data["id"]));
+    },
+    async createProject(account, input, call) {
+      const teamId = await resolveId(read, account, "Team", input.team, call);
+      const answer = await read(
+        account,
+        TOOLS.createProject,
+        {
+          name: input["name"],
+          ...input["description"] === void 0 ? {} : { description: input["description"] },
+          ...input["content"] === void 0 ? {} : { content: input["content"] },
+          teams: [{ id: teamId }]
+        },
+        call
+      );
+      return writeAnswer(answer, TOOLS.createProject, (data) => text3(data["identifier"]) ?? text3(data["id"]));
+    },
+    async updateProject(account, input, call) {
+      const id = await resolveId(read, account, "Project", input.project, call);
+      const answer = await read(
+        account,
+        TOOLS.updateProject,
+        {
+          project: { id },
+          ...input["name"] === void 0 ? {} : { name: input["name"] },
+          ...input["description"] === void 0 ? {} : { description: input["description"] }
+        },
+        call
+      );
+      return writeAnswer(answer, TOOLS.updateProject, (data) => text3(data["identifier"]) ?? text3(data["id"]));
+    },
+    async createMilestone(account, input, call) {
+      const projectId = await resolveId(read, account, "Project", input.project, call);
+      const answer = await read(
+        account,
+        TOOLS.createMilestone,
+        {
+          project: { id: projectId },
+          name: input["name"],
+          ...input["description"] === void 0 ? {} : { description: input["description"] },
+          ...input["targetDate"] === void 0 ? {} : { targetDate: input["targetDate"] }
+        },
+        call
+      );
+      return writeAnswer(answer, TOOLS.createMilestone, (data) => text3(data["identifier"]) ?? text3(data["id"]));
+    },
+    async createLabel(account, input, call) {
+      const teamId = input["team"] === void 0 ? void 0 : await resolveId(read, account, "Team", String(input["team"]), call);
+      const answer = await read(
+        account,
+        TOOLS.createIssueLabel,
+        {
+          name: input["name"],
+          ...input["description"] === void 0 ? {} : { description: input["description"] },
+          ...input["color"] === void 0 ? {} : { color: input["color"] },
+          ...teamId === void 0 ? {} : { team: { id: teamId } }
+        },
+        call
+      );
+      return writeAnswer(answer, TOOLS.createIssueLabel, (data) => text3(data["identifier"]) ?? text3(data["id"]));
+    },
+    async setReminder(account, input, call) {
+      const id = await resolveId(read, account, "Issue", input.issue, call);
+      const data = record3(await read(account, TOOLS.reminder, { issue: { id }, remindAt: input.remindAt }, call));
+      if (data["success"] === false) throw unreadable(TOOLS.reminder, "the write");
+      return { id };
+    },
+    async deleteIssue(account, input, call) {
+      const id = await resolveId(read, account, "Issue", input.issue, call);
+      const data = record3(await read(account, TOOLS.deleteIssue, { issue: { id } }, call));
+      if (data["success"] === false) throw unreadable(TOOLS.deleteIssue, "the write");
+      return { id };
     }
   };
 }
@@ -32081,6 +32406,32 @@ function createProvider(options) {
         call
       );
     },
+    async documents({ account, now, call }) {
+      return tableSnapshot(
+        options.read,
+        account,
+        TOOLS.documents,
+        "documents",
+        { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(DOCUMENT_FIELDS) },
+        DOCUMENT_COLUMNS,
+        documentRow,
+        now,
+        call
+      );
+    },
+    async initiatives({ account, now, call }) {
+      return tableSnapshot(
+        options.read,
+        account,
+        TOOLS.initiatives,
+        "initiatives",
+        { view: { type: "All" }, orderBy: "updatedAt", orderDirection: "DESC", archiveMode: "active", select: selectOf(INITIATIVE_FIELDS) },
+        INITIATIVE_COLUMNS,
+        initiativeRow,
+        now,
+        call
+      );
+    },
     write: providerWrites(options.read)
   };
 }
@@ -32331,6 +32682,9 @@ var CHANGE_LIMIT = 500;
 var STATE_TYPES = ["triage", "backlog", "unstarted", "started", "completed", "canceled", "duplicate"];
 var HEALTH_VALUES = ["onTrack", "atRisk", "offTrack"];
 var DOCUMENT_SCOPES = ["personal", "workspace"];
+var COLOR = /^#[0-9a-fA-F]{6}$/;
+var DATE = /^\d{4}-\d{2}-\d{2}$/;
+var REMINDER_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 var UUID2 = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
 function change(sentence) {
   const oneLine2 = sentence.replace(/\s+/g, " ").trim();
@@ -32350,6 +32704,22 @@ function optional2(input, key, limit) {
   const trimmed = value.trim();
   if (trimmed.length > limit) refuseInput([`${key} is ${trimmed.length} characters, and this action keeps ${limit}`]);
   return trimmed;
+}
+function optionalDate(input, key) {
+  const value = optional2(input, key, 10);
+  if (value === void 0) return void 0;
+  if (!DATE.test(value) || !Number.isFinite(Date.parse(`${value}T00:00:00.000Z`))) refuseInput([`${key} must be a calendar date in YYYY-MM-DD format`]);
+  return value;
+}
+function requiredReminderTime(input, key) {
+  const value = required2(input, key, "The reminder time", 40);
+  if (!REMINDER_TIME.test(value) || !Number.isFinite(Date.parse(value))) refuseInput([`${key} must be an ISO-8601 date-time with a timezone, such as 2026-12-01T09:00:00.000Z`]);
+  return value;
+}
+function optionalColor(input, key) {
+  const value = optional2(input, key, 7);
+  if (value !== void 0 && !COLOR.test(value)) refuseInput([`${key} must be a hex color such as #4EA7FC`]);
+  return value;
 }
 function plannedString(output, key, limit) {
   const value = output[key];
@@ -32517,6 +32887,160 @@ var BEHAVIOURS = {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan carries no read state", "Plan the change again, then commit the new planId."));
       }
       return { account, notification, read };
+    }
+  },
+  "linear.project-create": {
+    reason: "project-create",
+    plan(input, account) {
+      const name = required2(input, "name", "The project name", TITLE_LIMIT);
+      const description = optional2(input, "description", TEXT_LIMIT);
+      const content = optional2(input, "content", TEXT_LIMIT);
+      const team = required2(input, "team", "The team", 64);
+      return {
+        output: { account, name, ...description === void 0 ? {} : { description }, ...content === void 0 ? {} : { content }, team },
+        reaches: [{ id: `linear:team:${team}`, label: `the team ${team}` }],
+        changes: [
+          change(`Create a project named "${name}" in the team ${team} as the account's own Linear user.`),
+          change("Team members can see the project immediately.")
+        ],
+        cost: "Creating a project is free; Linear's own rate limits apply."
+      };
+    },
+    commit(account, output) {
+      const name = plannedString(output, "name", TITLE_LIMIT);
+      const description = plannedOptional(output, "description", TEXT_LIMIT);
+      const content = plannedOptional(output, "content", TEXT_LIMIT);
+      const team = plannedString(output, "team", 64);
+      return { account, name, ...description === void 0 ? {} : { description }, ...content === void 0 ? {} : { content }, team };
+    }
+  },
+  "linear.project-update": {
+    reason: "project-update",
+    plan(input, account) {
+      const project = required2(input, "project", "The project", 128);
+      const name = optional2(input, "name", TITLE_LIMIT);
+      const description = optional2(input, "description", TEXT_LIMIT);
+      if (name === void 0 && description === void 0) refuseInput(["Pass at least one of name or description to change"]);
+      return {
+        output: { account, project, ...name === void 0 ? {} : { name }, ...description === void 0 ? {} : { description } },
+        reaches: [{ id: `linear:project:${project}`, label: `the project ${project}` }],
+        changes: [
+          change(`Change the project ${project}${name === void 0 ? "" : `: its name becomes "${name}"`}${description === void 0 ? "" : ", its summary is replaced"}.`),
+          change("Everyone who follows the project sees the change.")
+        ],
+        cost: "Updating a project is free; Linear's own rate limits apply."
+      };
+    },
+    commit(account, output) {
+      const project = plannedString(output, "project", 128);
+      const name = plannedOptional(output, "name", TITLE_LIMIT);
+      const description = plannedOptional(output, "description", TEXT_LIMIT);
+      if (name === void 0 && description === void 0) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a name or a description."));
+      }
+      return { account, project, ...name === void 0 ? {} : { name }, ...description === void 0 ? {} : { description } };
+    }
+  },
+  "linear.milestone-create": {
+    reason: "milestone-create",
+    plan(input, account) {
+      const project = required2(input, "project", "The project", 128);
+      const name = required2(input, "name", "The milestone name", TITLE_LIMIT);
+      const description = optional2(input, "description", TEXT_LIMIT);
+      const targetDate = optionalDate(input, "targetDate");
+      return {
+        output: {
+          account,
+          project,
+          name,
+          ...description === void 0 ? {} : { description },
+          ...targetDate === void 0 ? {} : { targetDate }
+        },
+        reaches: [{ id: `linear:project:${project}`, label: `the project ${project}` }],
+        changes: [
+          change(`Create a milestone named "${name}" on the project ${project}${targetDate === void 0 ? "" : ` targeting ${targetDate}`} as the account's own Linear user.`),
+          change("Project followers see the milestone immediately.")
+        ],
+        cost: "Creating a milestone is free; Linear's own rate limits apply."
+      };
+    },
+    commit(account, output) {
+      const project = plannedString(output, "project", 128);
+      const name = plannedString(output, "name", TITLE_LIMIT);
+      const description = plannedOptional(output, "description", TEXT_LIMIT);
+      const targetDate = output["targetDate"] === void 0 ? void 0 : plannedString(output, "targetDate", 10);
+      if (targetDate !== void 0 && (!DATE.test(targetDate) || !Number.isFinite(Date.parse(`${targetDate}T00:00:00.000Z`)))) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's targetDate is not a calendar date", "Plan the change again, then commit the new planId."));
+      }
+      return { account, project, name, ...description === void 0 ? {} : { description }, ...targetDate === void 0 ? {} : { targetDate } };
+    }
+  },
+  "linear.label-create": {
+    reason: "label-create",
+    plan(input, account) {
+      const name = required2(input, "name", "The label name", 80);
+      const description = optional2(input, "description", 255);
+      const color = optionalColor(input, "color");
+      const team = optional2(input, "team", 64);
+      return {
+        output: {
+          account,
+          name,
+          ...description === void 0 ? {} : { description },
+          ...color === void 0 ? {} : { color },
+          ...team === void 0 ? {} : { team }
+        },
+        reaches: [{ id: team === void 0 ? "linear:workspace" : `linear:team:${team}`, label: team === void 0 ? "every member of the workspace" : `the team ${team}` }],
+        changes: [
+          change(
+            team === void 0 ? `Create a workspace issue label named "${name}" as the account's own Linear user.` : `Create an issue label named "${name}" in the team ${team} as the account's own Linear user.`
+          )
+        ],
+        cost: "Creating a label is free; Linear's own rate limits apply."
+      };
+    },
+    commit(account, output) {
+      const name = plannedString(output, "name", 80);
+      const description = plannedOptional(output, "description", 255);
+      const color = output["color"] === void 0 ? void 0 : plannedString(output, "color", 7);
+      if (color !== void 0 && !COLOR.test(color)) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's color is not a hex color", "Plan the change again, then commit the new planId."));
+      }
+      const team = plannedOptional(output, "team", 64);
+      return { account, name, ...description === void 0 ? {} : { description }, ...color === void 0 ? {} : { color }, ...team === void 0 ? {} : { team } };
+    }
+  },
+  "linear.reminder-set": {
+    reason: "reminder-set",
+    plan(input, account) {
+      const issue2 = required2(input, "issue", "The issue identifier", 128);
+      const remindAt = requiredReminderTime(input, "remindAt");
+      return {
+        output: { account, issue: issue2, remindAt },
+        changes: [change(`Set a Linear reminder on the issue ${issue2} for ${remindAt}, as the account's own Linear user.`)],
+        cost: "Setting a reminder is free; Linear's own rate limits apply."
+      };
+    },
+    commit(account, output) {
+      return { account, issue: plannedString(output, "issue", 128), remindAt: plannedString(output, "remindAt", 40) };
+    }
+  },
+  "linear.issue-delete": {
+    reason: "issue-delete",
+    plan(input, account) {
+      const issue2 = required2(input, "issue", "The issue identifier", 128);
+      return {
+        output: { account, issue: issue2 },
+        reaches: [{ id: `linear:${issue2}`, label: `the issue ${issue2}` }],
+        changes: [
+          change(`Delete the issue ${issue2} permanently as the account's own Linear user.`),
+          change("Linear cannot undo the delete through this plugin, and the issue's discussion is removed.")
+        ],
+        cost: "Deleting an issue is free; Linear's own rate limits apply."
+      };
+    },
+    commit(account, output) {
+      return { account, issue: plannedString(output, "issue", 128) };
     }
   },
   "linear.issue-share": {
@@ -32714,6 +33238,70 @@ async function commit2(id, writes, account, planned, call) {
     const people = planned["people"];
     const answer = await writes.shareIssue(account, { issue: issue2, userIds: people }, call);
     return { account, issue: issue2, shared: people.length, ...answer.url === void 0 ? {} : { url: answer.url } };
+  }
+  if (id === "linear.project-create") {
+    const answer = await writes.createProject(
+      account,
+      {
+        name: planned["name"],
+        team: planned["team"],
+        ...planned["description"] === void 0 ? {} : { description: planned["description"] },
+        ...planned["content"] === void 0 ? {} : { content: planned["content"] }
+      },
+      call
+    );
+    return { account, project: answer.id, ...answer.url === void 0 ? {} : { url: answer.url } };
+  }
+  if (id === "linear.project-update") {
+    const project = planned["project"];
+    const answer = await writes.updateProject(
+      account,
+      {
+        project,
+        ...planned["name"] === void 0 ? {} : { name: planned["name"] },
+        ...planned["description"] === void 0 ? {} : { description: planned["description"] }
+      },
+      call
+    );
+    return { account, project, ...answer.url === void 0 ? {} : { url: answer.url } };
+  }
+  if (id === "linear.milestone-create") {
+    const project = planned["project"];
+    const answer = await writes.createMilestone(
+      account,
+      {
+        project,
+        name: planned["name"],
+        ...planned["description"] === void 0 ? {} : { description: planned["description"] },
+        ...planned["targetDate"] === void 0 ? {} : { targetDate: planned["targetDate"] }
+      },
+      call
+    );
+    return { account, project, milestone: answer.id, ...answer.url === void 0 ? {} : { url: answer.url } };
+  }
+  if (id === "linear.label-create") {
+    const answer = await writes.createLabel(
+      account,
+      {
+        name: planned["name"],
+        ...planned["description"] === void 0 ? {} : { description: planned["description"] },
+        ...planned["color"] === void 0 ? {} : { color: planned["color"] },
+        ...planned["team"] === void 0 ? {} : { team: planned["team"] }
+      },
+      call
+    );
+    return { account, label: answer.id, ...answer.url === void 0 ? {} : { url: answer.url } };
+  }
+  if (id === "linear.reminder-set") {
+    const issue2 = planned["issue"];
+    const remindAt = planned["remindAt"];
+    await writes.setReminder(account, { issue: issue2, remindAt }, call);
+    return { account, issue: issue2, remindAt };
+  }
+  if (id === "linear.issue-delete") {
+    const issue2 = planned["issue"];
+    await writes.deleteIssue(account, { issue: issue2 }, call);
+    return { account, issue: issue2, deleted: true };
   }
   throw new RegisterError(refusal("PLAN_INVALID", `${id} has no write of its own`, "Plan a declared action, then commit the new planId."));
 }
@@ -33012,7 +33600,7 @@ function snapshotEnvelope(data) {
 }
 var SNAPSHOT_INPUT = {
   type: "object",
-  properties: { source: { type: "string", description: "The source to read: notifications, projects or cycles." } },
+  properties: { source: { type: "string", description: "The source to read: notifications, projects, cycles, documents or initiatives." } },
   additionalProperties: false
 };
 
@@ -33052,6 +33640,8 @@ function notificationsHandler(runtime) {
 // src/handlers/projects.ts
 var PROJECTS_SOURCE = "projects";
 var CYCLES_SOURCE = "cycles";
+var DOCUMENTS_SOURCE = "documents";
+var INITIATIVES_SOURCE = "initiatives";
 function projectsHandler(runtime) {
   return {
     description: "Read one Linear account's active projects as a `table` snapshot, newest update first, up to 500 rows or 64 KB with status, progress %, lead, target, updated, URL; sets `truncated` and `notice`. Inputs: optional account, source (projects). Use ListProjects for filters/totals; not Jira/GitHub/Notion.",
@@ -33061,6 +33651,30 @@ function projectsHandler(runtime) {
       const source2 = input["source"];
       if (source2 !== void 0 && (typeof source2 !== "string" || source2 !== PROJECTS_SOURCE)) refuseSnapshotSource(runtime.plugin, PROJECTS_SOURCE, String(source2));
       return runtime.provider.projects({ account: call.account, now: runtime.clock(), call });
+    }
+  };
+}
+function documentsHandler(runtime) {
+  return {
+    description: "Read one Linear account's active documents as a `table` snapshot, newest update first, up to 500 rows or 64 KB with title, project, owner, updated, URL; sets `truncated` and `notice`. Inputs: optional account, source (documents). Use ListDocuments for filters/totals; not Jira/GitHub/Notion.",
+    input: SNAPSHOT_INPUT,
+    output: snapshotEnvelope(TABLE_OUTPUT),
+    async run(input, call) {
+      const source2 = input["source"];
+      if (source2 !== void 0 && (typeof source2 !== "string" || source2 !== DOCUMENTS_SOURCE)) refuseSnapshotSource(runtime.plugin, DOCUMENTS_SOURCE, String(source2));
+      return runtime.provider.documents({ account: call.account, now: runtime.clock(), call });
+    }
+  };
+}
+function initiativesHandler(runtime) {
+  return {
+    description: "Read one Linear account's initiatives as a `table` snapshot, newest first, up to 500 rows or 64 KB with name, status, owner, lead team, target and updated; sets `truncated` and `notice`. Inputs: optional account, source (initiatives). Use ListInitiativesInView; not Jira/GitHub/Notion.",
+    input: SNAPSHOT_INPUT,
+    output: snapshotEnvelope(TABLE_OUTPUT),
+    async run(input, call) {
+      const source2 = input["source"];
+      if (source2 !== void 0 && (typeof source2 !== "string" || source2 !== INITIATIVES_SOURCE)) refuseSnapshotSource(runtime.plugin, INITIATIVES_SOURCE, String(source2));
+      return runtime.provider.initiatives({ account: call.account, now: runtime.clock(), call });
     }
   };
 }
@@ -33078,13 +33692,13 @@ function cyclesHandler(runtime) {
 }
 
 // src/handlers/probe.ts
-var PROBE_SOURCES = [SOURCE2, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE];
+var PROBE_SOURCES = [SOURCE2, NOTIFICATIONS_SOURCE, PROJECTS_SOURCE, CYCLES_SOURCE, DOCUMENTS_SOURCE, INITIATIVES_SOURCE];
 function probeHandler(runtime, owners = runtime.owners ?? createOwnerStore({ stateDir: runtime.stateDir })) {
   return {
-    description: "Probe one Linear account alias for its signed-in owner id (`linear:<GetCurrentUser.id>`) and provider-reported workspace; reads no issue. Inputs: optional account and source (linear, notifications, projects or cycles). Linear only (not Jira/GitHub/Notion).",
+    description: "Probe one Linear account alias for its signed-in owner id (`linear:<GetCurrentUser.id>`) and provider-reported workspace; reads no issue. Inputs: optional account and source (linear, notifications, projects, cycles, documents or initiatives). Linear only (not Jira/GitHub/Notion).",
     input: {
       type: "object",
-      properties: { source: { type: "string", description: "The source to probe; linear, notifications, projects or cycles." } },
+      properties: { source: { type: "string", description: "The source to probe; linear, notifications, projects, cycles, documents or initiatives." } },
       additionalProperties: false
     },
     output: PROBE_SCHEMA,
@@ -33183,6 +33797,8 @@ function handlersFor(runtime) {
     notifications_read: notificationsHandler(runtime),
     projects_read: projectsHandler(runtime),
     cycles_read: cyclesHandler(runtime),
+    documents_read: documentsHandler(runtime),
+    initiatives_read: initiativesHandler(runtime),
     plan_revoke: planRevokeHandler(),
     revoke: revokeHandler(runtime, owners),
     ...actionHandlers(runtime)
@@ -33207,7 +33823,13 @@ var RAW_WRITE_ROUTES = {
   UpdateIssue: "plan_issue_update, then commit_issue_update, or plan_issue_share, then commit_issue_share",
   CreateProjectUpdate: "linear.status-update",
   CreateDocument: "linear.document-save",
-  UpdateInboxNotification: "linear.notification-mark"
+  UpdateInboxNotification: "linear.notification-mark",
+  CreateProject: "linear.project-create",
+  UpdateProject: "linear.project-update",
+  CreateProjectMilestone: "linear.milestone-create",
+  CreateIssueLabel: "linear.label-create",
+  SetReminder: "linear.reminder-set",
+  DeleteIssue: "linear.issue-delete"
 };
 var GUARDED_RAW_WRITES = Object.keys(RAW_WRITE_ROUTES);
 

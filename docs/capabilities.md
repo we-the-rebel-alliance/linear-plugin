@@ -17,6 +17,20 @@ Every method, source, action and bus event the manifest declares.
 | `notifications_read` | read | optional | `ListInboxNotifications` |
 | `projects_read` | read | optional | `ListProjects` |
 | `cycles_read` | read | optional | `ListCycles` |
+| `documents_read` | read | optional | `ListDocuments` |
+| `initiatives_read` | read | optional | `ListInitiativesInView` |
+| `plan_project_create` | read | optional | `GetCurrentUser` |
+| `commit_project_create` | write | none | `GetCurrentUser`, `RetrieveEntities`, `CreateProject` |
+| `plan_project_update` | read | optional | `GetCurrentUser` |
+| `commit_project_update` | write | none | `GetCurrentUser`, `RetrieveEntities`, `UpdateProject` |
+| `plan_milestone_create` | read | optional | `GetCurrentUser` |
+| `commit_milestone_create` | write | none | `GetCurrentUser`, `RetrieveEntities`, `CreateProjectMilestone` |
+| `plan_label_create` | read | optional | `GetCurrentUser` |
+| `commit_label_create` | write | none | `GetCurrentUser`, `RetrieveEntities`, `CreateIssueLabel` |
+| `plan_reminder_set` | read | optional | `GetCurrentUser` |
+| `commit_reminder_set` | write | none | `GetCurrentUser`, `RetrieveEntities`, `SetReminder` |
+| `plan_issue_delete` | read | optional | `GetCurrentUser` |
+| `commit_issue_delete` | delete | none | `GetCurrentUser`, `RetrieveEntities`, `DeleteIssue` |
 | `plan_comment` | read | optional | `GetCurrentUser` |
 | `commit_comment` | send | none | `GetCurrentUser`, `RetrieveEntities`, `PostComment` |
 | `plan_issue_create` | read | optional | `GetCurrentUser` |
@@ -196,6 +210,8 @@ Every method, source, action and bus event the manifest declares.
 | `linear.notifications` | snapshot | `x-linear/inbox` | `notifications_read` | work | true | `ListInboxNotifications` | free |
 | `linear.projects` | snapshot | `table` | `projects_read` | work | true | `ListProjects` | free |
 | `linear.cycles` | snapshot | `table` | `cycles_read` | work | true | `ListCycles` | free |
+| `linear.documents` | snapshot | `table` | `documents_read` | work | true | `ListDocuments` | free |
+| `linear.initiatives` | snapshot | `table` | `initiatives_read` | work | true | `ListInitiativesInView` | free |
 
 ### Actions
 
@@ -209,6 +225,12 @@ Every method, source, action and bus event the manifest declares.
 | `linear.document-save` | local | `plan_document_save` | `commit_document_save` |
 | `linear.notification-mark` | local | `plan_notification_mark` | `commit_notification_mark` |
 | `linear.issue-share` | notify | `plan_issue_share` | `commit_issue_share` |
+| `linear.project-create` | notify | `plan_project_create` | `commit_project_create` |
+| `linear.project-update` | notify | `plan_project_update` | `commit_project_update` |
+| `linear.milestone-create` | notify | `plan_milestone_create` | `commit_milestone_create` |
+| `linear.label-create` | local | `plan_label_create` | `commit_label_create` |
+| `linear.reminder-set` | local | `plan_reminder_set` | `commit_reminder_set` |
+| `linear.issue-delete` | irreversible | `plan_issue_delete` | `commit_issue_delete` |
 
 ### Bus events
 
@@ -238,33 +260,36 @@ Every method, source, action and bus event the manifest declares.
   thirty inbox notifications, newest first, with a short preview and the issue's link, and always carries `truncated`;
   when the thirty-row ceiling or 64 KB cap leaves data out, `truncated` is `true` with a `notice`. An unread assignment
   or mention is marked important. `unread` stays `null`, because a capped sample cannot prove a total.
-- **`projects_read`** and **`cycles_read`** answer the `linear.projects` and `linear.cycles` snapshots as the contract's
-  `table` output. They walk every page they can fit within 500 rows and 64 KB and set `truncated` with a `notice` when
-  more data remains. A progress cell is Linear's fraction as a whole percent, whether the live answer states it as a
-  number or as text such as `"0.5"` or `"50%"`. A row whose name or title holds a credential is dropped, never shown.
+- **`projects_read`**, **`cycles_read`**, **`documents_read`** and **`initiatives_read`** answer the `linear.projects`,
+  `linear.cycles`, `linear.documents` and `linear.initiatives` snapshots as the contract's `table` output. They walk
+  every page they can fit within 500 rows and 64 KB and set `truncated` with a `notice` when more data remains. A
+  progress cell is Linear's fraction as a whole percent, whether the live answer states it as a number or as text such
+  as `"0.5"` or `"50%"`. A row whose name or title holds a credential is dropped, never shown.
 - **The `mcp:` methods** are Linear's own MCP tools, declared one by one from the captured 153-tool catalogue so each
-  keeps its class: 49 reads, 75 writes, five sends, 23 deletes and one share. The reviewed concrete expansion is pinned
-  by digest, and each row claims only its own operation. Every raw non-read MCP mutation carries `effect: ask`, so it
-  asks even under `access: all`. Each of the 153 concrete rows keeps its own class and policy, and no `mcp:*` wildcard
-  row is declared. The server owns the tools; the manifest states their risk.
-- **Every source is personal work data.** All five declare category `work`, `private: true`, nonempty operations and
+  keeps its class: 49 reads, 59 writes, six sends, 26 deletes, one share and 12 admin. The reviewed concrete expansion
+  is pinned by digest, and each row claims only its own operation. Under `access: all` every one runs by default unless
+  it carries `effect: deny`, `ask-changes` asks before every mutating tool and `read-only` denies every one. Each of
+  the 153 concrete rows keeps its own class and policy, and no `mcp:*` wildcard row is declared. The server owns the
+  tools; the manifest states their risk.
+- **Every source is personal work data.** All seven declare category `work`, `private: true`, nonempty operations and
   cost `free`; none exposes a user filter, so a grant confirms the whole source within its fixed input and bounds, and
   a snapshot declares no params. The activity source is 900 KB per page and declares the `linear` identity service for
-  its `linear:<user-id>` actors; notification events invent no actor from prose. The issues, notifications, projects
-  and cycles snapshots are 64 KB.
-- **Each source's signals are backed.** `linear.activity`, `linear.issues`, `linear.notifications` and
-  `linear.projects` advertise `bus` because a successful action commit emits `changed` for them. `linear.cycles` is
-  pull only because no plugin action writes a cycle.
-- **Eight actions: seven typed writes, each a preview and a commit, and `revoke`.** `linear.comment`,
+  its `linear:<user-id>` actors; notification events invent no actor from prose. The issues, notifications, projects,
+  cycles, documents and initiatives snapshots are 64 KB.
+- **Each source's signals are backed.** `linear.activity`, `linear.issues`, `linear.notifications`, `linear.projects`
+  and `linear.documents` advertise `bus` because a successful action commit emits `changed` for them. `linear.cycles`
+  and `linear.initiatives` are pull only because no plugin action writes a cycle or initiative.
+- **Fourteen actions: thirteen typed writes, each a preview and a commit, and `revoke`.** `linear.comment`,
   `linear.issue-create`, `linear.issue-update`, `linear.status-update`, `linear.document-save`,
-  `linear.notification-mark` and `linear.issue-share` are the plugin's own writes, each over a live Linear MCP tool named
-  in its `operations`. The planning read writes nothing and answers the exact change with its cost and whom it reaches;
-  the commit takes only the `planId` the register minted, resolves an identifier to a UUID where the live tool needs
-  one, runs the one Linear tool the plan described, and answers Linear's identifier and link. The eight declare their
-  effects: a comment, an issue, a status update and a share reach people as `notify`; a document, a notification mark
-  and a revoke are `local`. Nonlocal action commits carry `effect: ask`, so they ask under `access: all` too; `revoke`
-  also carries `effect: ask` although its declared effect is `local`. All eight declare `reversible: false` because none
-  has a separate tested undo action. `revoke` previews `revoked: false`
+  `linear.notification-mark`, `linear.issue-share`, `linear.project-create`, `linear.project-update`,
+  `linear.milestone-create`, `linear.label-create`, `linear.reminder-set` and `linear.issue-delete` are the plugin's own
+  writes, each over a live Linear MCP tool named in its `operations`. The planning read writes nothing and answers the
+  exact change with its cost and whom it reaches; the commit takes only the `planId` the register minted, resolves an
+  identifier to a UUID where the live tool needs one, runs the one Linear tool the plan described, and answers Linear's
+  identifier and link. The fourteen declare their effects: a comment, an issue, a status update, a share, a project,
+  a milestone and a label reach people as `notify`; a document, a notification mark, a reminder and a revoke are `local`;
+  an issue delete is `irreversible`. All fourteen declare `reversible: false` because none has a separate tested undo
+  action. `revoke` previews `revoked: false`
   and commits `revoked: true` only after an active connection is cleared; an absent connection returns false and a
   rejected clearing fails instead of claiming success.
 - **Linear's own MCP tools** stay pass-through methods with no action, because `register` has no handler for an `mcp:`
@@ -288,3 +313,9 @@ no event.
 | `linear.document-save` | none | none | It saves a document and the plugin emits no document events. |
 | `linear.notification-mark` | `linear.notifications` | none | Inbox notification events share `kind: "issue"` with issue events that carry no `ids.notificationId`. |
 | `linear.issue-share` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: the action takes only an issue identifier and recipient user UUIDs. |
+| `linear.project-create` | `linear.projects` | none | It creates a new project rather than acting on an existing event. |
+| `linear.project-update` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no project events. |
+| `linear.milestone-create` | `linear.projects` | none | `linear.projects` is a snapshot source and the plugin emits no milestone events. |
+| `linear.label-create` | none | none | It creates a label and the plugin emits no label events. |
+| `linear.reminder-set` | none | none | It sets one person's reminder and changes no source row. |
+| `linear.issue-delete` | `linear.activity`, `linear.issues` | `issue` (`issue` from `ids.issueId`) | None: the action takes only an issue identifier. |

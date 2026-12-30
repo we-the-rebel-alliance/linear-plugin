@@ -54,6 +54,8 @@ const SNAPSHOTS: Readonly<Record<string, { readonly method: MethodName; readonly
   "linear.notifications": { method: "notifications_read", source: "notifications" },
   "linear.projects": { method: "projects_read", source: "projects" },
   "linear.cycles": { method: "cycles_read", source: "cycles" },
+  "linear.documents": { method: "documents_read", source: "documents" },
+  "linear.initiatives": { method: "initiatives_read", source: "initiatives" },
 }
 
 /**

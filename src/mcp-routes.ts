@@ -15,6 +15,12 @@ export const RAW_WRITE_ROUTES: Readonly<Record<string, McpActionRouteInput>> = {
   CreateProjectUpdate: "linear.status-update",
   CreateDocument: "linear.document-save",
   UpdateInboxNotification: "linear.notification-mark",
+  CreateProject: "linear.project-create",
+  UpdateProject: "linear.project-update",
+  CreateProjectMilestone: "linear.milestone-create",
+  CreateIssueLabel: "linear.label-create",
+  SetReminder: "linear.reminder-set",
+  DeleteIssue: "linear.issue-delete",
 }
 
 /** The raw tools the declared actions duplicate. */

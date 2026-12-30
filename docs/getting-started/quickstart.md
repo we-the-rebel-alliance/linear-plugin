@@ -16,14 +16,15 @@ Reads run. A change reaches the shared workspace, so `options.access` sets the c
 
 | Level | Reads | Changes |
 | --- | --- | --- |
-| `all` (default) | run | local action commits run, except `revoke` asks; nonlocal action commits and raw mutation tools ask |
+| `all` (default) | run | run by default, except methods marked `effect: deny`; workspace document saves ask |
 | `ask-changes` | run | ask first |
 | `read-only` | run | are off |
 
-The same ceiling covers the plugin's own reads and Linear's tools, which are declared one by one: 49 read, 75 write,
-five send, 23 delete and one share. Nonlocal action commits, `revoke` and every raw non-read MCP tool require an ask
-even under `all`. Each captured tool carries its own reviewed row, and no `mcp:*` wildcard row is declared. The
-plugin's eight actions declare their effects and do not claim reversibility without an undo action. See
+The same ceiling covers the plugin's own reads and Linear's tools, which are declared one by one: 49 read, 59 write,
+six send, 26 delete, one share and 12 admin. Under `all` every method runs by default unless its `effect` is `deny`;
+`ask-changes` asks before every mutating method and `read-only` denies every one. Each captured tool carries its own
+reviewed row, and no `mcp:*` wildcard row is declared. The plugin's fourteen actions declare their effects and do not
+claim reversibility without an undo action. See
 [Writing changes](../guides/changes.md).
 
 ## Two workspaces
@@ -36,10 +37,10 @@ await tools.linear.issues({ account: "work" })
 ```
 
 Use `probe` to check whose workspace an alias reads; its owner id is `linear:<exact GetCurrentUser.id>`, never an
-email identity. All five sources are personal `work` data with no user filter, so the grant covers the whole source
-within its fixed input and bounds; projects and cycles (sprints) are workspace tables, and issues and notifications are
-the signed-in person's own rows. The issue-list and inbox extension snapshots always carry `truncated`, with a
-`notice` when data did not fit; the project and cycle tables do the same.
+email identity. All seven sources are personal `work` data with no user filter, so the grant covers the whole source
+within its fixed input and bounds; projects, cycles (sprints), documents and initiatives are workspace tables, and
+issues and notifications are the signed-in person's own rows. The issue-list and inbox extension snapshots always carry
+`truncated`, with a `notice` when data did not fit; the project, cycle, document and initiative tables do the same.
 
 The activity feed is cursor-based. Read it with the cursor the previous page answered:
 
