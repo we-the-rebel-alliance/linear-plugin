@@ -63,7 +63,8 @@ scripts/        bundle.mjs, brand-guard.mjs, check-pack.mjs, check-presentation.
 - `test/fixture.test.ts`, `test/manifest.test.ts`: recorded answers, grants, 193 methods (153 pinned MCP specifics, 40 own), seven category `work` personal sources with backed signals, and fourteen actions with effects and reversibility declarations.
 - `test/presentation.test.ts`: neutral and alternate-brand connection screens, limited scopes, escaped scope text and a wrong-account refusal.
 - `test/permissions.test.ts`, `test/lockfile.test.ts`, `test/unit/notice.test.ts`, `test/skills.test.ts`, `test/brand.test.ts`, `test/repository-style.test.ts`: fail-closed rules, `cross-spawn`, `NOTICE`, skill freshness and vendor tool references, brand guard and house style.
-- `test/host/mcp.test.ts`, `test/host/permissions.test.ts`, `test/host/rpc-events-list.test.ts`, `test/host/tool-read.test.ts`, `test/host/skills.test.ts`, plus `npm run pack`: real host integration and tarball checks.
+- `test/issue-labels.test.ts`: issue label edits preserve other labels, replay or refuse once across a host restart, keep concurrent additions and team/account scope, and gate by permission.
+- `test/host/mcp.test.ts`, `test/host/permissions.test.ts`, `test/host/rpc-events-list.test.ts`, `test/host/tool-read.test.ts`, `test/host/skills.test.ts`, `test/host/issue-labels.test.ts`, plus `npm run pack`: real host integration and tarball checks.
 
 ## Adding a capability
 

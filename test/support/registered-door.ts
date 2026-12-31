@@ -3,7 +3,7 @@
  * injects the verifier wiring into `register`, forwards grant envelopes without stripping them, and simulates a
  * declining person when asked. No real credential, provider or host is used.
  */
-import { generateKeyPairSync } from "node:crypto"
+import { generateKeyPairSync, randomUUID } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -24,6 +24,8 @@ export interface RegisteredDoorOptions {
   readonly declineCommits?: boolean
   /** Wire the synthetic host verifier; false proves the register fails closed absent authority. */
   readonly wireGrant?: boolean
+  /** Reuse an existing host directory so a second door can restart over the same plan store. */
+  readonly directory?: string
 }
 
 export interface RegisteredDoor {
@@ -44,7 +46,7 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
   const publicPem = publicKey.export({ type: "spki", format: "pem" }).toString()
   let serial = 0
   const grantFor = (actionId: string, commitMethod: string, planId: string, account = "work", consumer = "consumer:test") => {
-    const jti = `host_grant_${++serial}`
+    const jti = `host_grant_${++serial}_${randomUUID()}`
     const token = signGrant({
       key: privateKey,
       kid: KID,
@@ -99,7 +101,8 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
       },
     },
   }
-  const directory = mkdtempSync(join(tmpdir(), "linear-door-"))
+  const directory = options.directory ?? mkdtempSync(join(tmpdir(), "linear-door-"))
+  const ownsDirectory = options.directory === undefined
   const execution = { path: join(directory, "execution.sqlite") }
   const wiring =
     options.wireGrant === false
@@ -158,7 +161,7 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
     asked,
     dispose: async () => {
       await registration.dispose()
-      rmSync(directory, { recursive: true, force: true })
+      if (ownsDirectory) rmSync(directory, { recursive: true, force: true })
     },
   }
 }
