@@ -67,7 +67,7 @@ test("the real OpenCode 2.6.7 host keeps skills quiet until connected, then regi
     })) as unknown as Host
     try {
       const session = await quietHost.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
-      await quietHost.sessions.prompt({ sessionID: session.id, text: "activate quiet plugin", delivery: "queue" }).catch(() => undefined)
+      await quietHost.sessions.prompt({ sessionID: session.id, text: "activate quiet plugin", delivery: "queue", resume: false } as never)
       await waitForActivation({
         isActive: async () => {
           const list = await quietHost.plugin.list({ location: { directory: project } }).catch(() => undefined)
@@ -109,7 +109,7 @@ test("the real OpenCode 2.6.7 host keeps skills quiet until connected, then regi
     try {
       const location = { directory: project }
       const session = await connectedHost.sessions.create({ location, agent: "build", permissions: [] })
-      await connectedHost.sessions.prompt({ sessionID: session.id, text: "activate connected plugin", delivery: "queue" }).catch(() => undefined)
+      await connectedHost.sessions.prompt({ sessionID: session.id, text: "activate connected plugin", delivery: "queue", resume: false } as never)
       await waitForActivation({
         isActive: async () => {
           const list = await connectedHost.plugin.list({ location }).catch(() => undefined)

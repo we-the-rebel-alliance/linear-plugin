@@ -32729,9 +32729,9 @@ function optionalLabelIds(input, key) {
   const ids = [];
   for (const entry of value) {
     if (typeof entry !== "string" || entry.trim() === "") refuseInput([`every ${key} entry must be a non-empty string`]);
-    const trimmed = entry.trim();
-    if (!UUID2.test(trimmed)) refuseInput([`${trimmed.slice(0, 40)} is not a label UUID; read labels with ListIssueLabels first`]);
-    ids.push(trimmed);
+    const normalized = entry.trim().toLowerCase();
+    if (!UUID2.test(normalized)) refuseInput([`${normalized.slice(0, 40)} is not a label UUID; read labels with ListIssueLabels first`]);
+    ids.push(normalized);
   }
   if (new Set(ids).size !== ids.length) refuseInput([`${key} names the same label more than once`]);
   return ids;
@@ -32750,11 +32750,11 @@ function plannedLabelIds(output, key) {
     if (typeof entry !== "string" || entry.trim() === "") {
       throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names a label that is not a string`, "Plan the change again, then commit the new planId."));
     }
-    const trimmed = entry.trim();
-    if (!UUID2.test(trimmed)) {
+    const normalized = entry.trim().toLowerCase();
+    if (!UUID2.test(normalized)) {
       throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names a label that is not a UUID`, "Plan the change again, then commit the new planId."));
     }
-    ids.push(trimmed);
+    ids.push(normalized);
   }
   if (new Set(ids).size !== ids.length) {
     throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names the same label more than once`, "Plan the change again, then commit the new planId."));
@@ -32845,13 +32845,25 @@ var BEHAVIOURS = {
       if (title === void 0 && state === void 0 && assignee === void 0 && addLabels === void 0 && removeLabels === void 0) {
         refuseInput(["Pass at least one of title, state, assignee, addLabels or removeLabels to change"]);
       }
-      const edits = [
-        title === void 0 ? void 0 : `its title becomes "${title}"`,
-        state === void 0 ? void 0 : `its state becomes ${state}`,
-        assignee === void 0 ? void 0 : `its assignee becomes ${assignee}`,
-        addLabels === void 0 ? void 0 : `add labels ${addLabels.join(", ")}`,
-        removeLabels === void 0 ? void 0 : `remove labels ${removeLabels.join(", ")}`
-      ].filter((entry) => entry !== void 0);
+      const changes = [];
+      if (title !== void 0) changes.push(change(`Change the issue ${issue2}: its title becomes "${title}".`));
+      if (state !== void 0) changes.push(change(`Change the issue ${issue2}: its state becomes ${state}.`));
+      if (assignee !== void 0) changes.push(change(`Change the issue ${issue2}: its assignee becomes ${assignee}.`));
+      if (addLabels !== void 0) {
+        const sentence = `Add labels ${addLabels.join(", ")} to the issue ${issue2}.`;
+        if (sentence.length > CHANGE_LIMIT) {
+          refuseInput([`Add labels for ${issue2} is ${sentence.length} characters, and one review sentence keeps ${CHANGE_LIMIT}; split it into smaller label edits, then plan again`]);
+        }
+        changes.push(sentence);
+      }
+      if (removeLabels !== void 0) {
+        const sentence = `Remove labels ${removeLabels.join(", ")} from the issue ${issue2}.`;
+        if (sentence.length > CHANGE_LIMIT) {
+          refuseInput([`Remove labels for ${issue2} is ${sentence.length} characters, and one review sentence keeps ${CHANGE_LIMIT}; split it into smaller label edits, then plan again`]);
+        }
+        changes.push(sentence);
+      }
+      changes.push(change("The issue's watchers are notified."));
       return {
         output: {
           account,
@@ -32863,7 +32875,7 @@ var BEHAVIOURS = {
           ...removeLabels === void 0 ? {} : { removeLabels: [...removeLabels] }
         },
         reaches: [{ id: `linear:${issue2}`, label: `the issue ${issue2}` }],
-        changes: [change(`Change the issue ${issue2}: ${edits.join("; ")}.`), change("The issue's watchers are notified.")],
+        changes,
         cost: "Updating an issue is free; Linear's own rate limits apply."
       };
     },

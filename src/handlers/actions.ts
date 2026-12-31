@@ -125,9 +125,9 @@ function optionalLabelIds(input: Readonly<Record<string, unknown>>, key: string)
   const ids: string[] = []
   for (const entry of value) {
     if (typeof entry !== "string" || entry.trim() === "") refuseInput([`every ${key} entry must be a non-empty string`])
-    const trimmed = entry.trim()
-    if (!UUID.test(trimmed)) refuseInput([`${trimmed.slice(0, 40)} is not a label UUID; read labels with ListIssueLabels first`])
-    ids.push(trimmed)
+    const normalized = entry.trim().toLowerCase()
+    if (!UUID.test(normalized)) refuseInput([`${normalized.slice(0, 40)} is not a label UUID; read labels with ListIssueLabels first`])
+    ids.push(normalized)
   }
   if (new Set(ids).size !== ids.length) refuseInput([`${key} names the same label more than once`])
   return ids
@@ -148,11 +148,11 @@ function plannedLabelIds(output: Readonly<Record<string, unknown>>, key: string)
     if (typeof entry !== "string" || entry.trim() === "") {
       throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names a label that is not a string`, "Plan the change again, then commit the new planId."))
     }
-    const trimmed = entry.trim()
-    if (!UUID.test(trimmed)) {
+    const normalized = entry.trim().toLowerCase()
+    if (!UUID.test(normalized)) {
       throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names a label that is not a UUID`, "Plan the change again, then commit the new planId."))
     }
-    ids.push(trimmed)
+    ids.push(normalized)
   }
   if (new Set(ids).size !== ids.length) {
     throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names the same label more than once`, "Plan the change again, then commit the new planId."))
@@ -251,13 +251,25 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
       if (title === undefined && state === undefined && assignee === undefined && addLabels === undefined && removeLabels === undefined) {
         refuseInput(["Pass at least one of title, state, assignee, addLabels or removeLabels to change"])
       }
-      const edits = [
-        title === undefined ? undefined : `its title becomes "${title}"`,
-        state === undefined ? undefined : `its state becomes ${state}`,
-        assignee === undefined ? undefined : `its assignee becomes ${assignee}`,
-        addLabels === undefined ? undefined : `add labels ${addLabels.join(", ")}`,
-        removeLabels === undefined ? undefined : `remove labels ${removeLabels.join(", ")}`,
-      ].filter((entry): entry is string => entry !== undefined)
+      const changes: string[] = []
+      if (title !== undefined) changes.push(change(`Change the issue ${issue}: its title becomes "${title}".`))
+      if (state !== undefined) changes.push(change(`Change the issue ${issue}: its state becomes ${state}.`))
+      if (assignee !== undefined) changes.push(change(`Change the issue ${issue}: its assignee becomes ${assignee}.`))
+      if (addLabels !== undefined) {
+        const sentence = `Add labels ${addLabels.join(", ")} to the issue ${issue}.`
+        if (sentence.length > CHANGE_LIMIT) {
+          refuseInput([`Add labels for ${issue} is ${sentence.length} characters, and one review sentence keeps ${CHANGE_LIMIT}; split it into smaller label edits, then plan again`])
+        }
+        changes.push(sentence)
+      }
+      if (removeLabels !== undefined) {
+        const sentence = `Remove labels ${removeLabels.join(", ")} from the issue ${issue}.`
+        if (sentence.length > CHANGE_LIMIT) {
+          refuseInput([`Remove labels for ${issue} is ${sentence.length} characters, and one review sentence keeps ${CHANGE_LIMIT}; split it into smaller label edits, then plan again`])
+        }
+        changes.push(sentence)
+      }
+      changes.push(change("The issue's watchers are notified."))
       return {
         output: {
           account,
@@ -269,7 +281,7 @@ const BEHAVIOURS: Readonly<Record<string, Behaviour>> = {
           ...(removeLabels === undefined ? {} : { removeLabels: [...removeLabels] }),
         },
         reaches: [{ id: `linear:${issue}`, label: `the issue ${issue}` }],
-        changes: [change(`Change the issue ${issue}: ${edits.join("; ")}.`), change("The issue's watchers are notified.")],
+        changes,
         cost: "Updating an issue is free; Linear's own rate limits apply.",
       }
     },

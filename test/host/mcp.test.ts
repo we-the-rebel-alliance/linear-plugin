@@ -98,7 +98,7 @@ async function createHost(options: Readonly<Record<string, unknown>> = {}) {
   const deadline = Date.now() + 60_000
   try {
     const session = await client.sessions.create({ location, agent: "build", permissions: [] })
-    await client.sessions.prompt({ sessionID: session.id, text: "activate the plugin", delivery: "queue" }).catch(() => undefined)
+    await client.sessions.prompt({ sessionID: session.id, text: "activate the plugin", delivery: "queue", resume: false } as never)
     for (;;) {
       const { data } = (await client.plugin.list({ location })) as { readonly data: readonly HostEntry[] }
       const state = data.find((entry: HostEntry) => entry.id === "linear")?.state

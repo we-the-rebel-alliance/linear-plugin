@@ -94,7 +94,7 @@ test("the real 2.6.7 host activates model free and commits one label edit throug
   const deadline = Date.now() + 60_000
   try {
     const session = await client.sessions.create({ location, agent: "build", permissions: [] } as never)
-    await client.sessions.prompt({ sessionID: session.id, text: "activate the plugin", delivery: "queue", resume: false } as never).catch(() => undefined)
+    await client.sessions.prompt({ sessionID: session.id, text: "activate the plugin", delivery: "queue", resume: false } as never)
     for (;;) {
       const { data } = (await within(client.plugin.list({ location }), 5_000, "plugin.list")) as { readonly data: readonly HostEntry[] }
       const state = data.find((entry: HostEntry) => entry.id === "linear")?.state

@@ -56,9 +56,11 @@ npm run check
 deterministic fake Linear MCP executor in `test/support/handlers.ts`, and `test/fixture.test.ts` replays every recorded
 answer through the handlers so the fixture cannot drift. `test/fixtures/mcp-tools.json` pins the reviewed 153-tool
 concrete expansion by a digest in `test/manifest.test.ts`; `test/fixtures/screens.json` holds neutral, alternate-brand,
-limited-scope and wrong-account connection screen inputs. The stock OpenCode 2.6.7 host provides no grant verifier and
-the plugin wires none; `test/support/registered-door.ts` injects a synthetic grant verifier into `register` and signs
-ephemeral test grants, with no real key, host, account or provider.
+limited-scope and wrong-account connection screen inputs. `test/fixtures/linear-update-issue-labels.json` pins the
+connected Linear MCP `UpdateIssue` label-delta schema subset, read from tool metadata only, by a digest in
+`test/issue-labels.test.ts`, which also checks the emitted call against it. The stock OpenCode 2.6.7 host provides no
+grant verifier and the plugin wires none; `test/support/registered-door.ts` injects a synthetic grant verifier into
+`register`, captures emitted bus events and signs ephemeral test grants, with no real key, host, account or provider.
 
 The plugin has no test Linear workspace. Once one exists, record from two real accounts with
 `npx plugin-kit record --account work` and `--account personal`, and delete `scripts/record-fixture.mjs`.

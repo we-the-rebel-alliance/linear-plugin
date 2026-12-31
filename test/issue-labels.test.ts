@@ -4,19 +4,44 @@
  * write and can lose a response after applying the write. Every workspace, person, issue and label is invented.
  */
 import assert from "node:assert/strict"
-import { mkdtempSync, rmSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { act } from "@we-the-rebel-alliance/plugin-contract/act"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
-import { manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { canonicalJson, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { manifest, packageName, version } from "../src/manifest.ts"
 import { createProvider, type ToolRead } from "../src/provider/client.ts"
 import { callFor, fakeRead, recordingBus, run, runtimeFor } from "./support/handlers.ts"
 import { registeredRuntime } from "./support/registered-door.ts"
 
 const INSTALLED = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
+
+interface LabelFixture {
+  readonly source: { readonly endpoint: string; readonly tool: string; readonly inspection: string }
+  readonly exactSubset: {
+    readonly properties: {
+      readonly labels: {
+        readonly type: string
+        readonly minItems: number
+        readonly items: {
+          readonly properties: {
+            readonly type: { readonly enum: readonly string[] }
+            readonly ids: {
+              readonly type: string
+              readonly minItems: number
+              readonly items: { readonly type: string; readonly format: string; readonly pattern: string }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+const LABEL_FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/linear-update-issue-labels.json", import.meta.url), "utf8")) as LabelFixture
 
 const WORK_ISSUE_ID = "00000000-0000-4000-8000-000000000101"
 const PERSONAL_ISSUE_ID = "00000000-0000-4000-8000-000000000201"
@@ -360,11 +385,14 @@ test("a label preview and a declined commit write nothing; an approved plan adds
     const plan = await door.call("plan_issue_update", { account: "work", issue: "ENG-101", addLabels: [GAMMA] })
     assert.ok(typeof plan["planId"] === "string")
     assert.deepEqual(state.labels("work", "ENG-101"), [ALPHA, BETA])
+    const changedBefore = door.emitted.filter((entry) => entry.event === "changed").length
     await assert.rejects(
       () => door.call("commit_issue_update", { planId: plan["planId"] }),
       (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "PERMISSION_DENIED",
     )
     assert.equal(state.mutations.length, 0, "the declined commit wrote to the provider")
+    assert.equal(door.emitted.filter((entry) => entry.event === "changed").length, changedBefore, "the declined commit emitted a change")
+    assert.equal(door.emitted.filter((entry) => entry.event === "changed").length, 0)
     assert.deepEqual(state.labels("work", "ENG-101"), [ALPHA, BETA])
   } finally {
     await door.dispose()
@@ -385,9 +413,127 @@ test("a label preview and a declined commit write nothing; an approved plan adds
     assert.deepEqual(state.mutations[0]?.input, { issue: { id: WORK_ISSUE_ID }, labels: [{ type: "add", ids: [GAMMA] }] })
     assert.deepEqual(state.labels("work", "ENG-101"), [ALPHA, BETA, GAMMA])
     assert.deepEqual(await state.issueEvent("work", "ENG-101"), { updatedAt: "2026-11-25T08:01:00.000Z", labels: [ALPHA, BETA, GAMMA].sort() })
+    assert.deepEqual(
+      approved.emitted.filter((entry) => entry.event === "changed").map((entry) => entry.data["capability"]),
+      ["linear.activity", "linear.issues"],
+    )
   } finally {
     await approved.dispose()
   }
+})
+
+test("the pinned connected UpdateIssue label subset matches the emitted call", async () => {
+  assert.equal(
+    `sha256:${createHash("sha256").update(canonicalJson(LABEL_FIXTURE)).digest("hex")}`,
+    "sha256:34556486b33782a5c13f127a344cb4bbe9f7432d7a39a333b9794a4e0e492c92",
+  )
+  assert.equal(LABEL_FIXTURE.source.endpoint, "https://mcp.linear.app/mcp")
+  assert.equal(LABEL_FIXTURE.source.tool, "UpdateIssue")
+  assert.equal(LABEL_FIXTURE.source.inspection, "connected tool metadata only, no provider operation")
+  const schema = LABEL_FIXTURE.exactSubset.properties.labels
+  assert.equal(schema.type, "array")
+  assert.equal(schema.minItems, 1)
+  assert.equal(schema.items.properties.type.enum.join(","), "add,remove")
+  assert.equal(schema.items.properties.ids.type, "array")
+  assert.equal(schema.items.properties.ids.minItems, 1)
+  assert.equal(schema.items.properties.ids.items.type, "string")
+  assert.equal(schema.items.properties.ids.items.format, "uuid")
+
+  const state = makeState()
+  const runtime = state.runtime()
+  const preview = (await run(runtime, "plan_issue_update", { issue: "ENG-101", addLabels: [GAMMA], removeLabels: [BETA] }, "work")) as Record<string, unknown>
+  await run(runtime, "commit_issue_update", {}, "work", callFor("work", { plan: preview }))
+  const write = state.calls.find((entry) => entry.tool === "UpdateIssue")
+  assert.ok(write !== undefined)
+  assert.deepEqual(write.input, {
+    issue: { id: WORK_ISSUE_ID },
+    labels: [
+      { type: "add", ids: [GAMMA] },
+      { type: "remove", ids: [BETA] },
+    ],
+  })
+  const labels = write.input["labels"]
+  assert.ok(Array.isArray(labels) && labels.length >= schema.minItems)
+  for (const operation of labels) {
+    const item = operation as Record<string, unknown>
+    assert.deepEqual(Object.keys(item).sort(), ["ids", "type"])
+    assert.ok(schema.items.properties.type.enum.includes(String(item["type"])))
+    const ids = item["ids"]
+    assert.ok(Array.isArray(ids) && ids.length >= schema.items.properties.ids.minItems)
+    for (const id of ids) assert.match(String(id), new RegExp(schema.items.properties.ids.items.pattern))
+  }
+})
+
+test("label UUIDs normalize before duplicate and add/remove conflict checks", async () => {
+  const state = makeState()
+  const runtime = state.runtime()
+  const inputInvalid = (error: unknown) => error instanceof SourceError && error.code === "INPUT_INVALID"
+  await assert.rejects(() => run(runtime, "plan_issue_update", { issue: "ENG-101", addLabels: [GAMMA.toUpperCase(), GAMMA] }, "work"), inputInvalid)
+  await assert.rejects(() => run(runtime, "plan_issue_update", { issue: "ENG-101", addLabels: [GAMMA.toUpperCase()], removeLabels: [GAMMA] }, "work"), inputInvalid)
+  assert.equal(state.mutations.length, 0)
+
+  const preview = (await run(runtime, "plan_issue_update", { issue: "ENG-101", addLabels: [GAMMA.toUpperCase()] }, "work")) as {
+    readonly output: Record<string, unknown>
+    readonly changes: readonly string[]
+  }
+  assert.deepEqual(preview.output["addLabels"], [GAMMA])
+  assert.ok(preview.changes.some((line) => line.includes(GAMMA)))
+  await run(runtime, "commit_issue_update", {}, "work", callFor("work", { plan: preview }))
+  const write = state.calls.find((entry) => entry.tool === "UpdateIssue")
+  assert.ok(write !== undefined)
+  assert.deepEqual(write.input, { issue: { id: WORK_ISSUE_ID }, labels: [{ type: "add", ids: [GAMMA] }] })
+  assert.deepEqual(state.labels("work", "ENG-101"), [ALPHA, BETA, GAMMA])
+})
+
+test("a 512-character title keeps a complete label removal in the preview and the ask-changes question", async () => {
+  const state = makeState()
+  const runtime = state.runtime()
+  const title = "T".repeat(512)
+  const preview = (await run(runtime, "plan_issue_update", { issue: "ENG-101", title, removeLabels: [BETA] }, "work")) as {
+    readonly output: Record<string, unknown>
+    readonly changes: readonly string[]
+  }
+  assert.deepEqual(preview.output["removeLabels"], [BETA])
+  const removal = preview.changes.find((line) => line.startsWith("Remove labels"))
+  assert.equal(removal, `Remove labels ${BETA} from the issue ENG-101.`)
+  assert.ok(removal !== undefined && removal.length <= 500 && !removal.endsWith("..."))
+  assert.equal(preview.changes.filter((line) => line === removal).length, 1)
+
+  const asking = await registeredRuntime(runtime, { access: "ask-changes" })
+  try {
+    const plan = await asking.call("plan_issue_update", { account: "work", issue: "ENG-101", title, removeLabels: [ALPHA] })
+    asking.asked.length = 0
+    await asking.call("commit_issue_update", { planId: plan["planId"] })
+    const question = asking.asked.find((ask) => ask.action === "linear.commit_issue_update")
+    assert.ok(question !== undefined, "ask-changes did not ask for the label commit")
+    const summary = JSON.stringify(question.metadata?.input)
+    assert.ok(summary.includes(`Remove labels ${ALPHA} from the issue ENG-101.`), `the permission question hid the label removal: ${summary}`)
+    assert.equal(state.mutations.length, 1)
+    assert.deepEqual(state.labels("work", "ENG-101"), [BETA])
+  } finally {
+    await asking.dispose()
+  }
+})
+
+test("a complete label delta fits one review sentence and a long label list is refused before writing", async () => {
+  const state = makeState()
+  const runtime = state.runtime()
+  const many = Array.from({ length: 13 }, (_value, index) => `b0000000-0000-4000-8000-${String(index).padStart(12, "0")}`)
+  const inputInvalid = (error: unknown) => error instanceof SourceError && error.code === "INPUT_INVALID"
+  await assert.rejects(() => run(runtime, "plan_issue_update", { issue: "ENG-101", addLabels: many }, "work"), inputInvalid)
+  await assert.rejects(() => run(runtime, "plan_issue_update", { issue: "ENG-101", removeLabels: many }, "work"), inputInvalid)
+  assert.equal(state.mutations.length, 0)
+
+  const twelve = many.slice(0, 12)
+  const preview = (await run(runtime, "plan_issue_update", { issue: "ENG-101", addLabels: twelve, removeLabels: [BETA] }, "work")) as {
+    readonly changes: readonly string[]
+  }
+  const addition = preview.changes.find((line) => line.startsWith("Add labels"))
+  const removal = preview.changes.find((line) => line.startsWith("Remove labels"))
+  assert.ok(addition !== undefined)
+  assert.ok(addition.length <= 500 && addition.includes(twelve[11] as string) && !addition.endsWith("..."))
+  assert.ok(removal !== undefined)
+  assert.ok(removal.includes(BETA) && !removal.endsWith("..."))
 })
 
 test("an explicit label removal commits once and replays the same answer after a host restart", async () => {

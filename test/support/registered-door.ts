@@ -38,6 +38,8 @@ export interface RegisteredDoor {
   readonly host: ActHost
   readonly grantFor: (actionId: string, commitMethod: string, planId: string, account?: string, consumer?: string) => { readonly token: string; readonly jti: string }
   readonly asked: { readonly action: string; readonly metadata?: { readonly required?: unknown; readonly input?: unknown }; readonly save?: unknown }[]
+  /** Events emitted by the registered plugin on its RPC bus, in order. */
+  readonly emitted: { readonly event: string; readonly data: Readonly<Record<string, unknown>> }[]
   dispose(): Promise<void>
 }
 
@@ -68,6 +70,7 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
   const permissions: PermissionRule[] = []
   const agents: AgentLike[] = [{ id: "build", permissions }]
   const asked: { readonly action: string; readonly metadata?: { readonly required?: unknown; readonly input?: unknown }; readonly save?: unknown }[] = []
+  const emitted: { readonly event: string; readonly data: Readonly<Record<string, unknown>> }[] = []
   const context: RegisterContext = {
     options: { access: options.access ?? "all", accounts: { work: {}, personal: {} } },
     agent: {
@@ -97,7 +100,14 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
     rpc: {
       register: async (_def, registered) => {
         rpc = registered as unknown as typeof rpc
-        return { events: { emit: async () => undefined }, dispose: async () => undefined }
+        return {
+          events: {
+            emit: async (event, data) => {
+              emitted.push({ event, data: data as Readonly<Record<string, unknown>> })
+            },
+          },
+          dispose: async () => undefined,
+        }
       },
     },
   }
@@ -159,6 +169,7 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
     host,
     grantFor,
     asked,
+    emitted,
     dispose: async () => {
       await registration.dispose()
       if (ownsDirectory) rmSync(directory, { recursive: true, force: true })

@@ -79,6 +79,11 @@ hashes the cursor keeps for that window. When more changed than one call reads, 
 where it resumes. When one of the two feeds cannot be read, the page lists the other, names the failed feed in
 `failed[]`, and keeps that feed's position and seen hashes in the cursor for the next read.
 
+`UpdateIssue` label edits use the exact connected Linear MCP tool metadata subset pinned in
+`test/fixtures/linear-update-issue-labels.json`: `labels` is an array with `minItems: 1`, each item is
+`{ type: "add" | "remove", ids: UUID[] }`, and `ids` has at least one UUID. The metadata was inspected without a
+provider operation; `test/issue-labels.test.ts` pins the fixture by digest and checks the emitted call against it.
+
 The plugin does not invent grant authority: it holds no signing keys or durable grant store, and `src/index.ts` calls
 `register` without grant wiring. The stock OpenCode 2.6.7 host provides no grant verifier, so action grants are
 unavailable and RPC action grants fail closed with `GRANT_INVALID`. The guarded offline tests inject an ephemeral

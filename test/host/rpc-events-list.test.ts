@@ -82,7 +82,7 @@ test("events_list answers a page over the real 2.6.7 RPC door", { timeout: 120_0
   const deadline = Date.now() + 60_000
   try {
     const session = await client.sessions.create({ location, agent: "build", permissions: [] } as never)
-    await client.sessions.prompt({ sessionID: session.id, text: "activate the plugin", delivery: "queue" } as never).catch(() => undefined)
+    await client.sessions.prompt({ sessionID: session.id, text: "activate the plugin", delivery: "queue", resume: false } as never)
     for (;;) {
       const { data } = (await client.plugin.list({ location })) as { readonly data: readonly HostEntry[] }
       const state = data.find((entry: HostEntry) => entry.id === "linear")?.state

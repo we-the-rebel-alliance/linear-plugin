@@ -65,7 +65,7 @@ test("createToolRead reads through the real 2.6.7 host and refuses a missing ser
   const location = { directory: work }
   try {
     const session = await host.sessions.create({ location, agent: "build", permissions: [] } as never)
-    await host.sessions.prompt({ sessionID: session.id, text: "activate the probe", delivery: "queue" } as never).catch(() => undefined)
+    await host.sessions.prompt({ sessionID: session.id, text: "activate the probe", delivery: "queue", resume: false } as never)
 
     const deadline = Date.now() + 60_000
     let ctx: Plugin.Context | undefined
