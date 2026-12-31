@@ -32721,6 +32721,46 @@ function optionalColor(input, key) {
   if (value !== void 0 && !COLOR.test(value)) refuseInput([`${key} must be a hex color such as #4EA7FC`]);
   return value;
 }
+function optionalLabelIds(input, key) {
+  const value = input[key];
+  if (value === void 0) return void 0;
+  if (!Array.isArray(value) || value.length === 0) refuseInput([`${key} must name at least one label UUID`]);
+  if (value.length > 50) refuseInput([`${key} names at most 50 labels`]);
+  const ids = [];
+  for (const entry of value) {
+    if (typeof entry !== "string" || entry.trim() === "") refuseInput([`every ${key} entry must be a non-empty string`]);
+    const normalized = entry.trim().toLowerCase();
+    if (!UUID2.test(normalized)) refuseInput([`${normalized.slice(0, 40)} is not a label UUID; read labels with ListIssueLabels first`]);
+    ids.push(normalized);
+  }
+  if (new Set(ids).size !== ids.length) refuseInput([`${key} names the same label more than once`]);
+  return ids;
+}
+function plannedLabelIds(output, key) {
+  const value = output[key];
+  if (value === void 0) return void 0;
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names no label UUID`, "Plan the change again, then commit the new planId."));
+  }
+  if (value.length > 50) {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names more than 50 labels`, "Plan the change again with at most 50 labels."));
+  }
+  const ids = [];
+  for (const entry of value) {
+    if (typeof entry !== "string" || entry.trim() === "") {
+      throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names a label that is not a string`, "Plan the change again, then commit the new planId."));
+    }
+    const normalized = entry.trim().toLowerCase();
+    if (!UUID2.test(normalized)) {
+      throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names a label that is not a UUID`, "Plan the change again, then commit the new planId."));
+    }
+    ids.push(normalized);
+  }
+  if (new Set(ids).size !== ids.length) {
+    throw new RegisterError(refusal("PLAN_INVALID", `the stored plan's ${key} names the same label more than once`, "Plan the change again, then commit the new planId."));
+  }
+  return ids;
+}
 function plannedString(output, key, limit) {
   const value = output[key];
   if (typeof value !== "string" || value.trim() === "") {
@@ -32797,14 +32837,45 @@ var BEHAVIOURS = {
       if (state !== void 0 && !STATE_TYPES.includes(state)) refuseInput([`state must be one of ${STATE_TYPES.join(", ")}`]);
       const assignee = optional2(input, "assignee", 128);
       if (assignee !== void 0 && !UUID2.test(assignee)) refuseInput([`${assignee.slice(0, 40)} is not a user UUID; read it with ListUsers first`]);
-      if (title === void 0 && state === void 0 && assignee === void 0) refuseInput(["Pass at least one of title, state or assignee to change"]);
+      const addLabels = optionalLabelIds(input, "addLabels");
+      const removeLabels = optionalLabelIds(input, "removeLabels");
+      if (addLabels !== void 0 && removeLabels !== void 0 && addLabels.some((id) => removeLabels.includes(id))) {
+        refuseInput(["addLabels and removeLabels name the same label; name it in one of them"]);
+      }
+      if (title === void 0 && state === void 0 && assignee === void 0 && addLabels === void 0 && removeLabels === void 0) {
+        refuseInput(["Pass at least one of title, state, assignee, addLabels or removeLabels to change"]);
+      }
+      const changes = [];
+      if (title !== void 0) changes.push(change(`Change the issue ${issue2}: its title becomes "${title}".`));
+      if (state !== void 0) changes.push(change(`Change the issue ${issue2}: its state becomes ${state}.`));
+      if (assignee !== void 0) changes.push(change(`Change the issue ${issue2}: its assignee becomes ${assignee}.`));
+      if (addLabels !== void 0) {
+        const sentence = `Add labels ${addLabels.join(", ")} to the issue ${issue2}.`;
+        if (sentence.length > CHANGE_LIMIT) {
+          refuseInput([`Add labels for ${issue2} is ${sentence.length} characters, and one review sentence keeps ${CHANGE_LIMIT}; split it into smaller label edits, then plan again`]);
+        }
+        changes.push(sentence);
+      }
+      if (removeLabels !== void 0) {
+        const sentence = `Remove labels ${removeLabels.join(", ")} from the issue ${issue2}.`;
+        if (sentence.length > CHANGE_LIMIT) {
+          refuseInput([`Remove labels for ${issue2} is ${sentence.length} characters, and one review sentence keeps ${CHANGE_LIMIT}; split it into smaller label edits, then plan again`]);
+        }
+        changes.push(sentence);
+      }
+      changes.push(change("The issue's watchers are notified."));
       return {
-        output: { account, issue: issue2, ...title === void 0 ? {} : { title }, ...state === void 0 ? {} : { state }, ...assignee === void 0 ? {} : { assignee } },
+        output: {
+          account,
+          issue: issue2,
+          ...title === void 0 ? {} : { title },
+          ...state === void 0 ? {} : { state },
+          ...assignee === void 0 ? {} : { assignee },
+          ...addLabels === void 0 ? {} : { addLabels: [...addLabels] },
+          ...removeLabels === void 0 ? {} : { removeLabels: [...removeLabels] }
+        },
         reaches: [{ id: `linear:${issue2}`, label: `the issue ${issue2}` }],
-        changes: [
-          change(`Change the issue ${issue2}${title === void 0 ? "" : `: its title becomes "${title}"`}${state === void 0 ? "" : `, its state becomes ${state}`}${assignee === void 0 ? "" : `, its assignee becomes ${assignee}`}.`),
-          change("The issue's watchers are notified.")
-        ],
+        changes,
         cost: "Updating an issue is free; Linear's own rate limits apply."
       };
     },
@@ -32816,10 +32887,23 @@ var BEHAVIOURS = {
       if (assignee !== void 0 && !UUID2.test(assignee)) {
         throw new RegisterError(refusal("PLAN_INVALID", "the stored plan's assignee is not a user UUID", "Plan the change again, then commit the new planId."));
       }
-      if (title === void 0 && state === void 0 && assignee === void 0) {
-        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a title, a state or an assignee."));
+      const addLabels = plannedLabelIds(output, "addLabels");
+      const removeLabels = plannedLabelIds(output, "removeLabels");
+      if (addLabels !== void 0 && removeLabels !== void 0 && addLabels.some((id) => removeLabels.includes(id))) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan both adds and removes the same label", "Plan the change again with each label in only one list."));
       }
-      return { account, issue: issue2, ...title === void 0 ? {} : { title }, ...state === void 0 ? {} : { state }, ...assignee === void 0 ? {} : { assignee } };
+      if (title === void 0 && state === void 0 && assignee === void 0 && addLabels === void 0 && removeLabels === void 0) {
+        throw new RegisterError(refusal("PLAN_INVALID", "the stored plan changes no field", "Plan the change again with a title, a state, an assignee or a label change."));
+      }
+      return {
+        account,
+        issue: issue2,
+        ...title === void 0 ? {} : { title },
+        ...state === void 0 ? {} : { state },
+        ...assignee === void 0 ? {} : { assignee },
+        ...addLabels === void 0 ? {} : { addLabels: [...addLabels] },
+        ...removeLabels === void 0 ? {} : { removeLabels: [...removeLabels] }
+      };
     }
   },
   "linear.status-update": {
@@ -33196,13 +33280,20 @@ async function commit2(id, writes, account, planned, call) {
     const issue2 = planned["issue"];
     const state = planned["state"];
     const assignee = planned["assignee"];
+    const addLabels = planned["addLabels"];
+    const removeLabels = planned["removeLabels"];
+    const labels = [
+      ...addLabels === void 0 ? [] : [{ type: "add", ids: addLabels }],
+      ...removeLabels === void 0 ? [] : [{ type: "remove", ids: removeLabels }]
+    ];
     const answer = await writes.updateIssue(
       account,
       {
         issue: issue2,
         ...planned["title"] === void 0 ? {} : { title: planned["title"] },
         ...state === void 0 ? {} : { state: { type: state } },
-        ...assignee === void 0 ? {} : { assignee: { id: assignee } }
+        ...assignee === void 0 ? {} : { assignee: { id: assignee } },
+        ...labels.length === 0 ? {} : { labels }
       },
       call
     );

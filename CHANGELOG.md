@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Lets `linear.issue-update` add and remove issue labels by UUID through `addLabels` and `removeLabels`, preserving the issue's other labels and keeping same-name labels across teams distinct.
+
 ## [0.0.14] - 2026-12-30
 
 - Unifies README, docs and skills on the `plugin-contract` v0.8.3 allow-by-default permission model: under `options.access: "all"` every method runs by default unless its `effect` is `deny`; `ask-changes` asks before every mutating method; `read-only` denies every mutating method; manifest `effect: "deny"` entries and explicit user OpenCode rules always apply.

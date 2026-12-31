@@ -32,6 +32,14 @@ preview is effect-free. A completed plan replays its stored answer without repea
 failed or timed out is spent as `PLAN_USED` rather than automatically retried, and the uncertain outcome is reported
 instead of turned into a false success.
 
+`linear.issue-update` changes labels only through `addLabels` and `removeLabels`, each a bounded list of label UUIDs.
+The edit is a delta, so Linear keeps every other label on the issue, including an unrelated label added between the
+preview and the commit. A display name is never accepted, because two teams can share one label name. The live
+`UpdateIssue` metadata pins `labels` as a non-empty array of `{ type: "add" | "remove", ids: UUID[] }` operations, each
+with at least one UUID; `test/fixtures/linear-update-issue-labels.json` records that exact subset and its metadata-only
+source, and the emitted call is checked against it. Each label delta is shown in one complete review sentence, and a
+combination whose delta cannot fit in one sentence is refused before planning.
+
 A commit emits `changed` once for each source the action's `appliesTo` declares: a comment, an issue update, an issue
 share and an issue delete reach `linear.activity` and `linear.issues`; a project create, project update, milestone create
 and status update reach `linear.projects`; a document save reaches `linear.documents`; a notification mark reaches

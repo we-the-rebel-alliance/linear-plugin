@@ -70,7 +70,13 @@ const revokeCommit = await run(runtime, "revoke", { planId: "plan_fixture_revoke
 const ACTION_INPUTS = {
   "linear.comment": { issue: "ENG-101", body: "Picking this up on Monday." },
   "linear.issue-create": { title: "Rotate the queue credentials", description: "Move the shared key to the vault.", team: "ENG" },
-  "linear.issue-update": { issue: "ENG-101", state: "started", assignee: "a0000000-0000-4000-8000-0000000000a1" },
+  "linear.issue-update": {
+    issue: "ENG-101",
+    state: "started",
+    assignee: "a0000000-0000-4000-8000-0000000000a1",
+    addLabels: ["88888888-8888-4888-8888-888888888888"],
+    removeLabels: ["99999999-9999-4999-8999-999999999999"],
+  },
   "linear.status-update": { project: "P-APO-1", body: "The migration is on track for the target date.", health: "onTrack" },
   "linear.document-save": { title: "Handover notes", content: "# Handover\n\nThe queue migration is complete.", scope: "personal" },
   "linear.notification-mark": { notification: "n-work-1", read: true },

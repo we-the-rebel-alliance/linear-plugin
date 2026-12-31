@@ -1,0 +1,43 @@
+{
+  "$comment": "Pinned subset of Linear's connected MCP UpdateIssue tool schema metadata for label edits. The schema metadata was read only; no Linear provider operation was called. test/issue-labels.test.ts pins this fixture by digest and checks the actual emitted UpdateIssue labels payload against this subset.",
+  "source": {
+    "endpoint": "https://mcp.linear.app/mcp",
+    "tool": "UpdateIssue",
+    "inspectedAt": "2026-12-31",
+    "inspection": "connected tool metadata only, no provider operation"
+  },
+  "exactSubset": {
+    "type": "object",
+    "properties": {
+      "labels": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "add",
+                "remove"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "ids"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}

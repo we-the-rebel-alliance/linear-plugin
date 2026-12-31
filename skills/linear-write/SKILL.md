@@ -62,7 +62,10 @@ The fourteen actions and their method pairs:
    sorted by `stateType` then `position`), `ListIssueLabels` (a retired label cannot be applied) or
    `ListIssueTemplates`, rather than guessing a name.
 4. Say exactly what will change: the item (identifier and title), each field, its current value and its new value.
-   Read people and states first: `ListUsers` gives a user UUID, and the live tools take one rather than a name.
+   Read people and states first: `ListUsers` gives a user UUID, and the live tools take one rather than a name. For an
+   issue label edit, pass the label UUIDs from `ListIssueLabels` in `addLabels` or `removeLabels` on
+   `plan_issue_update`; Linear keeps the issue's other labels, and a display name is not accepted because two teams
+   can share one label name.
 5. If the user did not ask for this exact change, wait until they confirm it. A request that names the exact change,
    such as "comment 'picking this up monday' on ENG-123", is that confirmation.
 

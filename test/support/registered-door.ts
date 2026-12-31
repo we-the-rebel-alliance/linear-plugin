@@ -3,7 +3,7 @@
  * injects the verifier wiring into `register`, forwards grant envelopes without stripping them, and simulates a
  * declining person when asked. No real credential, provider or host is used.
  */
-import { generateKeyPairSync } from "node:crypto"
+import { generateKeyPairSync, randomUUID } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -24,6 +24,8 @@ export interface RegisteredDoorOptions {
   readonly declineCommits?: boolean
   /** Wire the synthetic host verifier; false proves the register fails closed absent authority. */
   readonly wireGrant?: boolean
+  /** Reuse an existing host directory so a second door can restart over the same plan store. */
+  readonly directory?: string
 }
 
 export interface RegisteredDoor {
@@ -36,6 +38,8 @@ export interface RegisteredDoor {
   readonly host: ActHost
   readonly grantFor: (actionId: string, commitMethod: string, planId: string, account?: string, consumer?: string) => { readonly token: string; readonly jti: string }
   readonly asked: { readonly action: string; readonly metadata?: { readonly required?: unknown; readonly input?: unknown }; readonly save?: unknown }[]
+  /** Events emitted by the registered plugin on its RPC bus, in order. */
+  readonly emitted: { readonly event: string; readonly data: Readonly<Record<string, unknown>> }[]
   dispose(): Promise<void>
 }
 
@@ -44,7 +48,7 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
   const publicPem = publicKey.export({ type: "spki", format: "pem" }).toString()
   let serial = 0
   const grantFor = (actionId: string, commitMethod: string, planId: string, account = "work", consumer = "consumer:test") => {
-    const jti = `host_grant_${++serial}`
+    const jti = `host_grant_${++serial}_${randomUUID()}`
     const token = signGrant({
       key: privateKey,
       kid: KID,
@@ -66,6 +70,7 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
   const permissions: PermissionRule[] = []
   const agents: AgentLike[] = [{ id: "build", permissions }]
   const asked: { readonly action: string; readonly metadata?: { readonly required?: unknown; readonly input?: unknown }; readonly save?: unknown }[] = []
+  const emitted: { readonly event: string; readonly data: Readonly<Record<string, unknown>> }[] = []
   const context: RegisterContext = {
     options: { access: options.access ?? "all", accounts: { work: {}, personal: {} } },
     agent: {
@@ -95,11 +100,19 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
     rpc: {
       register: async (_def, registered) => {
         rpc = registered as unknown as typeof rpc
-        return { events: { emit: async () => undefined }, dispose: async () => undefined }
+        return {
+          events: {
+            emit: async (event, data) => {
+              emitted.push({ event, data: data as Readonly<Record<string, unknown>> })
+            },
+          },
+          dispose: async () => undefined,
+        }
       },
     },
   }
-  const directory = mkdtempSync(join(tmpdir(), "linear-door-"))
+  const directory = options.directory ?? mkdtempSync(join(tmpdir(), "linear-door-"))
+  const ownsDirectory = options.directory === undefined
   const execution = { path: join(directory, "execution.sqlite") }
   const wiring =
     options.wireGrant === false
@@ -156,9 +169,10 @@ export async function registeredRuntime(runtime: HandlerRuntime, options: Regist
     host,
     grantFor,
     asked,
+    emitted,
     dispose: async () => {
       await registration.dispose()
-      rmSync(directory, { recursive: true, force: true })
+      if (ownsDirectory) rmSync(directory, { recursive: true, force: true })
     },
   }
 }

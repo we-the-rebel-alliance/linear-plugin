@@ -2219,7 +2219,7 @@
       {
         "id": "linear.issue-update",
         "title": "Update an issue",
-        "description": "Change one issue's title, state or assignee as the account's own Linear user, after showing each change.",
+        "description": "Change one issue's title, state, assignee or labels as the account's own Linear user, after showing each change.",
         "reversible": false,
         "appliesTo": {
           "sources": [
@@ -2278,6 +2278,32 @@
               "maxLength": 36,
               "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
               "description": "The new assignee's user UUID, as ListUsers returns it. Display names, emails and \"me\" are not accepted."
+            },
+            "addLabels": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              },
+              "title": "Labels to add",
+              "description": "Label UUIDs to add to the issue without removing its other labels, as ListIssueLabels returns them. Display names are not accepted."
+            },
+            "removeLabels": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+              },
+              "title": "Labels to remove",
+              "description": "Label UUIDs to remove from the issue while keeping its other labels. Display names are not accepted."
             }
           },
           "required": [
@@ -2329,6 +2355,30 @@
                   "minLength": 36,
                   "maxLength": 36,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                },
+                "addLabels": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                  },
+                  "title": "Labels to add"
+                },
+                "removeLabels": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+                  },
+                  "title": "Labels to remove"
                 }
               },
               "required": [

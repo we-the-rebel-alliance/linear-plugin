@@ -30,6 +30,7 @@ npm run check
 | `test/provider.test.ts` | the pages, owner/workspace/consent-principal-bound cursors (with seen hashes preserved on failure), overlaps, refusals, exact-id labelled actors, sanitized provider labels, sparse-identity probe and paginated/truncated snapshots including a stuck count-0 page |
 | `test/handlers.test.ts` | every handler's answer, checked with the contract's own consumer check |
 | `test/sources-actions.test.ts` | the seven personal sources, whole-source scope, extension output schema match and snapshot parameter bounds, the fourteen actions' effect-free previews and commits through `register` and `act` with real synthetic host-signed grants (never stripped), fail-closed absent verifier, explicit approval and decline, duplicate replay and token refusal, uncertain failure, the contract's 500-character change limit, every commit's re-validation, their nudges and their refusals |
+| `test/issue-labels.test.ts` | issue label edits through the real handlers and registered door over a stateful synthetic MCP executor: decline writes nothing, approval adds or removes one label and keeps the others, completed replay and lost-response refusal survive a host restart, concurrent unrelated labels survive, same-name labels across teams and account scope stay separate, the saved events cursor recovers the update, and read-only or ask-changes gate the commit |
 | `test/fixture.test.ts` | every recorded conformance answer replays through the handlers without drift |
 | `test/manifest.test.ts` | the package name and version, the 193-method table, the pinned 153-tool concrete expansion, the seven `work` sources and their categories, privacy, backed signals and extension output schemas, exact-id owner scheme, the fourteen actions' effects and reversibility declarations, the aliases and the handler table |
 | `test/permissions.test.ts` | the generated rules are allow-by-default under `all`, ask before every mutating method at `ask-changes`, deny every mutating method at `read-only`, always deny `effect: deny`, leave user rules in charge, let unknown tools take the default ask, and keep declared reads allowed everywhere |
@@ -40,6 +41,7 @@ npm run check
 | `test/host/tool-read.test.ts` | a tool's answer through the embedded OpenCode 2.6.7 host and a loopback MCP server |
 | `test/skills.test.ts` | the two shipped skills, every YAML block form, a malformed file's refusal and freshness of every named tool |
 | `test/host/skills.test.ts` | the embedded OpenCode 2.6.7 host keeps skills unregistered while disconnected and registers every skill with its YAML description once connected |
+| `test/host/issue-labels.test.ts` | the embedded OpenCode 2.6.7 host activates the vended `dist/index.js` with `resume: false`, then plans and commits one label edit through its RPC door against a loopback stateful MCP server, keeping the issue's other two labels |
 | `test/account-telemetry.test.ts` | the account and status events status emits, against the fixture's catalogue |
 | `test/lockfile.test.ts` | every `cross-spawn` the lockfile resolves is past GHSA-ghv9-86vm-4v8m |
 | `test/unit/notice.test.ts` | every package the bundle inlines has its verbatim licence in `NOTICE` |
@@ -54,9 +56,11 @@ npm run check
 deterministic fake Linear MCP executor in `test/support/handlers.ts`, and `test/fixture.test.ts` replays every recorded
 answer through the handlers so the fixture cannot drift. `test/fixtures/mcp-tools.json` pins the reviewed 153-tool
 concrete expansion by a digest in `test/manifest.test.ts`; `test/fixtures/screens.json` holds neutral, alternate-brand,
-limited-scope and wrong-account connection screen inputs. The stock OpenCode 2.6.7 host provides no grant verifier and
-the plugin wires none; `test/support/registered-door.ts` injects a synthetic grant verifier into `register` and signs
-ephemeral test grants, with no real key, host, account or provider.
+limited-scope and wrong-account connection screen inputs. `test/fixtures/linear-update-issue-labels.json` pins the
+connected Linear MCP `UpdateIssue` label-delta schema subset, read from tool metadata only, by a digest in
+`test/issue-labels.test.ts`, which also checks the emitted call against it. The stock OpenCode 2.6.7 host provides no
+grant verifier and the plugin wires none; `test/support/registered-door.ts` injects a synthetic grant verifier into
+`register`, captures emitted bus events and signs ephemeral test grants, with no real key, host, account or provider.
 
 The plugin has no test Linear workspace. Once one exists, record from two real accounts with
 `npx plugin-kit record --account work` and `--account personal`, and delete `scripts/record-fixture.mjs`.

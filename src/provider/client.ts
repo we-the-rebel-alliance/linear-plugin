@@ -682,7 +682,7 @@ export interface ProviderWrites {
   saveComment(account: string, input: { readonly issue: string; readonly body: string }, call: ToolCall): Promise<WriteAnswer>
   /** `CreateIssue`, with the live tool's own `title`, `description` and `team`. */
   createIssue(account: string, input: Readonly<Record<string, unknown>>, call: ToolCall): Promise<WriteAnswer>
-  /** `UpdateIssue`, with the live tool's `issue`, `title`, `state` and `assignee`. */
+  /** `UpdateIssue`, with the live tool's `issue`, `title`, `state`, `assignee` and `labels` delta operations. */
   updateIssue(account: string, input: Readonly<Record<string, unknown>> & { readonly issue: string }, call: ToolCall): Promise<WriteAnswer>
   /** `CreateProjectUpdate`, with the live tool's `projectId`, `body` and `health`. */
   saveStatusUpdate(account: string, input: Readonly<Record<string, unknown>> & { readonly projectId: string }, call: ToolCall): Promise<WriteAnswer>

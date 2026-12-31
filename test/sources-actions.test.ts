@@ -623,7 +623,7 @@ test("the six new action writes map to their live Linear tools with resolved tea
   }
 })
 
-test("plan_issue_update rejects labels and commit_issue_update calls UpdateIssue once with only requested fields", async () => {
+test("plan_issue_update rejects a label display name and commit_issue_update calls UpdateIssue once with only requested fields", async () => {
   const seen: { tool: string; input: Readonly<Record<string, unknown>> }[] = []
   const watched = runtimeFor(undefined, {
     provider: createProvider({
@@ -639,20 +639,20 @@ test("plan_issue_update rejects labels and commit_issue_update calls UpdateIssue
   const installed = { package: packageName, version, directory: process.cwd(), manifest, hash: manifestHash(manifest) }
   try {
     const grant = { consumer: "consumer:test", action: "linear.issue-update", account: "work", manifestHash: installed.hash }
-    // `linear.issue-update` sets additionalProperties: false with only issue, title, state and assignee,
-    // so label edits are rejected by schema validation before any provider call runs.
+    // `linear.issue-update` takes label UUIDs in addLabels or removeLabels; a display name is refused by the schema
+    // and by the handler before any provider call runs.
     const rejected = await act(door.host, {
       installed,
       action: "linear.issue-update",
       grant,
       consumer: "consumer:test",
       phase: "preview",
-      input: { issue: "ENG-101", state: "started", labels: ["bug"] },
+      input: { issue: "ENG-101", state: "started", addLabels: ["bug"] },
     })
     assert.equal(rejected.ok, false)
     if (!rejected.ok) assert.equal(rejected.failure.code, "SCHEMA_VIOLATION")
     await assert.rejects(
-      () => door.call("plan_issue_update", { account: "work", issue: "ENG-101", state: "started", labels: ["bug"] }),
+      () => door.call("plan_issue_update", { account: "work", issue: "ENG-101", state: "started", addLabels: ["bug"] }),
       (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "INPUT_INVALID",
     )
     assert.equal(seen.length, 0)
@@ -780,6 +780,12 @@ test("every commit re-validates its plan and refuses a tampered field with PLAN_
     ["plan_issue_update", "commit_issue_update", { issue: "ENG-101" }],
     ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", state: "In Review" }],
     ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", state: 42 }],
+    ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", addLabels: [] }],
+    ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", addLabels: ["not-a-label-uuid"] }],
+    ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", removeLabels: [42] }],
+    ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", addLabels: [USER], removeLabels: [USER] }],
+    ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", addLabels: [USER.toUpperCase(), USER] }],
+    ["plan_issue_update", "commit_issue_update", { issue: "ENG-101", addLabels: [USER.toUpperCase()], removeLabels: [USER] }],
     ["plan_status_update", "commit_status_update", { project: "P-APO-1", body: "Text", health: "fine" }],
     ["plan_status_update", "commit_status_update", { project: "", body: "Text" }],
     ["plan_document_save", "commit_document_save", { title: "Notes", content: "Body", scope: "elsewhere" }],
