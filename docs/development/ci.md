@@ -6,9 +6,10 @@ a GitHub-hosted runner, and every action is pinned by commit.
 ## The required check
 
 `ci` is the one required check, and it fails closed. The `plugin` job calls the organisation's reusable plugin CI at
-`master`, the `repo-check` job calls the organisation's repository check at `master`, and the other jobs run the checks
-that need this checkout. `ci` needs all of them, runs with `if: always()`, and fails unless each one succeeded. A
-failed or skipped job therefore fails `ci`, instead of skipping it green.
+`master`, the `repo-check` job calls repository check v2 at commit
+`1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1`, and the other jobs run the checks that need this checkout. `ci` needs all of
+them, runs with `if: always()`, and fails unless each one succeeded. A failed or skipped job therefore fails `ci`,
+instead of skipping it green.
 
 | Job | Runs |
 | --- | --- |
@@ -16,7 +17,7 @@ failed or skipped job therefore fails `ci`, instead of skipping it green.
 | `pack` | `npm run pack`, which checks the files a consumer receives in the tarball |
 | `brand` | `node scripts/brand-guard.mjs --self-test` and `node scripts/brand-guard.mjs`, which fail when a product brand appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog |
 | `docs` | keeps the Inter face proof the reusable plugin CI does not run: `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |
-| `repo-check` | the reusable repository check at `master` with `kind: plugin` and `runner: boxd-public`: the README's managed header and sections, the `AGENTS.md` baseline and its 120-line budget, `CODEOWNERS`, the docs' OpenMono pins, the workflow pins and the house style |
+| `repo-check` | repository check v2 at commit `1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1`, with `scripts_ref` pinned to that commit, `kind: plugin`, `runner: boxd-public`, `check_site_assets: true` and `check_llms: true`: the README's managed header and sections, the `AGENTS.md` baseline and its 120-line budget, `CODEOWNERS`, the docs' OpenMono pins, the workflow pins, the house style, local built-site assets and the published `llms.txt` |
 | `ci` | the aggregate required check; it fails unless `plugin`, `pack`, `brand`, `docs` and `repo-check` all succeeded |
 
 The reusable plugin CI's checks report as `plugin / check`, `plugin / docs`, `plugin / actionlint`, `plugin / install`

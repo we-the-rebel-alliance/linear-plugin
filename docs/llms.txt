@@ -1,0 +1,46 @@
+# linear-plugin
+
+> Linear for OpenCode: issues, projects, cycles, initiatives, documents and notifications through Linear's MCP server, with one account alias per workspace, seven personal work reads and fourteen preview-then-commit actions.
+
+## Core repository files
+
+- [AGENTS.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/AGENTS.md): repository rules, layout, suites and verification commands for agents.
+- [README.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/README.md): contract summary, quick start, capabilities, errors and documentation index.
+- [CONTRIBUTING.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/CONTRIBUTING.md): local checks, contract pin, fixtures and pull request rules.
+- [CHANGELOG.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/CHANGELOG.md): release history.
+- [LICENSE](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/LICENSE): MIT licence text.
+- [NOTICE](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/NOTICE): bundled packages and third-party notices.
+- [package.json](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/package.json): manifest capabilities, options, methods, sources, actions and scripts.
+- [mkdocs.yml](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/mkdocs.yml): MkDocs Material configuration for the documentation site.
+- [docs/requirements.txt](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/docs/requirements.txt): pinned documentation build tools.
+- [skills/linear/SKILL.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/skills/linear/SKILL.md): the bundled agent skill for Linear reads and citations.
+- [skills/linear-write/SKILL.md](https://github.com/we-the-rebel-alliance/linear-plugin/blob/master/skills/linear-write/SKILL.md): the bundled agent skill for previewed Linear changes.
+
+## Getting started
+
+- [Overview](./): what the plugin connects, who it serves and where to start.
+- [Installation](getting-started/installation/): add the pinned release tag, sign in per alias with `/mcps` or `opencode mcp auth`, and check status.
+- [Quick start](getting-started/quickstart/): ask the first workspace question, choose an access level, use two workspaces and page through the activity feed.
+- [Configuration](configuration/): `access`, `accounts`, `oauth`, `allowUntestedHost`, an example and common errors.
+
+## Guides
+
+- [Accounts](accounts/): one MCP server per alias, empty profiles, dynamic accounts, OAuth options, probe identity and cursor binding.
+- [Writing changes](guides/changes/): the fourteen preview-then-commit actions, Linear's pass-through tools, effects and action fixtures.
+- [Automations](automations/): the cursor-based activity feed, gap and failed-feed rules, and `changed` nudges.
+- [Security](security/): egress, credentials, scopes, untrusted data, redaction, plan state and access ceilings.
+
+## Reference
+
+- [Capabilities](capabilities/): generated methods, 153 concrete Linear tools, sources, actions and bus events.
+- [Contract](reference/contract/): the five contract lines, published artefacts, consumed pins and runtime ownership.
+- [Errors](reference/errors/): the error shape, common codes, the skill loader and next steps.
+
+## Development
+
+- [Architecture](architecture/): layers, call path, skill loading and validation, provider, OpenCode APIs, state and build.
+- [Testing](development/testing/): the local gate, every suite, fixtures, the contract pin and contributing rules.
+- [CI](development/ci/): the reusable plugin CI, local jobs, repository standards, the required `ci` check and other workflows.
+- [Release](development/release/): tag rules, release artefacts, checksums and installation.
+- [OpenMono attribution](fonts/openmono/ATTRIBUTION/): self-hosted OpenMono 1.001 font pins and SIL OFL 1.1 licence.
+- [Inter attribution](fonts/inter/ATTRIBUTION/): self-hosted Inter 4.1 font pins and SIL OFL 1.1 licence.

@@ -28,8 +28,10 @@ npm run check
 | `plugin-kit docs --check` | every generated doc section matches the manifest |
 
 CI runs the same steps across the reusable plugin CI's `plugin` job at `master`, the `pack` job, the `brand` job and
-the `docs` job, and the `repo-check` job runs the organisation's repository standard. The reusable builds this site with
-`mkdocs build --strict` and runs actionlint on OpenCode 2.6.7; the `brand` job runs the brand guard and its self-test,
+the `docs` job, and the `repo-check` job runs repository check v2 at commit
+`1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1` with its scripts pinned to that commit and the local site asset and
+`llms.txt` checks enabled. The reusable builds this site with `mkdocs build --strict` and runs actionlint on OpenCode
+2.6.7; the `brand` job runs the brand guard and its self-test,
 and the `docs` job builds the site strictly and proves its self-hosted faces. The required `ci` check needs all five
 jobs and fails unless each succeeded. `dist/` is committed, and CI rebuilds it to prove the committed bundle is the one
 the sources produce.
