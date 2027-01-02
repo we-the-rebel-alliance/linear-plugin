@@ -5,9 +5,9 @@ name: CI
 # commit in OpenCode 2.6.7 (`install`). Its checks report as `plugin / <job>`.
 #
 # `pack` runs the one step of the local gate the reusable does not: `npm run pack`, which checks the files a consumer
-# receives. `brand` runs the brand guard over the source, docs, skills, tests, scripts and changelog. `docs` builds the
-# site locally and proves it carries its own OpenMono and Inter faces and asks no font host, so the repository check
-# sees the font proof even though the reusable plugin CI also builds the site. `repo-check` runs the organisation's
+# receives. `brand` runs the brand guard over the source, docs, skills, tests, scripts and changelog. `docs` keeps the
+# unique Inter face proof that the reusable plugin CI does not run (its `docs` job proves OpenMono only). `repo-check`
+# runs the organisation's
 # repository standard (decision 0058). `ci` is the required check: it runs with `if: always()` and fails unless
 # `plugin`, `pack`, `brand`, `docs` and `repo-check` all passed.
 
@@ -68,6 +68,8 @@ jobs:
       - run: node scripts/brand-guard.mjs --self-test
       - run: node scripts/brand-guard.mjs
 
+  # The reusable plugin CI builds the site and proves the OpenMono faces. This job keeps the extra proof the
+  # standard asks here: the built site carries its Inter faces, with no font host.
   docs:
     name: docs
     runs-on: boxd-public

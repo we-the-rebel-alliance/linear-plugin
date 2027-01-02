@@ -93,7 +93,6 @@ extra_css:
   - stylesheets/extra.css
 
 extra_javascript:
-  - https://unpkg.com/mermaid@10.9.0/dist/mermaid.min.js
   - javascripts/mermaid-init.js
 
 nav:
