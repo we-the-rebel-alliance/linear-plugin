@@ -15,7 +15,7 @@ failed or skipped job therefore fails `ci`, instead of skipping it green.
 | `plugin` | the reusable plugin CI at `master`, with `opencode-version: "2.6.7"`: `check` (lint, typecheck, the committed bundle, tests, `plugin-kit check` and `plugin-kit docs --check`), `docs` (`mkdocs build --strict`), `actionlint`, `install` (the pushed commit in OpenCode) and its own aggregate |
 | `pack` | `npm run pack`, which checks the files a consumer receives in the tarball |
 | `brand` | `node scripts/brand-guard.mjs --self-test` and `node scripts/brand-guard.mjs`, which fail when a product brand appears in a path, a compound token, an extensionless file, the source, docs, skills, tests, scripts or changelog |
-| `docs` | `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |
+| `docs` | keeps the Inter face proof the reusable plugin CI does not run: `mkdocs build --strict`, then a check that the built site carries its OpenMono and Inter faces, reads code in OpenMono and asks no font host |
 | `repo-check` | the reusable repository check at `master` with `kind: plugin` and `runner: boxd-public`: the README's managed header and sections, the `AGENTS.md` baseline and its 120-line budget, `CODEOWNERS`, the docs' OpenMono pins, the workflow pins and the house style |
 | `ci` | the aggregate required check; it fails unless `plugin`, `pack`, `brand`, `docs` and `repo-check` all succeeded |
 
