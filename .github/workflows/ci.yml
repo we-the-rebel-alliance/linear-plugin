@@ -7,8 +7,8 @@ name: CI
 # `pack` runs the one step of the local gate the reusable does not: `npm run pack`, which checks the files a consumer
 # receives. `brand` runs the brand guard over the source, docs, skills, tests, scripts and changelog. `docs` keeps the
 # unique Inter face proof that the reusable plugin CI does not run (its `docs` job proves OpenMono only). `repo-check`
-# runs the organisation's
-# repository standard (decision 0058). `ci` is the required check: it runs with `if: always()` and fails unless
+# runs the organisation's repository standard (decision 0058) with the pinned checker, the built site's local asset
+# check and the published `llms.txt` check. `ci` is the required check: it runs with `if: always()` and fails unless
 # `plugin`, `pack`, `brand`, `docs` and `repo-check` all passed.
 
 on:
@@ -101,10 +101,13 @@ jobs:
   # the same check locally with `repo-check --local`.
   repo-check:
     name: repo-check
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check-v2.yml@1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1
     with:
       runner: boxd-public
       kind: plugin
+      scripts_ref: 1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1
+      check_site_assets: true
+      check_llms: true
 
   ci:
     name: ci

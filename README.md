@@ -418,7 +418,8 @@ npm run check
 `opencode-version: "2.6.7"`, and it runs the same gate except the pack check, builds this site with
 `mkdocs build --strict`, runs actionlint and installs the commit in OpenCode; the `pack` job runs `npm run pack`, the
 `brand` job runs the brand guard and its self-test, the `docs` job builds the site strictly and proves its self-hosted
-faces, and the `repo-check` job runs the organisation's repository standard at `master`. The required `ci` check needs
+faces, and the `repo-check` job runs repository check v2 at commit `1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1` with
+its scripts pinned to that commit and the site asset and `llms.txt` checks enabled. The required `ci` check needs
 all five and fails unless each succeeded, so a site that does not build cannot merge. [CONTRIBUTING.md](CONTRIBUTING.md)
 has the pull request rules, the manifest-first order for a new capability and the release steps.
 

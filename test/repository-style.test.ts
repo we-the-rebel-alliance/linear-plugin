@@ -221,7 +221,9 @@ test("the docs site has the four sections, the README's pages, and a Material co
   assert.match(config, /^strict: true$/m, "the site does not build strictly")
   assert.match(config, /^\s+- tables$/m, "the tables extension is missing")
   for (const section of ["Getting started:", "Guides:", "Reference:", "Development:"]) assert.ok(config.includes(section), `${section} is a nav section`)
-  for (const asset of ["docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"]) assert.ok(exists(asset), `${asset} exists`)
+  for (const asset of ["docs/stylesheets/extra.css"]) assert.ok(exists(asset), `${asset} exists`)
+  assert.ok(!exists("docs/javascripts/mermaid-init.js"), "the site loads no unused Mermaid script")
+  assert.doesNotMatch(config, /mermaid/, "mkdocs.yml keeps no unused Mermaid configuration")
 })
 
 test("the docs site sets code in OpenMono and text in Inter, from its own files", () => {
@@ -333,12 +335,23 @@ test("CI calls the reusable plugin gate, with merge_group and a fail-closed ci o
   )
 
   const repoCheck = workflow.jobs?.["repo-check"]
+  const repoCheckCommit = "1d5cdcc4ce63e6419b3a53ed2f0ce13aa1f173d1"
   assert.equal(
     repoCheck?.uses,
-    "we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master",
-    "the repo-check job does not call the organisation's repository check",
+    `we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check-v2.yml@${repoCheckCommit}`,
+    "the repo-check job does not call the organisation's repository check v2 at the reviewed commit",
   )
-  assert.deepEqual(repoCheck?.with, { runner: "boxd-public", kind: "plugin" })
+  assert.deepEqual(
+    repoCheck?.with,
+    {
+      runner: "boxd-public",
+      kind: "plugin",
+      scripts_ref: repoCheckCommit,
+      check_site_assets: true,
+      check_llms: true,
+    },
+    "the repo-check job does not pin its scripts or enable the site asset and llms checks",
+  )
 
   const ci = workflow.jobs?.["ci"]
   assert.equal(ci?.if, "always()")
